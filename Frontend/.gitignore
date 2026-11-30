@@ -41,3 +41,5 @@ build/
 # Temporary files
 *.tmp
 *.temp
+# Build bookkeeping (which source files went into which chunk)
+.build/
