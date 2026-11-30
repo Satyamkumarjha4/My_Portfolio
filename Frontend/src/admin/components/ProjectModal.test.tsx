@@ -226,3 +226,42 @@ describe('ProjectModal: Preview tab', () => {
     expect(screen.getByRole('tabpanel').textContent).not.toMatch(/NaN|undefined|null/)
   })
 })
+
+describe('ProjectModal: README tab', () => {
+  it('shows what the cached README says for the project, and how to refresh it', async () => {
+    const user = userEvent.setup()
+    renderModal({ existingProject: real[3] }) // movie-buddy: a cached README
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    const status = await screen.findByText(/Cached: ok · Satyamkumarjha4\/Movie_Recomendation_System/)
+    expect(status.closest('[data-testid="readme-cache-status"]')).toHaveAttribute('role', 'status')
+    expect(screen.getByText(/npm run readmes/)).toBeInTheDocument()
+    expect(screen.getByText(/gh workflow run readmes.yml/)).toBeInTheDocument()
+    expect(screen.getByText(/Pull before publishing/)).toBeInTheDocument()
+  })
+
+  it('shows why a project that is switched off has no README', async () => {
+    const user = userEvent.setup()
+    renderModal({ existingProject: real[0] }) // binge-plus: readme false
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    expect(await screen.findByText(/Skipped: README is switched off for this project\./)).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Off/ })).toBeChecked()
+  })
+
+  it('says there is no cached copy for a project that is not saved yet', async () => {
+    const user = userEvent.setup()
+    renderModal()
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    expect(screen.getByText('No cached copy yet. Run "npm run readmes" to fetch it.')).toBeInTheDocument()
+  })
+
+  it('keeps the three choices: Auto, Custom repository (with path and ref), Off', async () => {
+    const user = userEvent.setup()
+    renderModal({ existingProject: real[1] })
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    expect(screen.getByRole('radio', { name: /Auto/ })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: /Custom repository/ }))
+    expect(screen.getByLabelText(/Repository/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Folder/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Branch or tag/)).toBeInTheDocument()
+  })
+})
