@@ -62,4 +62,3 @@ describe('.github/workflows/readmes.yml', () => {
     expect(uses[1]).toMatch(/^actions\/setup-node@v\d+$/);
   });
 });
-});
