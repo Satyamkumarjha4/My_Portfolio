@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeItem } from '../../../../admin-server/content-store'
 import projects from '../../../content/projects.json'
-import { emptyForm, toForm, toPayload, validateForm, type ProjectForm } from './projectForm'
+import { emptyForm, formToProject, toForm, toPayload, validateForm, type ProjectForm } from './projectForm'
 import type { Project } from '../../types'
 
 const full: Project = {
@@ -176,5 +176,31 @@ describe('validateForm', () => {
     expect(validateForm(ok({ readmeMode: 'custom', readmeRepo: '' }), []).readmeRepo).toBeTruthy()
     expect(validateForm(ok({ readmeMode: 'custom', readmeRepo: 'owner/repo' }), [])).toEqual({})
     expect(validateForm(ok({ readmeMode: 'auto', readmeRepo: 'garbage' }), [])).toEqual({}) // ignored unless custom
+  })
+})
+
+describe('formToProject (the Preview tab)', () => {
+  it('rebuilds an existing project from its form, ignoring blank values', () => {
+    for (const project of projects as Project[]) {
+      expect(formToProject(toForm(project), project.id)).toEqual({ ...project, caseStudy: undefined } as never)
+    }
+  })
+
+  it('drops blank rows and empty lists, and keeps false and 0', () => {
+    const form = { ...emptyForm(0), title: 'T', highlights: [{ text: ' ' }], metrics: [{ value: '', label: '', context: '' }], readmeMode: 'off' as const }
+    const out = formToProject(form)
+    expect(out).not.toHaveProperty('highlights')
+    expect(out).not.toHaveProperty('metrics')
+    expect(out.readme).toBe(false)
+    expect(out.sortOrder).toBe(0)
+    expect(out.imageOnRight).toBe(false)
+  })
+
+  it('has a placeholder slug and id for a form that is not filled in yet, and an invalid team size is left out', () => {
+    const out = formToProject({ ...emptyForm(1), teamSize: 'abc' })
+    expect(out.id).toBe('preview')
+    expect(out.slug).toBe('preview')
+    expect(out).not.toHaveProperty('teamSize')
+    expect(formToProject({ ...emptyForm(1), teamSize: '3' }).teamSize).toBe(3)
   })
 })

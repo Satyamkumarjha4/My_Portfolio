@@ -1,6 +1,6 @@
 // Form state for the project modal, and the two conversions between it and a stored project.
 // Kept free of React so the round trip can be unit-tested against the real content.
-import { SLUG_MAX, SLUG_PATTERN } from '../../../content/slug';
+import { SLUG_MAX, SLUG_PATTERN, slugify } from '../../../content/slug';
 import type { PROJECT_STATUSES, PROJECT_TYPES } from '../../../content/enums';
 import type { Project } from '../../types';
 
@@ -254,4 +254,37 @@ export const validateForm = (form: ProjectForm, takenSlugs: readonly string[]): 
         errors.readmeRepo = 'Use owner/repo, for example Satyamkumarjha4/Car_Price_Predictor';
     }
     return errors;
+};
+
+// Blank values ('' / null / undefined / empty lists) removed, like the admin server does before
+// it saves a record. Keeps false and 0.
+const compact = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(compact);
+    if (value && typeof value === 'object') {
+        return Object.fromEntries(
+            Object.entries(value as Record<string, unknown>)
+                .filter(([, v]) => !(v === undefined || v === null || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0)))
+                .map(([k, v]) => [k, compact(v)])
+        );
+    }
+    return value;
+};
+
+// What the project page would show for the form as it is now (the admin's Preview tab). Only
+// meant for display: it is not validated, and missing required text stays empty.
+export const formToProject = (form: ProjectForm, id = 'preview'): Project => {
+    const payload = compact(toPayload(form)) as Record<string, unknown>;
+    const team = Number(form.teamSize);
+    if (!Number.isInteger(team) || team < 1) delete payload.teamSize;
+    return {
+        id,
+        slug: slugify(form.title) || 'preview',
+        title: '',
+        description: '',
+        techStack: [],
+        tags: [],
+        imageUrl: '',
+        githubUrl: '',
+        ...payload,
+    } as Project;
 };
