@@ -1,5 +1,5 @@
 import type React from "react"
-import { motion } from "framer-motion"
+import { m } from "framer-motion"
 
 interface CircularProgressProps {
   value: number
@@ -42,7 +42,7 @@ const CircularProgress: React.FC<CircularProgressProps> = ({
         />
 
         {/* Progress circle */}
-        <motion.circle
+        <m.circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -58,14 +58,14 @@ const CircularProgress: React.FC<CircularProgressProps> = ({
       </svg>
 
       {/* Percentage text */}
-      <motion.div
+      <m.div
         className="absolute font-bold"
         initial={{ opacity: 0, scale: 0 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.5, duration: 0.3 }}
       >
         {value}%
-      </motion.div>
+      </m.div>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import type React from "react"
-import { motion } from "framer-motion"
+import { m } from "framer-motion"
 
 interface Props {
   id: string
@@ -17,7 +17,7 @@ interface Props {
 // (<MotionConfig reducedMotion="user"> in App). The trigger is "any part visible" with a
 // margin, because a tall section can never be 15% on screen at once on a phone.
 export const Section: React.FC<Props> = ({ id, title, subtitle, className = "", children }) => (
-  <motion.section
+  <m.section
     id={id}
     aria-labelledby={`${id}-heading`}
     className={`bg-gray-900 ${className}`}
@@ -39,7 +39,7 @@ export const Section: React.FC<Props> = ({ id, title, subtitle, className = "", 
       {subtitle && <p className="mx-auto mt-4 max-w-3xl text-gray-400">{subtitle}</p>}
     </div>
     {children}
-  </motion.section>
+  </m.section>
 )
 
 export default Section

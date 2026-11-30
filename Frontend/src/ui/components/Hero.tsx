@@ -1,6 +1,6 @@
 import type React from "react"
 import { useState, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { m, AnimatePresence } from "framer-motion"
 import Window from "./Window"
 import ProfileImage from "./ProfileImage"
 import SectionLink from "./SectionLink"
@@ -50,7 +50,7 @@ const Hero: React.FC = () => {
     <>
       <div className="w-full min-h-[calc(100svh-var(--header-h))] flex flex-col md:flex-row bg-gray-900">
         {/* Left Section: Text Content */}
-        <motion.div
+        <m.div
           className="md:w-1/2 w-full text-white flex items-center justify-center px-6 py-16"
           initial={{ x: -50 }}
           animate={{ x: 0 }}
@@ -60,7 +60,7 @@ const Hero: React.FC = () => {
           <div className="max-w-3xl">
             {/* The name is the largest text on the page: it is visible from the first paint (it only
                 slides up, never fades in) so the entrance animation does not delay the LCP. */}
-            <motion.h1
+            <m.h1
               tabIndex={-1}
               data-section-heading
               className="text-5xl md:text-7xl font-bold mb-6 leading-tight focus:outline-none"
@@ -70,9 +70,9 @@ const Hero: React.FC = () => {
             >
               Hi, I'm <br />
               <span className="text-indigo-500">Satyam Kumar Jha</span>
-            </motion.h1>
+            </m.h1>
             {/* A styled line, not a heading: the page has one h1 and one h2 per section. */}
-            <motion.p
+            <m.p
               className="text-3xl md:text-4xl font-semibold mb-4 min-h-[4.75rem] md:min-h-[5.5rem]"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -87,8 +87,8 @@ const Hero: React.FC = () => {
                 {displayText}
                 <span className="animate-pulse">|</span>
               </span>
-            </motion.p>
-            <motion.p
+            </m.p>
+            <m.p
               className="text-lg md:text-xl text-gray-300"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -99,8 +99,8 @@ const Hero: React.FC = () => {
               Deep Learning. Passionate about data-driven problem solving and scalable solutions. Adept at database
               management and frontend applications, with a hands-on approach to learning, experimenting, and innovating with
               emerging technologies.
-            </motion.p>
-            <motion.div
+            </m.p>
+            <m.div
               className="flex flex-col md:flex-row gap-4 mt-8"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -118,12 +118,12 @@ const Hero: React.FC = () => {
               >
                 View Projects
               </SectionLink>
-            </motion.div>
+            </m.div>
           </div>
-        </motion.div>
+        </m.div>
 
         {/* Right Section: Window/Profile Image Toggle */}
-        <motion.div
+        <m.div
           className="md:w-1/2 w-full text-white flex items-center justify-center px-6 py-16 bg-gray-900"
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
@@ -140,7 +140,7 @@ const Hero: React.FC = () => {
             </button>
             <AnimatePresence mode="wait">
               {showWindow ? (
-                <motion.div
+                <m.div
                   key="window"
                   className="absolute top-0 w-full h-full cursor-pointer"
                   initial={{ opacity: 0, scale: 0.8 }}
@@ -155,9 +155,9 @@ const Hero: React.FC = () => {
                 >
                   
                   <Window />
-                </motion.div>
+                </m.div>
               ) : (
-                <motion.div
+                <m.div
                   key="profile"
                   className="absolute top-0 w-full h-full flex items-center justify-center cursor-pointer"
                   initial={{ opacity: 0, scale: 0.8 }}
@@ -172,11 +172,11 @@ const Hero: React.FC = () => {
                 >
                   
                   <ProfileImage />
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </>
   )

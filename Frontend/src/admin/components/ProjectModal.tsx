@@ -1,7 +1,7 @@
 import { useEscapeKey } from '../../ui/hooks/useEscapeKey';
 import { useFocusTrap } from '../../ui/hooks/useFocusTrap';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { usePublish } from '../publish/context';
 import { getErrorMessage } from '../hooks';
 import type { Project } from '../types';
@@ -108,7 +108,7 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, ne
 
     return (
         <AnimatePresence>
-            <motion.div
+            <m.div
                 ref={dialogRef}
                 tabIndex={-1}
                 role="dialog"
@@ -120,10 +120,10 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, ne
                 exit={{ opacity: 0 }}
             >
                 {/* Backdrop */}
-                <motion.div className="absolute inset-0 bg-black/60" onClick={onClose} />
+                <m.div className="absolute inset-0 bg-black/60" onClick={onClose} />
 
                 {/* Modal */}
-                <motion.div
+                <m.div
                     className="relative w-full max-w-3xl bg-gray-800 rounded-lg shadow-xl"
                     initial={{ scale: 0.95, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
@@ -226,8 +226,8 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, ne
                             </button>
                         </div>
                     </div>
-                </motion.div>
-            </motion.div>
+                </m.div>
+            </m.div>
         </AnimatePresence>
     );
 };

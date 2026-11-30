@@ -1,6 +1,6 @@
 import type React from "react"
 import { useMemo, useState } from "react"
-import { motion } from "framer-motion"
+import { m } from "framer-motion"
 import { TimelineCard, type TimelineItemType } from "./TimelineCard"
 import { FilterChips, type Chip } from "./FilterChips"
 import { TYPE_ORDER, TYPE_TOKENS, type TimelineKind } from "./timelineTypes"
@@ -33,7 +33,7 @@ const Timeline: React.FC<TimelineProps> = ({
   className = "",
   headingLevel = 2,
 }) => {
-  const Heading = headingLevel === 3 ? motion.h3 : motion.h2
+  const Heading = headingLevel === 3 ? m.h3 : m.h2
   const content = useContent("timeline") // already sorted (content/sort.ts)
   const [filter, setFilter] = useState<"all" | TimelineKind>("all")
   const isMobile = useMediaQuery("(max-width: 759px)")
@@ -57,7 +57,7 @@ const Timeline: React.FC<TimelineProps> = ({
   return (
     <div className="w-full bg-gray-900 py-16" id="timeline">
       <div className={`container mx-auto ${className}`}>
-        <motion.div
+        <m.div
           className="text-center mb-10"
           initial="hidden"
           whileInView="visible"
@@ -69,14 +69,14 @@ const Timeline: React.FC<TimelineProps> = ({
           >
             {title}
           </Heading>
-          <motion.span
+          <m.span
             className="block h-1 w-20 bg-indigo-500 mx-auto mt-4 rounded-full"
             initial={{ width: 0, opacity: 0 }}
             whileInView={{ width: 80, opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.4 }}
             viewport={{ once: true }}
           />
-          <motion.p
+          <m.p
             className="text-gray-300 mt-4 max-w-2xl mx-auto px-4"
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
@@ -84,8 +84,8 @@ const Timeline: React.FC<TimelineProps> = ({
             viewport={{ once: true }}
           >
             My educational journey and professional experiences that have shaped my career path
-          </motion.p>
-        </motion.div>
+          </m.p>
+        </m.div>
 
         {!empty && (
           <FilterChips label="Filter the timeline" chips={chips} value={filter} onChange={(id) => setFilter(id as "all" | TimelineKind)} status={status} className="mb-12" />

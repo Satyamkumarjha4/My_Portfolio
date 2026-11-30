@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { AlertTriangle, CheckCircle2, ExternalLink, GitCommitHorizontal, Loader2, X } from 'lucide-react';
 import {
     adminApi,
@@ -175,7 +175,7 @@ const PublishDialog: React.FC<Props> = ({ input, onDone }) => {
     return (
         <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="publish-title" className="fixed inset-0 z-[70] flex items-center justify-center p-4 focus:outline-none">
             <div className="absolute inset-0 bg-black/70" onClick={close} />
-            <motion.div
+            <m.div
                 className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-gray-800 rounded-lg shadow-2xl border border-gray-700"
                 initial={{ scale: 0.97, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
@@ -307,7 +307,7 @@ const PublishDialog: React.FC<Props> = ({ input, onDone }) => {
                         </>
                     )}
                 </div>
-            </motion.div>
+            </m.div>
         </div>
     );
 };

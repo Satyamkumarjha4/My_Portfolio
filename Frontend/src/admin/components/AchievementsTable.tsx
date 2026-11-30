@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useAdminResource } from '../hooks';
 import type { Achievement } from '../types';
 import AchievementModal from './AchievementModal';
@@ -55,7 +55,7 @@ const AchievementsTable: React.FC = () => {
             
             <div className="relative z-10 container mx-auto px-6 py-8">
                 {/* Header */}
-                <motion.div
+                <m.div
                     className="mb-8"
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -66,17 +66,17 @@ const AchievementsTable: React.FC = () => {
                     </h1>
                     <div className="w-16 h-1 bg-indigo-500 mb-4" />
                     <p className="text-gray-300">Manage your professional achievements and certifications</p>
-                </motion.div>
+                </m.div>
 
                 {/* Controls */}
-                <motion.div
+                <m.div
                     className="mb-6 flex flex-col lg:flex-row gap-4 justify-between items-start lg:items-center"
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.1 }}
                 >
                     <div className="flex flex-wrap gap-3">
-                        <motion.button
+                        <m.button
                             onClick={() => setShowFormModal(true)}
                             className="flex items-center gap-2 px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-all duration-200"
                             whileHover={{ scale: 1.02 }}
@@ -84,9 +84,9 @@ const AchievementsTable: React.FC = () => {
                         >
                             <Plus className="h-4 w-4" />
                             Add Achievement
-                        </motion.button>
+                        </m.button>
 
-                        <motion.button
+                        <m.button
                             onClick={refreshData}
                             disabled={isRefreshing}
                             className="flex items-center gap-2 px-4 py-2 bg-gray-700 text-gray-300 rounded-lg hover:bg-gray-600 transition-all duration-200 disabled:opacity-50"
@@ -95,10 +95,10 @@ const AchievementsTable: React.FC = () => {
                         >
                             <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                             Refresh
-                        </motion.button>
+                        </m.button>
 
                         {selected.length === 1 && (
-                            <motion.button
+                            <m.button
                                 onClick={() => {
                                     setEditAchievement(selectedAchievement || null);
                                     setShowFormModal(true);
@@ -111,11 +111,11 @@ const AchievementsTable: React.FC = () => {
                             >
                                 <Edit3 className="h-4 w-4" />
                                 Update
-                            </motion.button>
+                            </m.button>
                         )}
 
                         {selected.length === 1 && (
-                            <motion.button
+                            <m.button
                                 onClick={handleDelete}
                                 className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200"
                                 whileHover={{ scale: 1.02 }}
@@ -125,7 +125,7 @@ const AchievementsTable: React.FC = () => {
                             >
                                 <Trash2 className="h-4 w-4" />
                                 Delete
-                            </motion.button>
+                            </m.button>
                         )}
                     </div>
 
@@ -140,10 +140,10 @@ const AchievementsTable: React.FC = () => {
                             className="pl-10 pr-4 py-2 w-64 bg-gray-800/50 border border-gray-700/50 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all duration-300"
                         />
                     </div>
-                </motion.div>
+                </m.div>
 
                 {/* Stats */}
-                <motion.div
+                <m.div
                     className="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4"
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -161,10 +161,10 @@ const AchievementsTable: React.FC = () => {
                         <div className="text-2xl font-bold text-purple-400">{achievements.filter(a => a.credentialUrl).length}</div>
                         <div className="text-gray-300 text-sm">With Credential</div>
                     </div>
-                </motion.div>
+                </m.div>
 
                 {/* Table */}
-                <motion.div
+                <m.div
                     className="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 rounded-xl overflow-hidden"
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -193,7 +193,7 @@ const AchievementsTable: React.FC = () => {
                             <tbody className="divide-y divide-gray-700/50">
                                 <AnimatePresence>
                                     {filteredAchievements.map((achievement, index) => (
-                                        <motion.tr
+                                        <m.tr
                                             key={achievement.id}
                                             className="hover:bg-gray-700/25 transition-colors duration-200"
                                             initial={{ opacity: 0, y: 20 }}
@@ -253,7 +253,7 @@ const AchievementsTable: React.FC = () => {
                                                     )}
                                                 </div>
                                             </td>
-                                        </motion.tr>
+                                        </m.tr>
                                     ))}
                                 </AnimatePresence>
                             </tbody>
@@ -269,7 +269,7 @@ const AchievementsTable: React.FC = () => {
                             </div>
                         )}
                     </div>
-                </motion.div>
+                </m.div>
             </div>
 
             {/* Modals */}
