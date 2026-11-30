@@ -82,6 +82,7 @@ const Projects: React.FC = () => {
           <ProjectDetails
             key={project.id}
             id={project.id}
+            slug={project.slug}
             title={project.title}
             description={project.description}
             techStack={project.techStack}

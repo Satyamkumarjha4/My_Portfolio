@@ -1,4 +1,5 @@
-import { ExternalLink } from "lucide-react"
+import { ArrowRight, ExternalLink } from "lucide-react"
+import { Link } from "react-router-dom"
 import { safeUrl } from "../utils/safeUrl"
 import { motion } from "framer-motion"
 
@@ -8,9 +9,11 @@ interface ProjectInfoProps {
   techStack: string[]
   tags: string[]
   demoUrl?: string | null
+  // Where the project's own page lives: /projects/<slug>.
+  slug: string
 }
 
-export function ProjectInfo({ title, description, techStack, tags, demoUrl }: ProjectInfoProps) {
+export function ProjectInfo({ title, description, techStack, tags, demoUrl, slug }: ProjectInfoProps) {
   const container = {
     hidden: { opacity: 0 },
     show: {
@@ -63,7 +66,7 @@ export function ProjectInfo({ title, description, techStack, tags, demoUrl }: Pr
       </div>
 
       <motion.div variants={item}>
-        <motion.div className="mb-4">
+        <motion.div className="mb-4 flex flex-wrap items-center gap-4">
           {demoUrl && (
             <motion.a
               href={safeUrl(demoUrl)}
@@ -77,6 +80,13 @@ export function ProjectInfo({ title, description, techStack, tags, demoUrl }: Pr
               <ExternalLink className="ml-2 h-4 w-4" />
             </motion.a>
           )}
+          <Link
+            to={`/projects/${slug}`}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300 focus-visible:outline-2"
+          >
+            Read the case study
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
         </motion.div>
 
         <motion.div className="flex flex-wrap gap-2" variants={container} initial="hidden" animate="show">

@@ -11,7 +11,8 @@ import CardTab from './project/CardTab';
 import CaseStudyTab from './project/CaseStudyTab';
 import MediaTab from './project/MediaTab';
 import ReadmeTab from './project/ReadmeTab';
-import { emptyForm, ERROR_TAB, toForm, toPayload, validateForm, type ProjectForm } from './project/projectForm';
+import { ProjectView } from '../../ui/components/project/ProjectView';
+import { emptyForm, ERROR_TAB, formToProject, toForm, toPayload, validateForm, type ProjectForm } from './project/projectForm';
 
 interface Props {
     onClose: () => void;
@@ -23,12 +24,13 @@ interface Props {
     takenSlugs?: string[];
 }
 
-type TabId = 'card' | 'case' | 'media' | 'readme';
+type TabId = 'card' | 'case' | 'media' | 'readme' | 'preview';
 const TABS: { id: TabId; label: string }[] = [
     { id: 'card', label: 'Card' },
     { id: 'case', label: 'Case study' },
     { id: 'media', label: 'Media' },
     { id: 'readme', label: 'README' },
+    { id: 'preview', label: 'Preview' },
 ];
 
 const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, nextSortOrder = 1, takenSlugs = [] }) => {
@@ -177,6 +179,12 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, ne
                             {tab === 'case' && <CaseStudyTab form={form} errors={errors} set={set} />}
                             {tab === 'media' && <MediaTab form={form} errors={errors} set={set} />}
                             {tab === 'readme' && <ReadmeTab form={form} errors={errors} set={set} />}
+                            {tab === 'preview' && (
+                                <div className="-mx-6 -my-6 bg-gray-900">
+                                    {/* The public project page, built from the form as it is now (not saved yet). */}
+                                    <ProjectView project={formToProject(form, existingProject?.id)} mode="preview" />
+                                </div>
+                            )}
                         </div>
 
                         {/* Submit Error */}

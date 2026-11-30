@@ -21,6 +21,14 @@ describe('seo files', () => {
     expect(xml).not.toContain('vercel.app');
   });
 
+  it('lists a URL per route, including the project pages, once each', () => {
+    const paths = ['/', '/about', '/projects/movie-buddy', '/projects/binge-plus'];
+    const xml = renderSitemap('https://example.dev', paths, '2026-01-02');
+    expect(xml.match(/<loc>/g)).toHaveLength(4);
+    expect(xml).toContain('<loc>https://example.dev/projects/movie-buddy</loc>');
+    expect(xml).not.toContain('/projects/unknown');
+  });
+
   it('points robots.txt at the sitemap and blocks /admin', () => {
     const txt = renderRobots('https://example.dev');
     expect(txt).toContain('Disallow: /admin');

@@ -111,7 +111,16 @@ export const createVercelServer = ({ distDir, vercelJson, log = () => {} }) => {
     }
 
     if (!file) {
-      log(req.method, urlPath, 404, 'no file, no rewrite');
+      // Like Vercel: a 404.html at the root of the output is served, with a 404 status, for any
+      // path that matches no file and no rewrite. Without one, the plain text 404.
+      const notFoundPage = fileAt('/404.html');
+      log(req.method, urlPath, 404, notFoundPage ? 'no file, no rewrite -> 404.html' : 'no file, no rewrite');
+      if (notFoundPage) {
+        res.writeHead(404, { 'Content-Type': TYPES['.html'] });
+        if (req.method === 'HEAD') return res.end();
+        fs.createReadStream(notFoundPage).pipe(res);
+        return;
+      }
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('404: NOT_FOUND');
       return;

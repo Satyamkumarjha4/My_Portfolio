@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import App from '../../App'
+import projectsJson from '../../content/projects.json'
+import { sortProjects } from '../../content/sort'
+import type { Project } from '../../content/schema'
+
+const projects = sortProjects(projectsJson as unknown as Project[])
+
+// The tags index.html carries, which the page is expected to keep up to date.
+const resetHead = () => {
+  document.head.innerHTML = `
+    <title>Satyam Kumar Jha - Full-Stack &amp; AI/ML Developer</title>
+    <meta name="description" content="home" />
+    <link rel="canonical" href="https://x.dev/" />
+    <meta property="og:title" content="home" />
+    <meta property="og:description" content="home" />
+    <meta property="og:url" content="https://x.dev/" />
+    <meta property="og:image" content="https://x.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="home alt" />
+    <meta name="twitter:title" content="home" />
+    <meta name="twitter:description" content="home" />
+    <meta name="twitter:image" content="https://x.dev/og-image.png" />`
+}
+const content = (selector: string) => document.head.querySelector(selector)?.getAttribute('content')
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+
+beforeEach(resetHead)
+
+describe('/projects/:slug', () => {
+  it.each(projects.map((p) => [p.slug, p] as const))('renders %s', (_slug, project) => {
+    renderAt(`/projects/${project.slug}`)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(project.title)
+    expect(document.querySelectorAll('h1')).toHaveLength(1)
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.getElementById('main-content')).not.toBeNull()
+    expect(screen.getByRole('heading', { level: 2, name: 'Overview' })).toBeInTheDocument()
+  })
+
+  it('sets the title, description, canonical and share image for the project', () => {
+    const project = projects[1]
+    renderAt(`/projects/${project.slug}`)
+    expect(document.title).toBe(`${project.title} | Satyam Kumar Jha`)
+    expect(content('meta[name="description"]')).toBeTruthy()
+    expect(content('meta[name="description"]')?.length).toBeLessThanOrEqual(160)
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toMatch(new RegExp(`/projects/${project.slug}$`))
+    expect(content('meta[property="og:title"]')).toBe(document.title)
+    expect(content('meta[property="og:image"]')).toMatch(new RegExp(`${project.imageUrl}$`))
+    expect(content('meta[name="twitter:image"]')).toMatch(new RegExp(`${project.imageUrl}$`))
+    expect(content('meta[property="og:image:alt"]')).toBe(project.title)
+  })
+
+  it('drops the 1200x630 size tags for a project image, and brings them back for the default card', () => {
+    const view = renderAt(`/projects/${projects[0].slug}`)
+    expect(document.head.querySelector('meta[property="og:image:width"]')).toBeNull()
+    expect(document.head.querySelector('meta[property="og:image:height"]')).toBeNull()
+    view.unmount()
+    render(
+      <MemoryRouter initialEntries={['/about']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(content('meta[property="og:image:width"]')).toBe('1200')
+    expect(content('meta[property="og:image:height"]')).toBe('630')
+    expect(content('meta[property="og:image"]')).toMatch(/\/og-image\.png$/)
+    expect(content('meta[property="og:image:alt"]')).toBe('Satyam Kumar Jha - Full-Stack and AI/ML Developer')
+  })
+
+  it('links to the neighbouring projects, with none before the first or after the last', () => {
+    renderAt(`/projects/${projects[0].slug}`)
+    let pager = screen.getByRole('navigation', { name: 'More projects' })
+    expect(within(pager).queryByText('Previous project')).not.toBeInTheDocument()
+    expect(within(pager).getByRole('link', { name: new RegExp(projects[1].title.replace(/[+.]/g, '\\$&')) })).toHaveAttribute('href', `/projects/${projects[1].slug}`)
+    document.body.innerHTML = ''
+    renderAt(`/projects/${projects[projects.length - 1].slug}`)
+    pager = screen.getByRole('navigation', { name: 'More projects' })
+    expect(within(pager).queryByText('Next project')).not.toBeInTheDocument()
+  })
+
+  it('shows the not-found page for an unknown slug, with a page title that says so', () => {
+    renderAt('/projects/unknown')
+    expect(screen.getByRole('heading', { level: 1, name: '404' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back home' })).toHaveAttribute('href', '/')
+    expect(document.title).toBe('Page not found | Satyam Kumar Jha')
+    expect(screen.queryByRole('navigation', { name: 'More projects' })).not.toBeInTheDocument()
+  })
+
+  it('still shows the not-found page for other unknown paths', () => {
+    renderAt('/nope')
+    expect(screen.getByRole('heading', { level: 1, name: '404' })).toBeInTheDocument()
+  })
+
+  it('does not match /projects/ without a slug: that is still the list page', () => {
+    renderAt('/projects')
+    expect(screen.queryByRole('heading', { level: 1, name: '404' })).not.toBeInTheDocument()
+  })
+})
+
+describe('the existing /projects list', () => {
+  it('has a "Read the case study" link to each project page', () => {
+    renderAt('/projects')
+    const links = screen.getAllByRole('link', { name: /Read the case study/ })
+    expect(links.map((a) => a.getAttribute('href')).sort()).toEqual(projects.map((p) => `/projects/${p.slug}`).sort())
+  })
+})

@@ -15,6 +15,10 @@
     {
       "source": "/:route(about|projects|info)",
       "destination": "/:route/index.html"
+    },
+    {
+      "source": "/projects/:slug",
+      "destination": "/projects/:slug/index.html"
     }
   ],
   "headers": [

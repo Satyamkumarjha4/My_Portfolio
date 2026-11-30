@@ -19,6 +19,8 @@ beforeAll(async () => {
   };
   put('index.html', 'HOME');
   for (const r of ['about', 'projects', 'info']) put(`${r}/index.html`, `PAGE ${r}`);
+  put('projects/car-price-predictor/index.html', 'PROJECT car-price-predictor');
+  put('404.html', 'NOT FOUND PAGE');
   put('assets/app-abc.js', 'console.log(1)');
   put('og-image.png', 'png');
   emulator = createVercelServer({ distDir: dist, vercelJson });
@@ -42,6 +44,14 @@ describe('routing like vercel.json', () => {
     }
   });
 
+  it('serves a project page at /projects/<slug>, with and without a trailing slash', async () => {
+    for (const p of ['/projects/car-price-predictor', '/projects/car-price-predictor/']) {
+      const res = await get(p);
+      expect(res.status, p).toBe(200);
+      expect(await res.text()).toBe('PROJECT car-price-predictor');
+    }
+  });
+
   it('redirects the removed /contact and /status pages', async () => {
     const contact = await get('/contact', { redirect: 'manual' });
     expect(contact.status).toBe(308);
@@ -57,10 +67,19 @@ describe('routing like vercel.json', () => {
     }
   });
 
-  it('returns a real 404 for everything else', async () => {
-    for (const p of ['/nope', '/projects/unknown', '/Status', '/assets/missing.js']) {
-      expect((await get(p)).status, p).toBe(404);
+  it('returns a real 404 for everything else, with the 404.html page as the body', async () => {
+    for (const p of ['/nope', '/projects/unknown', '/projects/unknown/', '/projects/a/b', '/Status', '/assets/missing.js']) {
+      const res = await get(p);
+      expect(res.status, p).toBe(404);
+      expect(res.headers.get('content-type'), p).toContain('text/html');
+      expect(await res.text(), p).toBe('NOT FOUND PAGE');
     }
+  });
+
+  it('answers a HEAD request for a missing page with a 404 and no body', async () => {
+    const res = await get('/projects/unknown', { method: 'HEAD' });
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('');
   });
 
   it('serves static files and does not escape dist/', async () => {
@@ -90,6 +109,42 @@ describe('headers from vercel.json', () => {
     expect(served).toBe(original);
     expect(served).toContain("connect-src 'self';");
     expect(served).not.toContain('onrender.com');
+  });
+});
+
+describe('without a 404.html', () => {
+  it('falls back to the plain text 404', async () => {
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'emu-bare-'));
+    fs.writeFileSync(path.join(bare, 'index.html'), 'HOME');
+    const { server } = createVercelServer({ distDir: bare, vercelJson });
+    await new Promise((r) => server.listen(0, r));
+    const res = await fetch(`http://localhost:${server.address().port}/projects/unknown`);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe('404: NOT_FOUND');
+    server.close();
+    fs.rmSync(bare, { recursive: true });
+  });
+});
+
+describe('the /projects/:slug rewrite in vercel.json', () => {
+  const rule = vercelJson.rewrites.find((r) => r.source === '/projects/:slug');
+
+  it('exists and points at the prebuilt page of the same slug', () => {
+    expect(rule).toEqual({ source: '/projects/:slug', destination: '/projects/:slug/index.html' });
+  });
+
+  it('matches exactly one path segment, so /projects and deeper paths are left alone', () => {
+    const { regex, names } = compileSource(rule.source);
+    expect(names).toEqual(['slug']);
+    expect(regex.test('/projects/car-price-predictor')).toBe(true);
+    expect(regex.test('/projects')).toBe(false);
+    expect(regex.test('/projects/a/b')).toBe(false);
+  });
+
+  it('does not take over the existing page rewrite', () => {
+    const page = compileSource(vercelJson.rewrites.find((r) => r.source.startsWith('/:route')).source);
+    expect(page.regex.test('/projects')).toBe(true);
+    expect(page.regex.test('/projects/car-price-predictor')).toBe(false);
   });
 });
 

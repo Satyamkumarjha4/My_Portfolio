@@ -42,7 +42,7 @@ describe('ProjectModal: tabs', () => {
     const user = userEvent.setup()
     renderModal()
     const tabs = screen.getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['Card', 'Case study', 'Media', 'README'])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Card', 'Case study', 'Media', 'README', 'Preview'])
     expect(screen.getByRole('tab', { name: 'Card' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByLabelText(/Project Title/)).toBeInTheDocument()
 
@@ -175,5 +175,54 @@ describe('ProjectModal: saving', () => {
     await user.type(screen.getByLabelText('Metric 1 label'), 'R²')
     await user.click(screen.getByRole('button', { name: /Create/ }))
     expect(publish.mock.calls[0][0].item).toMatchObject({ highlights: ['Fast search'], metrics: [{ value: '91%', label: 'R²', context: '' }] })
+  })
+})
+
+describe('ProjectModal: Preview tab', () => {
+  it('shows the public project page for the form as it is now, before anything is saved', async () => {
+    const user = userEvent.setup()
+    renderModal()
+    await fillRequired(user)
+    await user.type(screen.getByLabelText(/Summary/), 'My own pitch.')
+    await user.click(screen.getByRole('tab', { name: 'Preview' }))
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).getByRole('heading', { level: 1, name: 'Movie Buddy – Engine' })).toBeInTheDocument()
+    expect(within(panel).getByText('My own pitch.')).toBeInTheDocument()
+    expect(within(panel).getByRole('heading', { level: 2, name: 'Overview' })).toBeInTheDocument()
+    expect(within(panel).getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', 'https://github.com/o/r')
+    expect(publish).not.toHaveBeenCalled()
+  })
+
+  it('follows what you type in the other tabs, and shows sections only once they have content', async () => {
+    const user = userEvent.setup()
+    renderModal()
+    await fillRequired(user)
+    await user.click(screen.getByRole('tab', { name: 'Preview' }))
+    expect(within(screen.getByRole('tabpanel')).queryByRole('heading', { name: 'The problem' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Case study' }))
+    await user.type(screen.getByLabelText('The problem'), 'People could not find films.')
+    await user.click(screen.getByRole('tab', { name: 'Preview' }))
+    expect(within(screen.getByRole('tabpanel')).getByRole('heading', { level: 2, name: 'The problem' })).toBeInTheDocument()
+    expect(within(screen.getByRole('tabpanel')).getByText('People could not find films.')).toBeInTheDocument()
+  })
+
+  it('previews an existing project and is a view only: no links away, nothing to click through', async () => {
+    const user = userEvent.setup()
+    renderModal({ existingProject: real[3] })
+    await user.click(screen.getByRole('tab', { name: 'Preview' }))
+    const panel = screen.getByRole('tabpanel')
+    expect(within(panel).getByRole('heading', { level: 1 })).toHaveTextContent(real[3].title)
+    expect(within(panel).queryByRole('link', { name: /All projects/ })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('navigation', { name: 'More projects' })).not.toBeInTheDocument()
+  })
+
+  it('ignores an invalid team size instead of showing NaN', async () => {
+    const user = userEvent.setup()
+    renderModal()
+    await fillRequired(user)
+    await user.click(screen.getByRole('tab', { name: 'Case study' }))
+    await user.type(screen.getByLabelText('Team size'), '0')
+    await user.click(screen.getByRole('tab', { name: 'Preview' }))
+    expect(screen.getByRole('tabpanel').textContent).not.toMatch(/NaN|undefined|null/)
   })
 })

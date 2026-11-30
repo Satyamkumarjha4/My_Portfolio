@@ -6,6 +6,7 @@ import { CaseStudy } from "./CaseStudy"
 
 interface ProjectDetailsProps {
   id: string
+  slug: string
   title: string
   description: string
   techStack: string[]
@@ -20,6 +21,7 @@ interface ProjectDetailsProps {
 
 export function ProjectDetails({
   id,
+  slug,
   title,
   description,
   techStack,
@@ -55,13 +57,13 @@ export function ProjectDetails({
       <div className={`flex md:flex-row ${imageOnRight ? "flex-col-reverse" : "flex-col"}`}>
         {imageOnRight ? (
           <>
-            <ProjectInfo title={title} description={description} techStack={techStack} tags={tags} demoUrl={demoUrl} />
+            <ProjectInfo title={title} description={description} techStack={techStack} tags={tags} demoUrl={demoUrl} slug={slug} />
             <ProjectImage imageUrl={imageUrl} githubUrl={githubUrl} title={title} priority={priority} />
           </>
         ) : (
           <>
             <ProjectImage imageUrl={imageUrl} githubUrl={githubUrl} title={title} priority={priority} />
-            <ProjectInfo title={title} description={description} techStack={techStack} tags={tags} demoUrl={demoUrl} />
+            <ProjectInfo title={title} description={description} techStack={techStack} tags={tags} demoUrl={demoUrl} slug={slug} />
           </>
         )}
       </div>

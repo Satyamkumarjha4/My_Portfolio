@@ -5,6 +5,8 @@ import Home from './ui/features/Home';
 import About from './ui/features/About';
 import Projects from './ui/features/Projects';
 import Info from './ui/features/Info';
+import ProjectPage from './ui/features/ProjectPage';
+import NotFound from './ui/components/NotFound';
 import ErrorBoundary from './ui/components/ErrorBoundary';
 
 // Public pages are small (10-17 kB each), so splitting them only added a
@@ -42,6 +44,7 @@ const App: React.FC = () => {
                         <Route path="/" element={<Home />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/projects" element={<Projects />} />
+                        <Route path="/projects/:slug" element={<ProjectPage />} />
                         <Route path="/info" element={<Info />} />
                         {/* Production redirects live in vercel.json; these keep dev and in-app links working. */}
                         <Route path="/contact" element={<Navigate to="/#contact" replace />} />
@@ -54,13 +57,5 @@ const App: React.FC = () => {
         </>
     );
 };
-
-const NotFound: React.FC = () => (
-    <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center text-white gap-4">
-        <h1 className="text-5xl font-bold">404</h1>
-        <p className="text-gray-400">That page doesn't exist.</p>
-        <a href="/" className="bg-indigo-500 hover:bg-indigo-600 px-5 py-2 rounded-full">Back home</a>
-    </div>
-);
 
 export default App;
