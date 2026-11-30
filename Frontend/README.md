@@ -1,9 +1,11 @@
 # Portfolio frontend
 
-React + TypeScript + Vite. See [../docs/architecture.md](../docs/architecture.md)
-and [../docs/development.md](../docs/development.md).
+The whole site: React 19 + TypeScript + Vite + Tailwind 4, with its content in `src/content/*.json`.
+See [../README.md](../README.md) for how to edit content and [../docs/](../docs/README.md) for the rest.
 
 ```bash
-cp .env.example .env && npm install && npm run dev
+npm install && npm run dev            # site at /, local admin at /admin
 npm run lint && npm test && npm run build
+npm run preview:prod                  # production build, served like Vercel
+npm run readmes                       # refresh the cached project READMEs
 ```

@@ -1,74 +1,60 @@
-# Performance measurements
+# Performance
 
-Method: `main` (before) vs this branch (after), production builds served by
-`vite preview` against a local stub API (60 ms latency, same 3 projects with the
-real screenshots). Lighthouse 12, mobile emulation with simulated throttling,
-median of 3 runs. LCP was cross-checked with real `PerformanceObserver` LCP
-entries in Chrome (4x CPU slowdown, 150 ms RTT, 1.6 Mbps), median of 5 runs.
-Numbers are from a local machine, so use them for before/after comparison, not as absolute production values.
+The site ships as static files, so performance work is mostly about how much JavaScript the first
+visit has to download and run. The numbers below are production builds (`npm run build`), gzip sizes as
+reported by Vite; they are what the **bundle budget** checks on every build.
 
-| Metric | Home before -> after | Projects before -> after |
-|---|---|---|
-| Lighthouse performance | 88 -> 93 | 97 -> 94 |
-| Accessibility | 79 -> 88 | 87 -> 96 |
-| SEO | 75 -> 100 | 75 -> 100 |
-| Total transfer | 1710 KiB -> 397 KiB | 1711 KiB -> 396 KiB |
-| Total Blocking Time | 98 -> 31 ms | 61 -> 28 ms |
-| CLS | 0.174 -> 0.052 | 0 -> 0 |
-| FCP | 1.80 -> 1.80 s | 1.80 -> 1.80 s |
-| LCP (Lighthouse, simulated) | 2.45 -> 3.00 s | 2.31 -> 2.96 s |
-| LCP (real entries, throttled) | 3.61 -> 2.52 s | 3.89 -> 3.83 s |
-| Main JS (gzip) | 178 kB single file | 166 kB + Admin 15 kB loaded on demand |
+## The budget (`scripts/check-bundle-size.mjs`, part of `postbuild`)
 
-## Reading the LCP rows honestly
+| Check | Limit |
+|---|---|
+| Entry chunk (what `index.html` loads) | **fails above 180 kB gzip**, warns above 175 kB |
+| Any other chunk | fails above 60 kB gzip |
+| Markdown or HTML-sanitising library code in any chunk | fails the build |
 
-Lighthouse's *simulated* LCP got worse by about 0.5 s while the *measured* LCP
-improved on Home and was flat on Projects. In the simulation the LCP element
-changed from the hero paragraph to the navbar logo, which the simulator models as
-loading later. The real-entry measurement is the more trustworthy signal here,
-but this is a known discrepancy rather than a proven win, so re-measure on the
-deployed site (Render cold starts will dominate there).
+Cached README chunks (one small chunk per project, loaded only on that project's page) are data: they are
+held to the size limit but not to the library scan, and only a chunk that is exactly one
+`src/generated/readmes/*.json` file counts as data.
 
-## Lessons applied
+## Where it stands
 
-- Route-splitting every page added a chunk request to each landing page. Only the
-  admin panel (96 kB) and `/status` are split; the small public pages are bundled.
-- The first project image is `loading="eager" fetchPriority="high"`; lazy-loading
-  an above-the-fold image delays LCP.
-- The hero typewriter line reserves its height, which removed most of the CLS.
+| | Main JS (gzip) | Notes |
+|---|---:|---|
+| Before the redesign | about 170 kB | one chunk; the project list and three static pages |
+| After the single-page home | 169.7 kB | removed three pages and their components |
+| After the README section | 168.6 kB | `ReadmeSection` and the cache loader (+1.4 kB) |
+| After `LazyMotion` | **154.4 kB** | `m` elements plus the `domAnimation` feature set instead of the full animation bundle: -14.5 kB |
 
-## Release verification (2026-10-05)
+CSS is about 13 kB gzip (including the README prose and highlight theme). The two READMEs are 2.6 kB and
+4.6 kB gzip, loaded only on their own pages. The admin is not in the production build at all.
 
-Real Chrome, mobile viewport, 4x CPU slowdown, 150 ms RTT / 1.6 Mbps, cache
-disabled, median of 5. **Before** = the live production site (old code on
-Vercel + Render, API warm). **After** = this branch's production build served
-locally with gzip, calling the new API locally against the production database
-(the branch is not deployed yet). TTFB is therefore not comparable between the
-two columns; the HTML is static either way, so the branch does not change it.
+## What keeps it small
 
-| Metric | Home before | Home after | Projects before | Projects after |
-|---|---:|---:|---:|---:|
-| LCP | 3748 ms | 3112 ms | 4200 ms | 3812 ms |
-| CLS | 0.707 | 0.036 | 0.002 | 0.006 |
-| INP (click) | 40 ms | 40 ms | 40 ms | 40 ms |
-| TTFB (document) | 1069 ms (prod) | 968 ms (local) | 1295 ms (prod) | 966 ms (local) |
-| Transferred | 1715 KiB | 346 KiB | 870 KiB | 343 KiB |
-| Blocking time | 0 ms | 0 ms | 33 ms | 49 ms |
+- **Public pages are not route-split.** Splitting the small pages added a request to every landing page
+  (measured LCP +0.5 s earlier in the project); a project page is often a direct landing from a shared
+  link. Only README data is loaded lazily.
+- **No markdown, sanitiser or highlighter in the browser**: READMEs are rendered at build time.
+- **`LazyMotion` in strict mode** (`App.tsx`): a leftover `motion.*` is an error, so the saving cannot
+  quietly be lost.
+- **No runtime data fetching**: the content is in the bundle, so there is no loading state and no request
+  waterfall.
 
-LCP element: Home = hero `<h1>` (text, no resource), Projects = hero `<p>` (text).
-The navbar logo (`S-*.png`, ~6 kB) is always the *first* candidate (~2.5 s) and is
-then superseded by the text. The hero text fades in with framer-motion, and text
-painted at opacity 0 is not an LCP candidate, so which element is "last" depends on
-animation timing. In Lighthouse's run the logo ended up as the final candidate and
-its simulation charged it the JS-bundle -> PNG request chain. Real measurements on
-both builds end on the hero text and LCP improved, so nothing was changed for
-Lighthouse's sake. The remaining LCP cost is the entrance animation itself (a design choice).
+## Loading behaviour worth keeping
 
-Backend (live Render, measured from India):
+- The hero name (the largest text) is visible from the first paint: it only slides, it never fades in, so the
+  entrance animation does not delay LCP.
+- Images below the fold are `loading="lazy"` with explicit size or an aspect-ratio box; a project page's
+  cover is `eager` with `fetchpriority="high"`.
+- The hero's typed line reserves its height, which removed most layout shift.
+- The skills carousel and other motion respect `prefers-reduced-motion`; the carousel has a pause button.
 
-| State | TTFB | Total |
-|---|---:|---:|
-| Cold (after idle) | 55.4 s | 55.4 s |
-| Warm (median of 5) | 0.38 s | 0.38 s |
+## Measuring
 
-First DB query after Neon auto-suspend: ~2.3 s (observed once via `/health`).
+```bash
+cd Frontend && npm run build            # prints the sizes; the budget check runs in postbuild
+npm run preview:prod                     # then audit http://localhost:4173 in Chrome DevTools or Lighthouse
+```
+
+No Lighthouse or real-browser numbers are recorded here: the earlier ones described the old site (with an
+API and cold starts) and no longer apply. Take new ones on the deployed site when it matters, with several
+runs and a throttled profile, and treat a single run as noise.
