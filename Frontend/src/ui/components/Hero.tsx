@@ -3,9 +3,7 @@ import { useState, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import Window from "./Window"
 import ProfileImage from "./ProfileImage"
-import { Link } from "react-router-dom"
-
-const MotionLink = motion.create(Link)
+import SectionLink from "./SectionLink"
 
 const TITLES = [
   "AI Enthusiast",
@@ -50,21 +48,25 @@ const Hero: React.FC = () => {
 
   return (
     <>
-      <div className="w-full min-h-screen flex flex-col md:flex-row bg-gray-900">
+      <div className="w-full min-h-[calc(100svh-var(--header-h))] flex flex-col md:flex-row bg-gray-900">
         {/* Left Section: Text Content */}
         <motion.div
           className="md:w-1/2 w-full text-white flex items-center justify-center px-6 py-16"
-          initial={{ opacity: 0, x: -50 }}
-          animate={{ opacity: 1, x: 0 }}
+          initial={{ x: -50 }}
+          animate={{ x: 0 }}
           transition={{ duration: 0.5 }}
         >
           {/* Text Content */}
           <div className="max-w-3xl">
+            {/* The name is the largest text on the page: it is visible from the first paint (it only
+                slides up, never fades in) so the entrance animation does not delay the LCP. */}
             <motion.h1
-              className="text-5xl md:text-7xl font-bold mb-6 leading-tight"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
+              tabIndex={-1}
+              data-section-heading
+              className="text-5xl md:text-7xl font-bold mb-6 leading-tight focus:outline-none"
+              initial={{ y: 20 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.5 }}
             >
               Hi, I'm <br />
               <span className="text-indigo-500">Satyam Kumar Jha</span>
@@ -103,22 +105,18 @@ const Hero: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.8 }}
             >
-              <MotionLink
-                to="/#contact"
-                className="mt-6 inline-block text-center bg-indigo-500 text-white px-6 py-3 rounded-full hover:bg-indigo-600 transition duration-300"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <SectionLink
+                id="contact"
+                className="mt-6 inline-block text-center bg-indigo-500 text-white px-6 py-3 rounded-full hover:bg-indigo-600 transition duration-300 hover:scale-105 active:scale-95"
               >
                 Get in Touch
-              </MotionLink>
-              <MotionLink
-                to="/projects"
-                className="mt-6 inline-block text-center bg-indigo-500 text-white px-6 py-3 rounded-full hover:bg-indigo-600 transition duration-300"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              </SectionLink>
+              <SectionLink
+                id="projects"
+                className="mt-6 inline-block text-center bg-indigo-500 text-white px-6 py-3 rounded-full hover:bg-indigo-600 transition duration-300 hover:scale-105 active:scale-95"
               >
                 View Projects
-              </MotionLink>
+              </SectionLink>
             </motion.div>
           </div>
         </motion.div>
@@ -149,6 +147,7 @@ const Hero: React.FC = () => {
                   exit={{ opacity: 0, scale: 0.8 }}
                   transition={{ duration: 0.5 }}
                   onClick={toggleDisplay}
+                  title="Click to switch between the code window and my photo"
                   whileHover={{
                     scale: 1.02,
                   }}
@@ -165,8 +164,8 @@ const Hero: React.FC = () => {
                   exit={{ opacity: 0, scale: 0.8 }}
                   transition={{ duration: 0.5 }}
                   onClick={toggleDisplay}
+                  title="Click to switch between the code window and my photo"
                   whileHover={{
-                    
                     scale: 1.02,
                   }}
                 >

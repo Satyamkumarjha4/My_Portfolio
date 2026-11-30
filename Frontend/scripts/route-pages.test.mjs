@@ -8,6 +8,12 @@ import { notFoundMeta, projectMeta, routeMeta } from '../src/content/meta.ts';
 const root = path.resolve(import.meta.dirname, '..');
 const template = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll('__SITE_URL__', 'https://example.dev');
 const pages = JSON.parse(fs.readFileSync(path.join(root, 'src/config/pages.json'), 'utf8'));
+// pages.json only lists "/" now; the renderer is generic, so these stand in for any other page.
+const extra = [
+  { path: '/about', title: 'About | Satyam Kumar Jha', description: 'About page.' },
+  { path: '/projects', title: 'Projects | Satyam Kumar Jha', description: 'Projects page.' },
+  { path: '/info', title: 'Info | Satyam Kumar Jha', description: 'Info page.' },
+];
 const siteUrl = 'https://example.dev';
 const projects = JSON.parse(fs.readFileSync(path.join(root, 'src/content/projects.json'), 'utf8'));
 const project = projectMeta(projects.find((p) => p.slug === 'movie-buddy'));
@@ -16,7 +22,7 @@ const meta = (html, re) => re.exec(html)?.[1];
 
 describe('renderRoutePage', () => {
   it('sets title, description, canonical, og and twitter tags for a route', () => {
-    const page = pages.find((p) => p.path === '/projects');
+    const page = extra[1];
     const html = renderRoutePage(template, { siteUrl, page });
     expect(html).toContain('<title>Projects | Satyam Kumar Jha</title>');
     expect(meta(html, /<meta name="description" content="([^"]*)"/)).toBe(page.description);
@@ -40,14 +46,14 @@ describe('renderRoutePage', () => {
   });
 
   it('keeps everything else in the document untouched', () => {
-    const html = renderRoutePage(template, { siteUrl, page: pages[1] });
+    const html = renderRoutePage(template, { siteUrl, page: extra[0] });
     expect(html).toContain('<div id="root"></div>');
     expect(html).toContain('application/ld+json');
   });
 
   it('throws when the template no longer has an expected tag', () => {
     const broken = template.replace(/<link rel="canonical"[^>]*>/, '');
-    expect(() => renderRoutePage(broken, { siteUrl, page: pages[1] })).toThrow(/canonical/);
+    expect(() => renderRoutePage(broken, { siteUrl, page: extra[0] })).toThrow(/canonical/);
   });
 });
 
@@ -55,7 +61,7 @@ describe('writeRoutePages', () => {
   it('writes dist/<route>/index.html for every page and rewrites dist/index.html for "/"', () => {
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
     fs.writeFileSync(path.join(dist, 'index.html'), template);
-    const written = writeRoutePages({ distDir: dist, siteUrl, pages });
+    const written = writeRoutePages({ distDir: dist, siteUrl, pages: [...pages, ...extra] });
     expect(written.sort()).toEqual(['404.html', 'about/index.html', 'index.html', 'info/index.html', 'projects/index.html']);
     expect(fs.readFileSync(path.join(dist, 'about/index.html'), 'utf8')).toContain('<title>About | Satyam Kumar Jha</title>');
     expect(outputFileFor('/d', '/')).toBe('/d/index.html');
@@ -83,7 +89,7 @@ describe('project routes', () => {
   });
 
   it('keeps the size tags and the default alt text on routes without an image of their own', () => {
-    const html = renderRoutePage(template, { siteUrl, page: pages[1] });
+    const html = renderRoutePage(template, { siteUrl, page: extra[0] });
     expect(meta(html, /property="og:image:width" content="([^"]*)"/)).toBe('1200');
     expect(meta(html, /property="og:image:height" content="([^"]*)"/)).toBe('630');
     expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toContain('Full-Stack');
@@ -139,7 +145,7 @@ describe('writeRoutePages with projects', () => {
 
   it('refuses two routes that would write the same file', () => {
     const dist = setup();
-    expect(() => writeRoutePages({ distDir: dist, siteUrl, pages: [pages[1], { ...pages[1], title: 'Again' }] })).toThrow(/two routes write about\/index\.html/);
+    expect(() => writeRoutePages({ distDir: dist, siteUrl, pages: [extra[0], { ...extra[0], title: 'Again' }] })).toThrow(/two routes write about\/index\.html/);
     fs.rmSync(dist, { recursive: true });
   });
 });

@@ -20,6 +20,10 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml: (html: string) => html.replaceAll('__SITE_URL__', siteUrl),
       },
     ],
-    define: { 'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl) },
+    define: {
+      'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl),
+      // Shown in the footer as "Last updated".
+      __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+    },
   }
 })

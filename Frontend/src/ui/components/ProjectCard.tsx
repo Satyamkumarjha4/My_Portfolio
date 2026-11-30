@@ -1,217 +1,92 @@
 import type React from "react"
-import { useRef } from "react"
-import { motion, useMotionValue, useTransform, useSpring, useAnimationControls } from "framer-motion"
 import { Link } from "react-router-dom"
+import { ArrowRight, ExternalLink, Github } from "lucide-react"
+import type { Project } from "../../content/schema"
+import { summaryOf } from "../../content/derive"
+import { projectPath } from "../../content/meta"
+import { safeUrl } from "../utils/safeUrl"
+import { STATUS_LABEL, STATUS_STYLE } from "./project/labels"
 
-// Interface definitions
-interface TechBadgeProps {
-  label: string
-}
+const MAX_TAGS = 4
 
-export interface ProjectCardProps {
-  id?: string
-  title: string
-  description: string
-  image?: string
-  technologies: string[]
-}
-
-// Tech badge component with animation
-const TechBadge: React.FC<TechBadgeProps> = ({ label }) => {
-  return (
-    <motion.span
-      className="bg-blue-900/30 text-indigo-300 text-sm px-3 py-1 rounded-md"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      whileHover={{
-        scale: 1.05,
-        backgroundColor: "rgba(79, 70, 229, 0.4)",
-        boxShadow: "0 0 8px rgba(99, 102, 241, 0.6)",
-      }}
-    >
-      {label}
-    </motion.span>
-  )
-}
-
-// Individual project card component with 3D effects
-const ProjectCard: React.FC<ProjectCardProps> = ({ id, title, description, image, technologies }) => {
-  // References for the card element
-  const cardRef = useRef<HTMLDivElement>(null)
-
-  // Motion values for tracking mouse position
-  const mouseX = useMotionValue(0)
-  const mouseY = useMotionValue(0)
-
-  // Controls for content animations
-  const controls = useAnimationControls()
-
-  // Transform mouse position into rotation values with springs for smooth animation
-  const rotateX = useSpring(useTransform(mouseY, [-300, 300], [15, -15]), { stiffness: 200, damping: 30 })
-  const rotateY = useSpring(useTransform(mouseX, [-300, 300], [-15, 15]), { stiffness: 200, damping: 30 })
-
-  // Transform for parallax effects
-  const contentX = useTransform(mouseX, [-300, 300], [10, -10])
-  const contentY = useTransform(mouseY, [-300, 300], [10, -10])
-
-  const imageX = useTransform(mouseX, [-300, 300], [15, -15])
-  const imageY = useTransform(mouseY, [-300, 300], [15, -15])
-
-  // Glow effect based on mouse position
-  const glowX = useTransform(mouseX, [-300, 300], [0, 100])
-  const glowY = useTransform(mouseY, [-300, 300], [0, 100])
-  const glowOpacity = useTransform(mouseX, [-300, 0, 300], [0.5, 0.2, 0.5])
-
-  // Handle mouse movement over the card
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return
-
-    const rect = cardRef.current.getBoundingClientRect()
-    const centerX = rect.left + rect.width / 2
-    const centerY = rect.top + rect.height / 2
-
-    // Calculate mouse position relative to card center
-    mouseX.set(e.clientX - centerX)
-    mouseY.set(e.clientY - centerY)
-  }
-
-  // Reset card position when mouse leaves
-  const handleMouseLeave = () => {
-    mouseX.set(0)
-    mouseY.set(0)
-  }
-
-  // Handle card click for a fun bounce effect
-  const handleClick = async () => {
-    await controls.start({
-      scale: [1, 0.95, 1.05, 1],
-      transition: { duration: 0.4 },
-    })
-  }
+// A short card: picture, title, a two-line summary, up to four tags and the links. The whole
+// card opens the project page through a "stretched link" (the title's ::after covers the
+// card), and the GitHub / live buttons sit above it, so no link is nested in another.
+export const ProjectCard: React.FC<{ project: Project }> = ({ project }) => {
+  const showDemo = Boolean(project.demoUrl) && project.status !== "archived"
+  const tags = project.tags.slice(0, MAX_TAGS)
+  const more = project.tags.length - tags.length
+  const iconButton =
+    "relative z-10 rounded-full p-2 text-gray-300 hover:bg-gray-700 hover:text-white focus-visible:outline-2"
 
   return (
-    <>
-    <Link to={id ? `/projects#${id}` : "/projects"}>
-    <motion.div
-      ref={cardRef}
-      className="relative h-full perspective-1000 cursor-pointer"
-      initial={{ opacity: 0, y: 50 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      onClick={handleClick}
-      whileHover={{ z: 10 }}
-    >
-      {/* 3D Card Container */}
-      <motion.div
-        className="bg-gray-800 rounded-lg overflow-hidden shadow-lg border border-gray-700 h-full flex flex-col relative preserve-3d"
-        style={{
-          rotateX,
-          rotateY,
-          transformStyle: "preserve-3d",
-          boxShadow: "0 10px 30px -15px rgba(0, 0, 0, 0.5)",
-        }}
-        animate={controls}
-      >
-        {/* Glow effect overlay */}
-        <motion.div
-          className="absolute inset-0 rounded-lg z-0 opacity-50"
-          style={{
-            background: `radial-gradient(circle at ${glowX}% ${glowY}%, rgba(99, 102, 241, 0.8), transparent 70%)`,
-            opacity: glowOpacity,
-          }}
-        />
-
-        {/* Project Image with parallax effect */}
-        <motion.div
-          className="h-48 overflow-hidden relative z-10"
-          style={{
-            transformStyle: "preserve-3d",
-            transform: "translateZ(20px)",
-          }}
-        >
-          <motion.img
-            src={image}
-            alt={title}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover"
-            style={{
-              x: imageX,
-              y: imageY,
-            }}
-            whileHover={{ scale: 1.05 }}
-            transition={{ duration: 0.4 }}
-          />
-
-          {/* Image overlay gradient */}
-          <motion.div
-            className="absolute inset-0 bg-gradient-to-t from-gray-800 to-transparent opacity-60"
-            style={{
-              transformStyle: "preserve-3d",
-            }}
-          />
-        </motion.div>
-
-        {/* Content with parallax effect */}
-        <motion.div
-          className="p-6 flex-1 flex flex-col relative z-20"
-          style={{
-            x: contentX,
-            y: contentY,
-            transformStyle: "preserve-3d",
-            transform: "translateZ(40px)",
-          }}
-        >
-          {/* Title with floating effect */}
-          <motion.h3
-            className="text-xl font-bold text-white mb-2"
-            style={{ transform: "translateZ(10px)" }}
-            whileHover={{ scale: 1.02, color: "#a5b4fc" }}
-          >
-            {title}
-          </motion.h3>
-
-          {/* Description */}
-          <motion.p className="text-gray-300 text-sm mb-4 flex-1" style={{ transform: "translateZ(5px)" }}>
-            {description}
-          </motion.p>
-
-          {/* Technology Tags with staggered animation */}
-          <motion.div
-            className="flex flex-wrap gap-2 mt-auto"
-            style={{ transform: "translateZ(15px)" }}
-            variants={{
-              hover: {
-                transition: {
-                  staggerChildren: 0.05,
-                },
-              },
-            }}
-          >
-            {technologies.map((tech, index) => (
-              <TechBadge key={index} label={tech} />
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-800 transition-colors hover:border-indigo-500/60 focus-within:border-indigo-500/60">
+      <img
+        src={safeUrl(project.imageUrl)}
+        alt=""
+        width={640}
+        height={360}
+        loading="lazy"
+        decoding="async"
+        className="aspect-video w-full bg-gray-900 object-cover object-top"
+      />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-lg font-semibold leading-snug text-white">
+            <Link
+              to={projectPath(project.slug)}
+              className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              {project.title}
+            </Link>
+          </h3>
+          {project.status && (
+            <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[project.status]}`}>
+              {STATUS_LABEL[project.status]}
+            </span>
+          )}
+        </div>
+        <p className="line-clamp-2 text-sm leading-relaxed text-gray-300">{summaryOf(project)}</p>
+        {tags.length > 0 && (
+          <ul aria-label="Tags" className="flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <li key={tag} className="rounded-full bg-gray-700 px-2.5 py-0.5 text-xs font-medium text-gray-200">
+                {tag}
+              </li>
             ))}
-          </motion.div>
-        </motion.div>
-
-        {/* Shine effect on hover */}
-        <motion.div
-          className="absolute inset-0 bg-gradient-to-tr from-transparent via-white to-transparent opacity-0 rounded-lg"
-          initial={{ opacity: 0 }}
-          whileHover={{
-            opacity: 0.1,
-            backgroundPosition: ["200% 50%", "-50% 50%"],
-            transition: { duration: 1.5, repeat: Number.POSITIVE_INFINITY, repeatType: "mirror" },
-          }}
-          style={{ backgroundSize: "200% 100%" }}
-        />
-      </motion.div>
-    </motion.div>
-    </Link>
-    </>
+            {more > 0 && <li className="rounded-full px-2.5 py-0.5 text-xs text-gray-400">+{more}</li>}
+          </ul>
+        )}
+        <div className="mt-auto flex items-center justify-between pt-2">
+          <span aria-hidden="true" className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 group-hover:text-indigo-300">
+            Case study
+            <ArrowRight className="h-4 w-4" />
+          </span>
+          <div className="-mr-2 flex items-center">
+            <a
+              href={safeUrl(project.githubUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${project.title}: source code on GitHub`}
+              className={iconButton}
+            >
+              <Github className="h-5 w-5" aria-hidden="true" />
+            </a>
+            {showDemo && (
+              <a
+                href={safeUrl(project.demoUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.title}: live demo`}
+                className={iconButton}
+              >
+                <ExternalLink className="h-5 w-5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </article>
   )
 }
 

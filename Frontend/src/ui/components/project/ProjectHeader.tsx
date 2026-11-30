@@ -7,8 +7,8 @@ import { safeUrl } from "../../utils/safeUrl"
 import { hasText, STATUS_LABEL, STATUS_STYLE } from "./labels"
 import { StackChips } from "./StackChips"
 
-// Where "All projects" leads. The list page today; the home page's projects section after the redesign.
-export const PROJECTS_LIST_PATH = "/projects"
+// Where "All projects" leads: the projects section of the home page.
+export const PROJECTS_LIST_PATH = "/#projects"
 
 interface Props {
   project: Project

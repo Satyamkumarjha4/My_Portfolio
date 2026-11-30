@@ -238,7 +238,7 @@ describe('ProjectView parts', () => {
 
   it('links back to the list of projects', () => {
     renderView(minimal)
-    expect(screen.getByRole('link', { name: /All projects/ })).toHaveAttribute('href', '/projects')
+    expect(screen.getByRole('link', { name: /All projects/ })).toHaveAttribute('href', '/#projects')
   })
 
   it('does not render a README section until one is passed in, then lists it', () => {

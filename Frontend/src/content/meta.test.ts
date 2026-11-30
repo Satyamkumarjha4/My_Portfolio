@@ -51,7 +51,8 @@ describe('projectMeta', () => {
 })
 
 describe('routeMeta', () => {
-  it('lists the configured pages followed by one route per project, with unique paths', () => {
+  it('lists only the home page and one route per project (the old pages are gone)', () => {
+    expect(pages.map((p) => p.path)).toEqual(['/'])
     const routes = routeMeta(pages, projects)
     expect(routes).toHaveLength(pages.length + projects.length)
     expect(routes.slice(0, pages.length).map((r) => r.path)).toEqual(pages.map((p) => p.path))
@@ -64,7 +65,8 @@ describe('routeMeta', () => {
   it('finds a route by path', () => {
     expect(findRouteMeta('/projects/movie-buddy', pages, projects)?.title).toContain('Movie Buddy')
     expect(findRouteMeta('/nope', pages, projects)).toBeUndefined()
-    expect(findRouteMeta('/about', pages, projects)?.title).toBe('About | Satyam Kumar Jha')
+    expect(findRouteMeta('/', pages, projects)?.title).toBe('Satyam Kumar Jha - Full-Stack & AI/ML Developer')
+    for (const gone of ['/about', '/projects', '/info']) expect(findRouteMeta(gone, pages, projects), gone).toBeUndefined()
   })
 })
 

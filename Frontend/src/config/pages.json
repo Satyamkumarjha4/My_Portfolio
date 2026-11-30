@@ -3,20 +3,5 @@
     "path": "/",
     "title": "Satyam Kumar Jha - Full-Stack & AI/ML Developer",
     "description": "Satyam Kumar Jha - full-stack developer and AI/ML engineer. Projects built with React, Express, PostgreSQL and Python."
-  },
-  {
-    "path": "/about",
-    "title": "About | Satyam Kumar Jha",
-    "description": "Education, hackathons, achievements and certifications of Satyam Kumar Jha."
-  },
-  {
-    "path": "/projects",
-    "title": "Projects | Satyam Kumar Jha",
-    "description": "Full-stack and machine learning projects by Satyam Kumar Jha, with source code and live demos."
-  },
-  {
-    "path": "/info",
-    "title": "About this site | Satyam Kumar Jha",
-    "description": "How this portfolio is built with React, Vite and TypeScript, and what is planned next."
   }
 ]

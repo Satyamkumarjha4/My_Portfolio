@@ -6,16 +6,52 @@
       "permanent": true
     },
     {
+      "source": "/contact/",
+      "destination": "/#contact",
+      "permanent": true
+    },
+    {
       "source": "/status",
-      "destination": "/info",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/status/",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/#about",
+      "permanent": true
+    },
+    {
+      "source": "/about/",
+      "destination": "/#about",
+      "permanent": true
+    },
+    {
+      "source": "/projects",
+      "destination": "/#projects",
+      "permanent": true
+    },
+    {
+      "source": "/projects/",
+      "destination": "/#projects",
+      "permanent": true
+    },
+    {
+      "source": "/info",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/info/",
+      "destination": "/",
       "permanent": true
     }
   ],
   "rewrites": [
-    {
-      "source": "/:route(about|projects|info)",
-      "destination": "/:route/index.html"
-    },
     {
       "source": "/projects/:slug",
       "destination": "/projects/:slug/index.html"

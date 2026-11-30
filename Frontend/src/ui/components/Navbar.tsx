@@ -1,179 +1,39 @@
-"use client"
-
 import type React from "react"
-import { useCallback, useEffect, useRef, useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { Link, useLocation } from "react-router-dom"
-import { Menu, X } from "lucide-react"
-import { useEscapeKey } from "../hooks/useEscapeKey"
-import { useFocusTrap } from "../hooks/useFocusTrap"
+import { useEffect, useRef } from "react"
+import { useLocation } from "react-router-dom"
+import { FileDown } from "lucide-react"
+import { NAV_IDS, NAV_SECTIONS, PAGE_END_ID } from "../../config/sections"
+import { site } from "../../config/site"
+import { useScrollSpy } from "../hooks/useScrollSpy"
+import SectionLink from "./SectionLink"
 
-const navItems = [
-  { path: "/", label: "Home" },
-  { path: "/about", label: "About" },
-  { path: "/projects", label: "Projects" },
-  { path: "/#contact", label: "Contact" },
-]
-
-// Rendered only while the menu is open, so the focus trap and Escape handling
-// are active exactly as long as the dialog is on screen.
-const MobileMenu: React.FC<{ pathname: string; onClose: () => void }> = ({ pathname, onClose }) => {
-  const trapRef = useFocusTrap<HTMLDivElement>()
-  useEscapeKey(onClose)
-  const activeTab = pathname
-
-  return (
-    <motion.div
-      ref={trapRef}
-      id="mobile-menu"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Menu"
-      tabIndex={-1}
-      className="fixed top-0 right-0 h-full w-64 bg-gray-900 z-10 shadow-lg flex flex-col focus:outline-none"
-      initial={{ x: "100%" }}
-      animate={{ x: 0 }}
-      exit={{ x: "100%" }}
-      transition={{ type: "spring", damping: 25, stiffness: 300 }}
-    >
-      <div className="flex justify-end p-4">
-        <motion.button
-          onClick={() => onClose()}
-          className="text-white"
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          aria-label="Close menu"
-        >
-          <X size={24} />
-        </motion.button>
-      </div>
-
-      <div className="flex flex-col items-center mt-8">
-        <motion.div className="w-16 h-16 mb-6" whileHover={{ scale: 1.1, rotate: 5 }} whileTap={{ scale: 0.9 }}>
-          <Link to="/" aria-label="Home" onClick={() => onClose()}>
-            <img src="/S.png" alt="Satyam Kumar Jha logo" width={64} height={64} className="rounded-full" />
-          </Link>
-        </motion.div>
-
-        <nav aria-label="Mobile" className="w-full">
-          <ul className="flex flex-col items-center space-y-4 w-full">
-            {navItems.map((item, index) => (
-              <motion.li
-                key={item.path}
-                className="w-full"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.1 }}
-              >
-                <Link
-                  to={item.path}
-                  className="w-full"
-                  onClick={() => onClose()}
-                >
-                  <motion.div
-                    className={`text-white text-lg py-2 px-6 w-full text-center ${
-                      activeTab === item.path ? "bg-gray-800 font-medium" : "hover:bg-gray-800/50"
-                    } rounded-md transition-colors`}
-                    whileHover={{ x: 5 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    {item.label}
-                  </motion.div>
-                </Link>
-              </motion.li>
-            ))}
-
-            {/* Admin Button in Mobile Menu */}
-            <motion.li
-              className="w-full mt-4"
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: navItems.length * 0.1 }}
-            >
-              <Link to="/info" className="block w-full" onClick={() => onClose()}>
-                <motion.div
-                  className="bg-gray-800 text-white py-2 px-6 rounded-md w-full text-center hover:bg-gray-700 shadow-md"
-                  whileHover={{ x: 5 }}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  Info
-                </motion.div>
-              </Link>
-            </motion.li>
-          </ul>
-        </nav>
-      </div>
-    </motion.div>
-  )
-}
+// The header is fixed and always visible, so the space it covers is constant: --header-h
+// (index.css) is also what scroll-padding and every section's scroll margin use.
+// Pixels at the top of the viewport that the scroll-spy ignores: the header (64 at most), the
+// 8 px of scroll-padding, and a little more so the tail of the section above a jump target
+// does not count as being read.
+const SPY_OFFSET = 96
 
 const Navbar: React.FC = () => {
-  const location = useLocation()
-  const pathname = location.pathname
-  const [visible, setVisible] = useState(true)
-  const lastScrollY = useRef(0)
-  const activeTab = pathname
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { pathname } = useLocation()
+  const onHome = pathname === "/"
+  // Only the home page has the sections to watch. Reaching the end of the page selects Contact.
+  const active = useScrollSpy(onHome ? NAV_IDS : [], {
+    offset: SPY_OFFSET,
+    endId: onHome ? PAGE_END_ID : undefined,
+    endActive: "contact",
+  })
+  const listRef = useRef<HTMLUListElement>(null)
 
+  // On a phone the tabs scroll sideways: keep the current one in view (without moving the page).
   useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY
+    const list = listRef.current
+    const tab = list?.querySelector<HTMLElement>('[aria-current="location"]')
+    if (!list || !tab) return
+    list.scrollLeft = tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2
+  }, [active])
 
-      // Show navbar when at the top or scrolling up
-      if (currentScrollY <= 0) {
-        setVisible(true)
-      }
-      // Hide when scrolling down
-      else if (currentScrollY > lastScrollY.current) {
-        setVisible(false)
-      }
-      // Show when scrolling up
-      else {
-        setVisible(true)
-      }
-
-      lastScrollY.current = currentScrollY
-    }
-
-    window.addEventListener("scroll", handleScroll, { passive: true })
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll)
-    }
-  }, [])
-
-  useEffect(() => {
-    // Close mobile menu when screen size changes to desktop
-    const handleResize = () => {
-      if (window.innerWidth > 760 && mobileMenuOpen) {
-        setMobileMenuOpen(false)
-      }
-    }
-
-    window.addEventListener("resize", handleResize)
-    return () => {
-      window.removeEventListener("resize", handleResize)
-    }
-  }, [mobileMenuOpen])
-
-  // Prevent scrolling when mobile menu is open
-  useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden"
-    } else {
-      document.body.style.overflow = "auto"
-    }
-
-    return () => {
-      document.body.style.overflow = "auto"
-    }
-  }, [mobileMenuOpen])
-
-  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), [])
-
-  const toggleMobileMenu = () => {
-    setMobileMenuOpen(!mobileMenuOpen)
-  }
+  const tab = "relative block whitespace-nowrap rounded-full px-3 py-1.5 text-sm md:px-4 md:text-base"
 
   return (
     <>
@@ -183,102 +43,52 @@ const Navbar: React.FC = () => {
       >
         Skip to main content
       </a>
-      <motion.header
-        className="fixed top-0 left-0 w-full flex justify-between items-center p-2 md:p-4 h-16 md:h-20 z-11"
-        initial={{ y: -100 }}
-        animate={{ y: visible ? 0 : -100 }}
-        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      >
-        <motion.div className="w-12 md:w-16 p-2" whileHover={{ scale: 1.1, rotate: 5 }} whileTap={{ scale: 0.9 }}>
-          <Link to="/" aria-label="Home">
-            <img
-              src="/S.png"
-              alt="Satyam Kumar Jha logo"
-              width={64}
-              height={64}
-              className="rounded-full mt-4"
-            />
-          </Link>
-        </motion.div>
+      <header className="fixed inset-x-0 top-0 z-40 h-[var(--header-h)] border-b border-gray-800 bg-gray-900/90 backdrop-blur">
+        <div className="mx-auto flex h-full max-w-6xl items-center gap-2 px-3 md:gap-4 md:px-6">
+          <SectionLink id="top" aria-label="Home" className="shrink-0 rounded-full">
+            <img src="/S.png" alt="Satyam Kumar Jha logo" width={40} height={40} className="h-9 w-9 rounded-full md:h-10 md:w-10" />
+          </SectionLink>
 
-        {/* Desktop Navigation - Hidden on mobile */}
-        <motion.nav
-          aria-label="Main"
-          className={`bg-gray-800 w-auto h-full rounded-full px-2 md:px-4 gap-2 md:gap-10 shadow-lg hidden md:block`}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-        >
-          <ul className="flex space-x-1 md:space-x-4 justify-center items-center justify-between h-full">
-            {navItems.map((item) => (
-              <motion.li
-                key={item.path}
-                className={`text-white text-sm md:text-lg relative ${activeTab === item.path ? "font-medium" : ""}`}
-                whileHover={{ backgroundColor: "rgba(75, 85, 99, 0.5)", borderRadius: "9999px" }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Link
-                  to={item.path}
-                  className="relative block p-1 md:p-2 focus-visible:outline-2 focus-visible:outline-indigo-400 rounded-full"
-                  aria-current={activeTab === item.path ? "page" : undefined}
-                >
-                  {item.label}
-                  {activeTab === item.path && (
-                    <motion.div
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-white"
-                      layoutId="underline"
-                      initial={{ width: 0 }}
-                      animate={{ width: "100%" }}
-                      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    />
-                  )}
-                </Link>
-              </motion.li>
-            ))}
-          </ul>
-        </motion.nav>
+          <nav aria-label="Sections" className="min-w-0 flex-1">
+            <ul
+              ref={listRef}
+              className="flex snap-x items-center gap-1 overflow-x-auto md:justify-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {NAV_SECTIONS.map((s) => {
+                const current = active === s.id
+                // On a project page "Projects" is where you came from.
+                const context = !onHome && s.id === "projects"
+                return (
+                  <li key={s.id} className="snap-start">
+                    <SectionLink
+                      id={s.id}
+                      aria-current={current ? "location" : undefined}
+                      className={`${tab} ${
+                        current || context ? "bg-gray-800 font-medium text-white" : "text-gray-300 hover:bg-gray-800/60 hover:text-white"
+                      }`}
+                    >
+                      {s.label}
+                      {(current || context) && (
+                        <span aria-hidden="true" className="absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-indigo-400" />
+                      )}
+                    </SectionLink>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
 
-        {/* Admin Button - Hidden on mobile */}
-        <motion.div className="hidden md:block" whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-          <Link
-            to="/info"
-            className="block bg-gray-800 text-white px-3 py-1 md:px-4 md:py-2 text-sm md:text-base rounded-full hover:bg-gray-700 shadow-md"
+          <a
+            href={site.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden shrink-0 items-center gap-2 rounded-full bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-600 md:inline-flex"
           >
-            Info
-          </Link>
-        </motion.div>
-
-        {/* Hamburger Menu Button - Visible only on mobile */}
-        <motion.button
-          className="md:hidden p-2 bg-gray-800 rounded-full text-white z-20"
-          onClick={toggleMobileMenu}
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="mobile-menu"
-        >
-          {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-        </motion.button>
-
-        {/* Mobile Menu Overlay */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              className="fixed inset-0 bg-black/50 z-10"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMobileMenuOpen(false)}
-            />
-          )}
-        </AnimatePresence>
-
-        {/* Mobile Menu */}
-        <AnimatePresence>
-          {mobileMenuOpen && <MobileMenu pathname={pathname} onClose={closeMobileMenu} />}
-        </AnimatePresence>
-      </motion.header>
+            Resume
+            <FileDown className="h-4 w-4" aria-hidden="true" />
+          </a>
+        </div>
+      </header>
     </>
   )
 }

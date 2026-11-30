@@ -5,7 +5,10 @@ import { resolveSiteUrl } from './scripts/site-url.mjs'
 
 export default defineConfig({
   plugins: [react()],
-  define: { 'import.meta.env.VITE_SITE_URL': JSON.stringify(resolveSiteUrl(loadEnv('test', '.', 'VITE_').VITE_SITE_URL)) },
+  define: {
+    'import.meta.env.VITE_SITE_URL': JSON.stringify(resolveSiteUrl(loadEnv('test', '.', 'VITE_').VITE_SITE_URL)),
+    __BUILD_DATE__: JSON.stringify('2026-01-02'),
+  },
   test: {
     environment: 'jsdom',
     globals: true,

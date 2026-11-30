@@ -18,7 +18,6 @@ beforeAll(async () => {
     fs.writeFileSync(path.join(dist, rel), body);
   };
   put('index.html', 'HOME');
-  for (const r of ['about', 'projects', 'info']) put(`${r}/index.html`, `PAGE ${r}`);
   put('projects/car-price-predictor/index.html', 'PROJECT car-price-predictor');
   put('404.html', 'NOT FOUND PAGE');
   put('assets/app-abc.js', 'console.log(1)');
@@ -35,13 +34,9 @@ afterAll(() => {
 const get = (p, init) => fetch(base + p, init);
 
 describe('routing like vercel.json', () => {
-  it('serves each prebuilt route directly (deep links)', async () => {
+  it('serves the home page and every project page directly (deep links)', async () => {
     expect(await (await get('/')).text()).toBe('HOME');
-    for (const r of ['about', 'projects', 'info']) {
-      const res = await get(`/${r}`);
-      expect(res.status, r).toBe(200);
-      expect(await res.text()).toBe(`PAGE ${r}`);
-    }
+    expect(await (await get('/projects/car-price-predictor')).text()).toBe('PROJECT car-price-predictor');
   });
 
   it('serves a project page at /projects/<slug>, with and without a trailing slash', async () => {
@@ -52,13 +47,23 @@ describe('routing like vercel.json', () => {
     }
   });
 
-  it('redirects the removed /contact and /status pages', async () => {
-    const contact = await get('/contact', { redirect: 'manual' });
-    expect(contact.status).toBe(308);
-    expect(contact.headers.get('location')).toBe('/#contact');
-    const status = await get('/status', { redirect: 'manual' });
-    expect(status.status).toBe(308);
-    expect(status.headers.get('location')).toBe('/info');
+  it.each([
+    ['/contact', '/#contact'],
+    ['/status', '/'],
+    ['/about', '/#about'],
+    ['/projects', '/#projects'],
+    ['/info', '/'],
+  ])('redirects the removed page %s to %s (308), with or without a trailing slash', async (from, to) => {
+    for (const p of [from, `${from}/`]) {
+      const res = await get(p, { redirect: 'manual' });
+      expect(res.status, p).toBe(308);
+      expect(res.headers.get('location'), p).toBe(to);
+    }
+  });
+
+  it('does not chain redirects: no target is itself redirected', () => {
+    const sources = new Set(vercelJson.redirects.map((r) => r.source));
+    for (const r of vercelJson.redirects) expect(sources.has(r.destination.split('#')[0] || '/__none__'), r.source).toBe(false);
   });
 
   it('does not serve the admin in production: /admin is a real 404', async () => {
@@ -141,10 +146,8 @@ describe('the /projects/:slug rewrite in vercel.json', () => {
     expect(regex.test('/projects/a/b')).toBe(false);
   });
 
-  it('does not take over the existing page rewrite', () => {
-    const page = compileSource(vercelJson.rewrites.find((r) => r.source.startsWith('/:route')).source);
-    expect(page.regex.test('/projects')).toBe(true);
-    expect(page.regex.test('/projects/car-price-predictor')).toBe(false);
+  it('is the only rewrite: the old /about, /projects and /info page rewrites are gone', () => {
+    expect(vercelJson.rewrites).toEqual([rule]);
   });
 });
 

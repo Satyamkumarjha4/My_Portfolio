@@ -12,12 +12,16 @@ import { EmptyBlock } from "./AsyncState"
 interface AchievementGridProps {
   title?: string
   subtitle?: string
+  // Level of the block's own heading (3 when it sits under a section's h2).
+  headingLevel?: 2 | 3
 }
 
 const AchievementGrid: React.FC<AchievementGridProps> = ({
   title = "My Certifications & Achievements",
   subtitle = "A showcase of my professional accomplishments and milestones",
+  headingLevel = 2,
 }) => {
+  const Heading = headingLevel === 3 ? motion.h3 : motion.h2
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest")
   const data = useContent("achievements")
 
@@ -62,7 +66,7 @@ const AchievementGrid: React.FC<AchievementGridProps> = ({
           transition={{ duration: 0.6 }}
         >
           <div>
-            <motion.h2
+            <Heading
               className="text-5xl font-bold text-white mb-4"
               initial={{ opacity: 0, y: -20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -70,7 +74,7 @@ const AchievementGrid: React.FC<AchievementGridProps> = ({
               transition={{ duration: 0.6, delay: 0.2 }}
             >
               {title}
-            </motion.h2>
+            </Heading>
             <motion.p
               className="text-lg text-gray-300"
               initial={{ opacity: 0 }}

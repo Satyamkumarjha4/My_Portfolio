@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+// The day the site was built (YYYY-MM-DD), injected by vite.config.ts.
+declare const __BUILD_DATE__: string
