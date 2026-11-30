@@ -4,7 +4,7 @@ import { useAdminResource } from '../hooks';
 import type { Project } from '../types';
 import ProjectModal from './ProjectModal';
 import AdminErrorBanner from './AdminErrorBanner';
-import { Plus, Edit3, Trash2, ExternalLink, Github, Search, RefreshCw, Eye, EyeOff } from 'lucide-react';
+import { Plus, Edit3, Trash2, ExternalLink, Github, Search, RefreshCw, Eye, EyeOff, Star } from 'lucide-react';
 
 const ProjectsTable: React.FC = () => {
     const { items: projects, selected, loading, isRefreshing, error, clearError, fetchItems: fetchProjects, refreshData, handleCheckbox, toggleAll, handleDelete } = useAdminResource<Project>('projects');
@@ -16,6 +16,8 @@ const ProjectsTable: React.FC = () => {
     const filteredProjects = projects.filter(project =>
         project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         project.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (project.summary ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (project.slug ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         project.techStack.some(tech => tech.toLowerCase().includes(searchTerm.toLowerCase()))
     );
 
@@ -173,11 +175,13 @@ const ProjectsTable: React.FC = () => {
                                             className="w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2"
                                         />
                                     </th>
-                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Title</th>
+                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Title / slug</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Description</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Tech Stack</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Tags</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Links</th>
+                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Status</th>
+                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">README</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Layout</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Order</th>
                                 </tr>
@@ -202,7 +206,11 @@ const ProjectsTable: React.FC = () => {
                                                 />
                                             </td>
                                             <td className="px-6 py-4">
-                                                <div className="text-white font-medium">{project.title}</div>
+                                                <div className="flex items-center gap-2 text-white font-medium">
+                                                    {project.featured && <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-label="Featured" />}
+                                                    {project.title}
+                                                </div>
+                                                <div className="text-xs text-gray-400 font-mono" data-testid="slug">/projects/{project.slug}</div>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="text-gray-300 text-sm max-w-xs">
@@ -267,6 +275,10 @@ const ProjectsTable: React.FC = () => {
                                                     )}
                                                 </div>
                                             </td>
+                                            <td className="px-6 py-4 text-sm text-gray-300" data-testid="status">{project.status ?? '—'}</td>
+                                            <td className="px-6 py-4 text-sm text-gray-300" data-testid="readme">
+                                                {project.readme === false ? 'off' : project.readme ? project.readme.repo : 'auto'}
+                                            </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2">
                                                     {project.imageOnRight ? (
@@ -309,6 +321,7 @@ const ProjectsTable: React.FC = () => {
                         }}
                         existingProject={editProject}
                         nextSortOrder={Math.max(0, ...projects.map(p => p.sortOrder ?? 0)) + 1}
+                        takenSlugs={projects.filter(p => p.id !== editProject?.id).map(p => p.slug)}
                     />
                 )}
             </AnimatePresence>
