@@ -3,6 +3,8 @@ import { useFocusTrap } from '../../ui/hooks/useFocusTrap';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { usePublish } from '../publish/context';
+import { ACHIEVEMENT_CATEGORIES } from '../../content/enums';
+import { ImageField } from './fields';
 import { getErrorMessage } from '../hooks';
 import type { Achievement } from '../types';
 import { X, Save, Plus, Award, Calendar, FileText } from 'lucide-react';
@@ -21,7 +23,12 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
         title: '',
         date: '',
         overview: '',
-        certificate: '',
+        issuer: '',
+        category: 'other' as Achievement['category'],
+        credentialUrl: '',
+        credentialId: '',
+        image: '',
+        featured: false,
     });
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -32,7 +39,12 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
                 title: existingAchievement.title || '',
                 date: existingAchievement.date ? new Date(existingAchievement.date).toISOString().split('T')[0] : '',
                 overview: existingAchievement.overview || '',
-                certificate: existingAchievement.certificate || '',
+                issuer: existingAchievement.issuer || '',
+                category: existingAchievement.category,
+                credentialUrl: existingAchievement.credentialUrl || '',
+                credentialId: existingAchievement.credentialId || '',
+                image: existingAchievement.image || '',
+                featured: existingAchievement.featured ?? false,
             });
         } else {
             // Reset form for new achievement
@@ -40,7 +52,12 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
                 title: '',
                 date: '',
                 overview: '',
-                certificate: '',
+                issuer: '',
+                category: 'other',
+                credentialUrl: '',
+                credentialId: '',
+                image: '',
+                featured: false,
             });
         }
         setErrors({});
@@ -61,9 +78,9 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
             newErrors.overview = 'Achievement overview is required';
         }
 
-        // Validate certificate URL if provided
-        if (form.certificate && !isValidUrl(form.certificate)) {
-            newErrors.certificate = 'Please enter a valid certificate URL';
+        // The credential may be a link or a /path to a file in public/.
+        if (form.credentialUrl && !form.credentialUrl.startsWith('/') && !isValidUrl(form.credentialUrl)) {
+            newErrors.credentialUrl = 'Please enter a valid credential URL';
         }
 
         setErrors(newErrors);
@@ -79,7 +96,7 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
         }
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         
         setForm(prev => ({ ...prev, [name]: value }));
@@ -102,9 +119,13 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
             title: form.title.trim(),
             date: new Date(form.date).toISOString(),
             overview: form.overview.trim(),
-            // Three older rows hold "" (no certificate); keep that as is so editing one of them
-            // does not show a spurious change.
-            certificate: form.certificate.trim() || (existingAchievement?.certificate === '' ? '' : null),
+            // Blank optional fields are dropped by the server.
+            issuer: form.issuer.trim(),
+            category: form.category,
+            credentialUrl: form.credentialUrl.trim(),
+            credentialId: form.credentialId.trim(),
+            image: form.image.trim(),
+            featured: form.featured || undefined,
         };
 
         try {
@@ -174,13 +195,13 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
                     <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
                         {/* Title */}
                         <div>
-                            <label className="flex items-center gap-2 text-sm font-medium text-white mb-2">
+                            <label htmlFor="title" className="flex items-center gap-2 text-sm font-medium text-white mb-2">
                                 <Award className="h-4 w-4" />
                                 Achievement Title *
                             </label>
                             <input
                                 type="text"
-                                name="title"
+                                id="title" name="title"
                                 value={form.title}
                                 onChange={handleChange}
                                 placeholder="Enter achievement title"
@@ -193,13 +214,13 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
 
                         {/* Date */}
                         <div>
-                            <label className="flex items-center gap-2 text-sm font-medium text-white mb-2">
+                            <label htmlFor="date" className="flex items-center gap-2 text-sm font-medium text-white mb-2">
                                 <Calendar className="h-4 w-4" />
                                 Achievement Date *
                             </label>
                             <input
                                 type="date"
-                                name="date"
+                                id="date" name="date"
                                 value={form.date}
                                 onChange={handleChange}
                                 className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
@@ -211,12 +232,12 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
 
                         {/* Overview */}
                         <div>
-                            <label className="flex items-center gap-2 text-sm font-medium text-white mb-2">
+                            <label htmlFor="overview" className="flex items-center gap-2 text-sm font-medium text-white mb-2">
                                 <FileText className="h-4 w-4" />
                                 Overview *
                             </label>
                             <textarea
-                                name="overview"
+                                id="overview" name="overview"
                                 value={form.overview}
                                 onChange={handleChange}
                                 placeholder="Describe your achievement"
@@ -228,23 +249,98 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
                             )}
                         </div>
 
-                        {/* Certificate URL */}
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            {/* Category */}
+                            <div>
+                                <label htmlFor="category" className="block text-sm font-medium text-white mb-2">
+                                    Category *
+                                </label>
+                                <select
+                                    id="category"
+                                    name="category"
+                                    value={form.category}
+                                    onChange={handleChange}
+                                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-indigo-500"
+                                >
+                                    {ACHIEVEMENT_CATEGORIES.map((c) => (
+                                        <option key={c} value={c}>{c}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Issuer */}
+                            <div>
+                                <label htmlFor="issuer" className="block text-sm font-medium text-white mb-2">
+                                    Issuer (Optional)
+                                </label>
+                                <input
+                                    id="issuer"
+                                    type="text"
+                                    name="issuer"
+                                    value={form.issuer}
+                                    onChange={handleChange}
+                                    placeholder="NPTEL, Internshala, ..."
+                                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Credential URL */}
                         <div>
-                            <label className="block text-sm font-medium text-white mb-2">
-                                Certificate URL (Optional)
+                            <label htmlFor="credentialUrl" className="block text-sm font-medium text-white mb-2">
+                                Credential URL (Optional)
                             </label>
                             <input
-                                type="url"
-                                name="certificate"
-                                value={form.certificate}
+                                id="credentialUrl"
+                                type="text"
+                                name="credentialUrl"
+                                value={form.credentialUrl}
                                 onChange={handleChange}
                                 placeholder="https://example.com/certificate.pdf"
                                 className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
                             />
-                            {errors.certificate && (
-                                <p className="text-red-400 text-sm mt-1">{errors.certificate}</p>
+                            {errors.credentialUrl && (
+                                <p className="text-red-400 text-sm mt-1">{errors.credentialUrl}</p>
                             )}
                         </div>
+
+                        {/* Credential ID */}
+                        <div>
+                            <label htmlFor="credentialId" className="block text-sm font-medium text-white mb-2">
+                                Credential ID (Optional)
+                            </label>
+                            <input
+                                id="credentialId"
+                                type="text"
+                                name="credentialId"
+                                value={form.credentialId}
+                                onChange={handleChange}
+                                className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
+                            />
+                        </div>
+
+                        {/* Thumbnail */}
+                        <div>
+                            <label htmlFor="image" className="block text-sm font-medium text-white mb-2">
+                                Thumbnail image (Optional)
+                            </label>
+                            <ImageField
+                                id="image"
+                                value={form.image}
+                                onChange={(v) => setForm(prev => ({ ...prev, image: v }))}
+                                dir="achievement_images"
+                            />
+                        </div>
+
+                        <label className="flex items-center gap-2 text-sm text-gray-200">
+                            <input
+                                type="checkbox"
+                                checked={form.featured}
+                                onChange={(e) => setForm(prev => ({ ...prev, featured: e.target.checked }))}
+                                className="w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2"
+                            />
+                            Featured
+                        </label>
 
                         {/* Submit Error */}
                         {errors.submit && (

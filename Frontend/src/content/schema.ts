@@ -3,7 +3,8 @@
 // this file to erasable TypeScript (no enums, no parameter properties) and use explicit
 // ".ts" extensions on relative imports.
 import { z } from 'zod';
-import { TECH_CATEGORIES, TIMELINE_TYPES } from './enums.ts';
+import { ACHIEVEMENT_CATEGORIES, PROJECT_STATUSES, PROJECT_TYPES, TECH_CATEGORIES, TIMELINE_TYPES } from './enums.ts';
+import { SLUG_MAX, SLUG_PATTERN } from './slug.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
@@ -35,16 +36,51 @@ const isoDate = z.union([z.iso.datetime(), z.iso.date()]);
 // Every content record carries a stable id (the React key, and the anchor for #id links).
 const id = z.string().trim().min(1).max(100);
 
+// Optional text: the admin drops blank values, so min(1) still holds when the key is present.
+const optText = (max: number) => text(max).optional();
+
+const slug = z.string().trim().min(3).max(SLUG_MAX).regex(SLUG_PATTERN, 'Use lowercase letters, digits and single dashes');
+
+// "owner/repo" of the GitHub repository whose README a project page shows.
+const repoRef = z.string().trim().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/, 'Use owner/repo');
+
+const figure = z.strictObject({ src: imageRef, alt: text(200), caption: optText(200) });
+
+// Key order is the order records are written in. Keys that existed before schema v2 keep
+// their relative order, so the v2 migration only adds lines to the JSON files.
 export const projectSchema = z.strictObject({
   id,
+  slug,
   title: text(200),
+  // Card / meta-description text. When absent, `description` truncated to 160 characters
+  // at a word boundary is used instead (see summaryOf in derive.ts).
+  summary: optText(160),
   description: text(5000),
   techStack: stringList,
   tags: stringList,
   imageUrl: imageRef,
+  imageAlt: optText(200),
   githubUrl: httpUrl,
-  demoUrl: httpUrl,
-  imageOnRight: z.boolean(),
+  demoUrl: httpUrl.nullish(),
+  featured: z.boolean().optional(),
+  status: z.enum(PROJECT_STATUSES).optional(),
+  projectType: z.enum(PROJECT_TYPES).optional(),
+  role: optText(120),
+  period: optText(40), // free text like timeline.date: "2025", "Mar – May 2025"
+  teamSize: z.number().int().min(1).max(50).optional(),
+  problem: optText(3000),
+  approach: optText(5000),
+  architecture: figure.optional(),
+  highlights: z.array(text(200)).max(8).optional(),
+  stackDetails: z.array(z.strictObject({ name: text(60), purpose: text(200) })).max(20).optional(),
+  metrics: z.array(z.strictObject({ value: text(30), label: text(60), context: optText(200) })).max(6).optional(),
+  challenges: optText(3000),
+  learnings: optText(3000),
+  screenshots: z.array(figure).max(12).optional(),
+  // false = never show a README; omitted = derive the repo from githubUrl.
+  readme: z.union([z.literal(false), z.strictObject({ repo: repoRef, path: optText(200), ref: optText(100) })]).optional(),
+  // Deprecated: still read by the current pages, removed together with them (redesign phase 3).
+  imageOnRight: z.boolean().optional(),
   sortOrder: z.number().int().min(0).max(10000).optional(),
   caseStudy: z.string().trim().max(20000).nullish(),
 });
@@ -54,9 +90,13 @@ export const achievementSchema = z.strictObject({
   title: text(200),
   date: isoDate,
   overview: text(5000),
-  // "" is legacy: three live rows were saved with an empty string before validation existed.
-  // The UI treats it the same as null (no certificate).
-  certificate: z.union([imageRef, z.literal('')]).nullish(),
+  issuer: optText(100),
+  category: z.enum(ACHIEVEMENT_CATEGORIES),
+  // Was `certificate`. A link to the credential, or a /path to a file in public/.
+  credentialUrl: imageRef.optional(),
+  credentialId: optText(100),
+  image: imageRef.optional(), // thumbnail, e.g. /achievement_images/x.webp
+  featured: z.boolean().optional(),
 });
 
 export const techStackSchema = z.strictObject({

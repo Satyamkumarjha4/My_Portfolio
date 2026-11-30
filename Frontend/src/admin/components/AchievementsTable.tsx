@@ -4,7 +4,7 @@ import { useAdminResource } from '../hooks';
 import type { Achievement } from '../types';
 import AchievementModal from './AchievementModal';
 import AdminErrorBanner from './AdminErrorBanner';
-import { Plus, Edit3, Trash2, Search, RefreshCw, Award, Calendar, ExternalLink, FileText } from 'lucide-react';
+import { Plus, Edit3, Trash2, Search, RefreshCw, Award, Calendar, ExternalLink, FileText, Star } from 'lucide-react';
 
 const AchievementsTable: React.FC = () => {
     const { items: achievements, selected, loading, isRefreshing, error, clearError, fetchItems: fetchAchievements, refreshData, handleCheckbox, toggleAll, handleDelete } = useAdminResource<Achievement>('achievements');
@@ -15,7 +15,9 @@ const AchievementsTable: React.FC = () => {
 
     const filteredAchievements = achievements.filter(achievement =>
         achievement.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        achievement.overview.toLowerCase().includes(searchTerm.toLowerCase())
+        achievement.overview.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (achievement.issuer ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        achievement.category.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     const selectedAchievement = achievements.find(a => a.id === selected[0]);
@@ -156,8 +158,8 @@ const AchievementsTable: React.FC = () => {
                         <div className="text-gray-300 text-sm">Visible Achievements</div>
                     </div>
                     <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-4">
-                        <div className="text-2xl font-bold text-purple-400">{achievements.filter(a => a.certificate).length}</div>
-                        <div className="text-gray-300 text-sm">With Certificates</div>
+                        <div className="text-2xl font-bold text-purple-400">{achievements.filter(a => a.credentialUrl).length}</div>
+                        <div className="text-gray-300 text-sm">With Credential</div>
                     </div>
                 </motion.div>
 
@@ -181,9 +183,11 @@ const AchievementsTable: React.FC = () => {
                                         />
                                     </th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Title</th>
+                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Category</th>
+                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Issuer</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Date</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Overview</th>
-                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Certificate</th>
+                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Credential</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-700/50">
@@ -208,9 +212,14 @@ const AchievementsTable: React.FC = () => {
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-3">
                                                     <Award className="h-5 w-5 text-indigo-400 flex-shrink-0" />
-                                                    <div className="text-white font-medium">{achievement.title}</div>
+                                                    <div className="flex items-center gap-2 text-white font-medium">
+                                                        {achievement.featured && <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-label="Featured" />}
+                                                        {achievement.title}
+                                                    </div>
                                                 </div>
                                             </td>
+                                            <td className="px-6 py-4 text-sm text-gray-300" data-testid="category">{achievement.category}</td>
+                                            <td className="px-6 py-4 text-sm text-gray-300" data-testid="issuer">{achievement.issuer ?? '—'}</td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2 text-gray-300">
                                                     <Calendar className="h-4 w-4 text-gray-400" />
@@ -227,19 +236,19 @@ const AchievementsTable: React.FC = () => {
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex items-center gap-2">
-                                                    {achievement.certificate ? (
+                                                    {achievement.credentialUrl ? (
                                                         <a
-                                                            href={achievement.certificate}
+                                                            href={achievement.credentialUrl}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                             className="flex items-center gap-2 px-3 py-1 bg-emerald-500/20 text-emerald-300 text-sm rounded-full border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors duration-200"
                                                         >
                                                             <ExternalLink className="h-3 w-3" />
-                                                            View Certificate
+                                                            View Credential
                                                         </a>
                                                     ) : (
                                                         <span className="px-3 py-1 bg-gray-600/50 text-gray-400 text-sm rounded-full">
-                                                            No Certificate
+                                                            No Credential
                                                         </span>
                                                     )}
                                                 </div>

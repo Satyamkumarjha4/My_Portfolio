@@ -51,11 +51,11 @@ describe('writeAtomic', () => {
 });
 
 describe('normalizeItem / applyChange', () => {
-  const project = { id: 'p1', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', imageOnRight: true, sortOrder: 2, caseStudy: null };
+  const project = { id: 'p1', slug: 'car', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', imageOnRight: true, sortOrder: 2, caseStudy: null };
 
   it('orders fields like the schema and forces the id', () => {
-    const out = normalizeItem('projects', { title: 'T', id: 'evil', imageOnRight: true, description: 'd' }, 'p9');
-    expect(Object.keys(out)).toEqual(['id', 'title', 'description', 'imageOnRight']);
+    const out = normalizeItem('projects', { slug: 'tee', title: 'T', id: 'evil', imageOnRight: true, description: 'd' }, 'p9');
+    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'description', 'imageOnRight']);
     expect(out.id).toBe('p9');
   });
 
@@ -79,6 +79,60 @@ describe('normalizeItem / applyChange', () => {
     expect(() => applyChange('projects', items, { action: 'delete', id: 'nope' })).toThrow(/No projects item/);
     applyChange('projects', items, { action: 'update', item: { ...project, title: 'X' } });
     expect(items[0].title).toBe('T');
+  });
+});
+
+describe('normalizeItem: blank optional fields and slugs', () => {
+  const base = { slug: 'car', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev' };
+
+  it("drops blank optional fields ('', [], null, undefined) but keeps required empty lists", () => {
+    const out = normalizeItem(
+      'projects',
+      { ...base, summary: '  ', demoUrl: '', role: null, highlights: [], screenshots: [], readme: undefined, status: '', featured: undefined },
+      'p1'
+    );
+    expect(out).toEqual({ id: 'p1', ...base });
+    expect(out.techStack).toEqual([]);
+  });
+
+  it('keeps meaningful falsy values: readme false, featured false, sortOrder 0, caseStudy null', () => {
+    const out = normalizeItem('projects', { ...base, readme: false, featured: false, sortOrder: 0, caseStudy: null, imageOnRight: false }, 'p1');
+    expect(out).toMatchObject({ readme: false, featured: false, sortOrder: 0, caseStudy: null, imageOnRight: false });
+  });
+
+  it('drops blank keys inside list items (an empty caption is not stored)', () => {
+    const out = normalizeItem(
+      'projects',
+      { ...base, screenshots: [{ src: '/a.png', alt: 'a', caption: '' }], readme: { repo: 'o/r', path: '', ref: ' ' }, metrics: [{ value: '1', label: 'x', context: '' }] },
+      'p1'
+    );
+    expect(out.screenshots).toEqual([{ src: '/a.png', alt: 'a' }]);
+    expect(out.readme).toEqual({ repo: 'o/r' });
+    expect(out.metrics).toEqual([{ value: '1', label: 'x' }]);
+  });
+
+  it('writes new fields in schema order, after the keys that already existed', () => {
+    const out = normalizeItem('projects', { caseStudy: null, role: 'Dev', title: 'T', slug: 'car', summary: 's' }, 'p1');
+    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'summary', 'role', 'caseStudy']);
+  });
+
+  it('fills a blank slug from the title on create, avoiding the other projects slugs', () => {
+    const items = [{ id: 'p1', slug: 'car-price-app', title: 'x' }];
+    const created = applyChange('projects', items, { action: 'create', item: { ...base, slug: '', title: 'Car Price App' } }, () => 'n1');
+    expect(created.after?.slug).toBe('car-price-app-2');
+    expect(Object.keys(created.after ?? {}).slice(0, 3)).toEqual(['id', 'slug', 'title']);
+    const free = applyChange('projects', items, { action: 'create', item: { ...base, slug: undefined, title: 'Movie Buddy – Engine' } }, () => 'n2');
+    expect(free.after?.slug).toBe('movie-buddy-engine');
+  });
+
+  it('keeps a slug that was given, and does not touch other content files', () => {
+    expect(normalizeItem('projects', { ...base, slug: 'my-slug' }, 'p1', []).slug).toBe('my-slug');
+    expect(normalizeItem('techStacks', { name: 'Py', title: '' }, 'x')).not.toHaveProperty('slug');
+  });
+
+  it('achievements: drops a blank credentialUrl / issuer', () => {
+    const out = normalizeItem('achievements', { title: 'A', date: '2024-01-01', overview: 'o', category: 'award', issuer: '', credentialUrl: '', image: '' }, 'a1');
+    expect(out).toEqual({ id: 'a1', title: 'A', date: '2024-01-01', overview: 'o', category: 'award' });
   });
 });
 
