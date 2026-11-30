@@ -5,8 +5,12 @@ import Footer from "../components/Footer"
 import NotFound from "../components/NotFound"
 import ScrollToTopButton from "../components/ScrollToTopbutton"
 import { ProjectView } from "../components/project/ProjectView"
+import { ReadmeSection } from "../components/project/ReadmeSection"
+import { countWrittenSections } from "../components/project/sections"
+import { readmeView } from "../../content/readme/cache"
 import { useProject } from "../hooks/useContent"
 import { usePageMeta } from "../hooks/usePageMeta"
+import { useReadme } from "../hooks/useReadme"
 import { projectMeta } from "../../content/meta"
 
 // /projects/:slug. The page itself is ProjectView (pure, also used by the admin preview);
@@ -15,16 +19,19 @@ const ProjectPage: React.FC = () => {
   const { slug } = useParams()
   const { project, prev, next } = useProject(slug)
   usePageMeta(project ? projectMeta(project) : null)
+  const cache = useReadme(project?.slug)
 
   if (!project) return <NotFound />
 
-  // PHASE 5: load the README cache for project.slug here and pass the rendered section as
-  // `readme`. With no cache (today) nothing is passed and the section does not exist.
+  // The README section exists only when the cache says there is a README worth showing
+  // (see readmeView); until that cache has loaded, or when there is none, nothing is passed.
+  const readme =
+    cache && readmeView(cache) !== "hidden" ? <ReadmeSection cache={cache} open={countWrittenSections(project) < 2} /> : undefined
   return (
     <>
       <Navbar />
       <main id="main-content" tabIndex={-1} className="min-h-screen bg-gray-900 focus:outline-none">
-        <ProjectView project={project} prev={prev} next={next} />
+        <ProjectView project={project} prev={prev} next={next} readme={readme} />
       </main>
       <Footer />
       <ScrollToTopButton />

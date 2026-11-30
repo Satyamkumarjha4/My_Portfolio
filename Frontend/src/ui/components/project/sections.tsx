@@ -127,3 +127,9 @@ export const buildSections = (project: Project, { readme, zoomable = true }: { r
   ]
   return defs.filter((d) => d.show)
 }
+
+// How many of the written sections (the problem, approach, features, stack table, challenges)
+// a project has. The README opens by default when there are fewer than two of them.
+const WRITTEN_SECTIONS = ["problem", "approach", "features", "tech-stack", "challenges"]
+export const countWrittenSections = (project: Project): number =>
+  buildSections(project).filter((s) => WRITTEN_SECTIONS.includes(s.id)).length

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkBundleSize, entryChunkOf, FORBIDDEN, LIMITS } from './check-bundle-size.mjs';
+import { checkBundleSize, entryChunkOf, FORBIDDEN, LIMITS, README_DATA_MARKER } from './check-bundle-size.mjs';
 
 const dirs = [];
 afterEach(() => {
@@ -69,6 +69,53 @@ describe('checkBundleSize', () => {
   it('fails when index.html loads no module script, or the file is missing', () => {
     expect(checkBundleSize(makeDist({ html: '<html></html>' })).errors[0]).toMatch(/entry chunk cannot be found/);
     expect(checkBundleSize(makeDist({ html: '<script type="module" src="/assets/gone.js"></script>' })).errors.join()).toMatch(/gone\.js named in dist\/index\.html does not exist/);
+  });
+});
+
+describe('cached README chunks', () => {
+  const readmeChunk = (text) => `const e={"$generated":"${README_DATA_MARKER} (npm run readmes). Do not edit by hand.",html:"${text}"};export{e as default};`;
+
+  it('may talk about anything (a README that says "unified" or "rehype-" is not a library)', () => {
+    const { errors } = checkBundleSize(makeDist({ chunks: { 'movie-buddy-abc.js': readmeChunk('<p>a unified view, built with rehype-raw and micromark</p>') } }));
+    expect(errors).toEqual([]);
+  });
+
+  it('are still held to the size limit', () => {
+    const { errors } = checkBundleSize(makeDist({ chunks: { 'big-abc.js': Buffer.concat([Buffer.from(readmeChunk('x')), noise(9)]) } }), { ...LIMITS, chunkFailKb: 5 });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/chunk is .* over the 5 kB limit/);
+  });
+
+  it('do not excuse the entry chunk: it can never carry the marker to hide a library', () => {
+    const dist = makeDist();
+    fs.writeFileSync(path.join(dist, 'assets/index-abc.js'), `/*${README_DATA_MARKER}*/ var a="unified";`);
+    expect(checkBundleSize(dist).errors.join()).toMatch(/contains "unified"/);
+  });
+
+  it('a code chunk without the marker is scanned as before', () => {
+    expect(checkBundleSize(makeDist({ chunks: { 'code.js': 'var a="rehype-raw";' } })).errors[0]).toMatch(/contains "rehype-"/);
+  });
+});
+
+describe('the library scan covers the real README pipeline', () => {
+  // Each library, as installed, must carry at least one string the scan looks for. If a future
+  // version drops them all, this fails and the list needs new signatures.
+  const root = path.resolve(import.meta.dirname, '..');
+  const source = (pkg, rel) => fs.readFileSync(path.join(root, 'node_modules', pkg, rel), 'utf8');
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : /\.(js|mjs)$/.test(e.name) ? [path.join(dir, e.name)] : []));
+  const allCode = (pkg) => walk(path.join(root, 'node_modules', pkg, 'lib')).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+
+  it.each([
+    ['unified', () => allCode('unified')],
+    ['micromark', () => allCode('micromark')],
+    ['hast-util-sanitize', () => allCode('hast-util-sanitize')],
+    ['rehype-sanitize', () => source('rehype-sanitize', 'index.js') + allCode('rehype-sanitize')],
+    ['parse5', () => walk(path.join(root, 'node_modules/parse5/dist')).map((f) => fs.readFileSync(f, 'utf8')).join('\n')],
+    ['lowlight', () => allCode('lowlight')],
+    ['remark-parse', () => allCode('remark-parse')],
+  ])('%s contains a string the scan would catch', (_name, read) => {
+    const code = read();
+    expect(FORBIDDEN.some((sig) => code.includes(sig)), _name).toBe(true);
   });
 });
 
