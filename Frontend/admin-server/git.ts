@@ -3,12 +3,12 @@ import { execFile } from 'node:child_process';
 // Thin wrapper around the git CLI. Arguments are always passed as an array to execFile,
 // never through a shell, because some of them (commit messages) are user input.
 
-export interface GitResult {
+interface GitResult {
   stdout: string;
   stderr: string;
 }
 
-export interface GitOptions {
+interface GitOptions {
   timeoutMs?: number;
   // Return raw bytes (for `git show <rev>:<path>` of binary files).
   binary?: boolean;

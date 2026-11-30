@@ -7,7 +7,7 @@ import path from 'node:path';
 
 export const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32, 1)]);
 
-export const fixtures = () => ({
+const fixtures = () => ({
   projects: [
     {
       id: 'p1',
@@ -29,7 +29,7 @@ export const fixtures = () => ({
 
 // Isolate every git call (ours and the code under test) from the developer's global config:
 // no signing, no global hooks, a fixed identity.
-export const isolateGit = (dir: string) => {
+const isolateGit = (dir: string) => {
   const cfg = path.join(dir, 'gitconfig');
   fs.writeFileSync(
     cfg,

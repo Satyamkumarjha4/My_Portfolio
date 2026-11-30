@@ -58,4 +58,3 @@ export const FilterChips: React.FC<Props> = ({ label, chips, value, onChange, st
   </div>
 )
 
-export default FilterChips

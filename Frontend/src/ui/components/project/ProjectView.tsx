@@ -52,4 +52,3 @@ export const ProjectView: React.FC<Props> = ({ project, prev = null, next = null
   )
 }
 
-export default ProjectView

@@ -7,7 +7,7 @@ export const MAX_IMAGE_BYTES = 1024 * 1024;
 // Folders under public/ that uploads may go to. Anything else is refused.
 export const UPLOAD_DIRS = ['project_images', 'achievement_images'] as const;
 export type UploadDir = (typeof UPLOAD_DIRS)[number];
-export const IMAGE_DIR: UploadDir = 'project_images'; // default
+const IMAGE_DIR: UploadDir = 'project_images'; // default
 
 type ImageType = 'png' | 'jpg' | 'webp';
 

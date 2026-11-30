@@ -8,9 +8,9 @@ import { useContent } from "../hooks/useContent"
 import { EmptyBlock } from "./AsyncState"
 
 // Cards shown before "Show all".
-export const INITIAL_COUNT = 6
+const INITIAL_COUNT = 6
 // Featured achievements pinned above the grid.
-export const MAX_FEATURED = 3
+const MAX_FEATURED = 3
 
 interface AchievementGridProps {
   title?: string

@@ -4,7 +4,7 @@
 // when present, and a custom header (a cross-site request cannot set it without a CORS
 // preflight, which this API never approves).
 
-export const ADMIN_HEADER = 'x-admin-request';
+const ADMIN_HEADER = 'x-admin-request';
 
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);

@@ -7,7 +7,7 @@ type Props = Omit<React.ComponentProps<typeof Link>, "to"> & { id: string }
 // A link to a section of the home page. On the home page it scrolls there in place; anywhere
 // else (a project page) it is an ordinary link to /#id, and the router lands on the section.
 // Ctrl/Cmd/Shift/middle clicks keep their normal meaning.
-export const SectionLink: React.FC<Props> = ({ id, onClick, ...rest }) => {
+const SectionLink: React.FC<Props> = ({ id, onClick, ...rest }) => {
   const { pathname } = useLocation()
   return (
     <Link

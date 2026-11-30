@@ -1,4 +1,4 @@
-export const prefersReducedMotion = (): boolean =>
+const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 // Scrolls to a section of the current page the way a tab click should: smooth (instant for
