@@ -28,9 +28,6 @@ export const fieldOrder = (name: ContentName): string[] => Object.keys(contentSc
 const isBlank = (v: unknown) =>
   v === undefined || v === null || (typeof v === 'string' && v.trim() === '') || (Array.isArray(v) && v.length === 0);
 
-// Optional keys the admin must keep even when empty (they are written as null today).
-const KEEP_WHEN_BLANK = new Set(['caseStudy']);
-
 // Drops blank keys ('' / null) from objects inside an optional array or object, so an empty
 // "caption" does not turn into "caption": "".
 const stripBlankKeys = (value: unknown): unknown => {
@@ -55,7 +52,7 @@ export const normalizeItem = (name: ContentName, input: Record<string, unknown>,
   for (const key of order) {
     if (key === 'id') out.id = id;
     else if (input[key] !== undefined) {
-      if (isBlank(input[key]) && shape[key]?.isOptional() && !KEEP_WHEN_BLANK.has(key)) continue;
+      if (isBlank(input[key]) && shape[key]?.isOptional()) continue;
       out[key] = shape[key]?.isOptional() ? stripBlankKeys(input[key]) : input[key];
     }
   }

@@ -4,7 +4,7 @@ import { useAdminResource } from '../hooks';
 import type { Project } from '../types';
 import ProjectModal from './ProjectModal';
 import AdminErrorBanner from './AdminErrorBanner';
-import { Plus, Edit3, Trash2, ExternalLink, Github, Search, RefreshCw, Eye, EyeOff, Star } from 'lucide-react';
+import { Plus, Edit3, Trash2, ExternalLink, Github, Search, RefreshCw, Star } from 'lucide-react';
 
 const ProjectsTable: React.FC = () => {
     const { items: projects, selected, loading, isRefreshing, error, clearError, fetchItems: fetchProjects, refreshData, handleCheckbox, toggleAll, handleDelete } = useAdminResource<Project>('projects');
@@ -182,7 +182,6 @@ const ProjectsTable: React.FC = () => {
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Links</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Status</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">README</th>
-                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Layout</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Order</th>
                                 </tr>
                             </thead>
@@ -278,18 +277,6 @@ const ProjectsTable: React.FC = () => {
                                             <td className="px-6 py-4 text-sm text-gray-300" data-testid="status">{project.status ?? '—'}</td>
                                             <td className="px-6 py-4 text-sm text-gray-300" data-testid="readme">
                                                 {project.readme === false ? 'off' : project.readme ? project.readme.repo : 'auto'}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <div className="flex items-center gap-2">
-                                                    {project.imageOnRight ? (
-                                                        <Eye className="h-4 w-4 text-emerald-400" />
-                                                    ) : (
-                                                        <EyeOff className="h-4 w-4 text-gray-400" />
-                                                    )}
-                                                    <span className="text-sm text-gray-300">
-                                                        {project.imageOnRight ? 'Right' : 'Left'}
-                                                    </span>
-                                                </div>
                                             </td>
                                             <td className="px-6 py-4 text-sm text-gray-300" data-testid="sort-order">{project.sortOrder ?? 0}</td>
                                         </motion.tr>

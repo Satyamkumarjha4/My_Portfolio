@@ -34,7 +34,8 @@ describe('ProjectsTable', () => {
     expect(screen.getAllByTestId('status').map((el) => el.textContent)).toEqual(['—', '—', '—', '—', '—'])
     expect(screen.getAllByTestId('readme').map((el) => el.textContent)).toEqual(['auto', 'auto', 'auto', 'auto', 'auto'])
     expect(screen.getAllByTestId('sort-order')).toHaveLength(5)
-    for (const h of ['Title / slug', 'Status', 'README', 'Layout', 'Order']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Layout' })).not.toBeInTheDocument()
+    for (const h of ['Title / slug', 'Status', 'README', 'Order']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
   })
 
   it('finds a project by its slug', async () => {

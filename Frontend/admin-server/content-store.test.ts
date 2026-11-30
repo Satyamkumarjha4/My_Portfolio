@@ -51,11 +51,11 @@ describe('writeAtomic', () => {
 });
 
 describe('normalizeItem / applyChange', () => {
-  const project = { id: 'p1', slug: 'car', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', imageOnRight: true, sortOrder: 2, caseStudy: null };
+  const project = { id: 'p1', slug: 'car', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', sortOrder: 2 };
 
   it('orders fields like the schema and forces the id', () => {
-    const out = normalizeItem('projects', { slug: 'tee', title: 'T', id: 'evil', imageOnRight: true, description: 'd' }, 'p9');
-    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'description', 'imageOnRight']);
+    const out = normalizeItem('projects', { slug: 'tee', title: 'T', id: 'evil', sortOrder: 1, description: 'd' }, 'p9');
+    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'description', 'sortOrder']);
     expect(out.id).toBe('p9');
   });
 
@@ -95,9 +95,9 @@ describe('normalizeItem: blank optional fields and slugs', () => {
     expect(out.techStack).toEqual([]);
   });
 
-  it('keeps meaningful falsy values: readme false, featured false, sortOrder 0, caseStudy null', () => {
-    const out = normalizeItem('projects', { ...base, readme: false, featured: false, sortOrder: 0, caseStudy: null, imageOnRight: false }, 'p1');
-    expect(out).toMatchObject({ readme: false, featured: false, sortOrder: 0, caseStudy: null, imageOnRight: false });
+  it('keeps meaningful falsy values: readme false, featured false, sortOrder 0', () => {
+    const out = normalizeItem('projects', { ...base, readme: false, featured: false, sortOrder: 0 }, 'p1');
+    expect(out).toMatchObject({ readme: false, featured: false, sortOrder: 0 });
   });
 
   it('drops blank keys inside list items (an empty caption is not stored)', () => {
@@ -112,8 +112,8 @@ describe('normalizeItem: blank optional fields and slugs', () => {
   });
 
   it('writes new fields in schema order, after the keys that already existed', () => {
-    const out = normalizeItem('projects', { caseStudy: null, role: 'Dev', title: 'T', slug: 'car', summary: 's' }, 'p1');
-    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'summary', 'role', 'caseStudy']);
+    const out = normalizeItem('projects', { sortOrder: 4, role: 'Dev', title: 'T', slug: 'car', summary: 's' }, 'p1');
+    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'summary', 'role', 'sortOrder']);
   });
 
   it('fills a blank slug from the title on create, avoiding the other projects slugs', () => {

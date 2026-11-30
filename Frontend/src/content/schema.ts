@@ -79,10 +79,7 @@ export const projectSchema = z.strictObject({
   screenshots: z.array(figure).max(12).optional(),
   // false = never show a README; omitted = derive the repo from githubUrl.
   readme: z.union([z.literal(false), z.strictObject({ repo: repoRef, path: optText(200), ref: optText(100) })]).optional(),
-  // Deprecated: still read by the current pages, removed together with them (redesign phase 3).
-  imageOnRight: z.boolean().optional(),
   sortOrder: z.number().int().min(0).max(10000).optional(),
-  caseStudy: z.string().trim().max(20000).nullish(),
 });
 
 export const achievementSchema = z.strictObject({

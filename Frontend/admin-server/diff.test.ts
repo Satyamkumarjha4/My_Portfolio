@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkMessage, defaultMessage, diffItems, itemLabel } from './diff.ts';
 
-const base = { id: 'p1', slug: 'car', title: 'Car', description: 'd', techStack: ['A', 'B'], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', imageOnRight: false, sortOrder: 1, caseStudy: null };
+const base = { id: 'p1', slug: 'car', title: 'Car', description: 'd', techStack: ['A', 'B'], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', sortOrder: 1 };
 
 describe('diffItems: nested values', () => {
   it('reports a changed list of objects as one field, and ignores an identical one', () => {
@@ -28,7 +28,7 @@ describe('diffItems', () => {
     expect(changes.find((c) => c.field === 'sortOrder')).toEqual({ field: 'sortOrder', before: 1, after: 5 });
   });
   it('treats undefined and null as equal', () => {
-    expect(diffItems('projects', { ...base, caseStudy: null }, { ...base, caseStudy: undefined })).toEqual([]);
+    expect(diffItems('projects', { ...base, role: null }, { ...base, role: undefined })).toEqual([]);
   });
   it('compares arrays by value', () => {
     expect(diffItems('projects', base, { ...base, techStack: ['A', 'B'] })).toEqual([]);

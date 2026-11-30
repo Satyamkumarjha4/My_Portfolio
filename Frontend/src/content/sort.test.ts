@@ -4,7 +4,7 @@ import type { Achievement, Project, TechStack, TimelineItem } from './schema'
 
 const project = (o: Partial<Project>): Project => ({
   id: 'x', slug: 'x-project', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png',
-  githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', imageOnRight: false, ...o,
+  githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', ...o,
 })
 const tech = (o: Partial<TechStack>): TechStack => ({
   id: 'x', name: 'N', category: 'Languages', proficiency: 50, description: 'd', iconName: 'i', ...o,

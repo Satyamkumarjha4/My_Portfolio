@@ -48,9 +48,6 @@ export interface ProjectForm {
     readmeRepo: string;
     readmePath: string;
     readmeRef: string;
-    // Deprecated: still used by the current pages, removed with them (redesign phase 3)
-    imageOnRight: boolean;
-    caseStudy: string;
 }
 
 export const emptyFigure = (): FigureRow => ({ src: '', alt: '', caption: '' });
@@ -86,8 +83,6 @@ export const emptyForm = (sortOrder = 1): ProjectForm => ({
     readmeRepo: '',
     readmePath: '',
     readmeRef: '',
-    imageOnRight: false,
-    caseStudy: '',
 });
 
 const list = (value: unknown) => (Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : '');
@@ -127,8 +122,6 @@ export const toForm = (project: Project): ProjectForm => {
         readmeRepo: readme ? readme.repo : '',
         readmePath: readme ? readme.path ?? '' : '',
         readmeRef: readme ? readme.ref ?? '' : '',
-        imageOnRight: project.imageOnRight ?? false,
-        caseStudy: project.caseStudy ?? '',
     };
 };
 
@@ -177,9 +170,7 @@ export const toPayload = (form: ProjectForm): Record<string, unknown> => ({
             : form.readmeMode === 'custom'
               ? { repo: trimmed(form.readmeRepo), path: trimmed(form.readmePath), ref: trimmed(form.readmeRef) }
               : undefined,
-    imageOnRight: form.imageOnRight,
     sortOrder: Number(form.sortOrder),
-    caseStudy: trimmed(form.caseStudy) || null,
 });
 
 const isHttpUrl = (value: string) => {
