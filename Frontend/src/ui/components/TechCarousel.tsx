@@ -4,8 +4,10 @@ import type React from "react"
 
 import { useEffect, useRef, useState } from "react"
 import { motion } from "framer-motion"
+import { Pause, Play } from "lucide-react"
 import TechCard from "./TechCard"
 import type { Category, TechStack } from "./TechTypes"
+import { useMediaQuery } from "../hooks/useMediaQuery"
 
 interface TechCarouselProps {
   techStacks: TechStack[]
@@ -13,10 +15,19 @@ interface TechCarouselProps {
 }
 
 const TechCarousel: React.FC<TechCarouselProps> = ({ techStacks, selectedCategory }) => {
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+  // Hovering a card holds the carousel still while the pointer is on it.
   const [isPaused, setIsPaused] = useState<boolean>(false)
+  // The pause / play button (WCAG 2.2.2: moving content needs a way to stop it). People who
+  // ask for reduced motion start paused and can press play.
+  const [userPaused, setUserPaused] = useState<boolean>(reducedMotion)
   const [hoveredStack, setHoveredStack] = useState<string | null>(null)
   const [isWaitingAtEnd, setIsWaitingAtEnd] = useState<boolean>(false)
   const carouselRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (reducedMotion) setUserPaused(true)
+  }, [reducedMotion])
 
   // Filter tech stacks based on selected category
   const filteredTechStacks =
@@ -26,7 +37,7 @@ const TechCarousel: React.FC<TechCarouselProps> = ({ techStacks, selectedCategor
 
   // Effect for automatic scrolling
   useEffect(() => {
-    if (!isPaused && carouselRef.current) {
+    if (!isPaused && !userPaused && carouselRef.current) {
       const scrollInterval = setInterval(() => {
         if (carouselRef.current) {
           const scrollWidth = carouselRef.current.scrollWidth
@@ -56,7 +67,7 @@ const TechCarousel: React.FC<TechCarouselProps> = ({ techStacks, selectedCategor
 
       return () => clearInterval(scrollInterval)
     }
-  }, [isPaused, isWaitingAtEnd])
+  }, [isPaused, userPaused, isWaitingAtEnd])
 
   return (
     <motion.div
@@ -65,10 +76,20 @@ const TechCarousel: React.FC<TechCarouselProps> = ({ techStacks, selectedCategor
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
+      <div className="mx-20 mb-2 flex justify-end">
+        <button
+          type="button"
+          onClick={() => setUserPaused((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-full border border-gray-600 bg-gray-800 px-3 py-1.5 text-sm text-gray-200 hover:bg-gray-700"
+        >
+          {userPaused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
+          {userPaused ? "Play carousel" : "Pause carousel"}
+        </button>
+      </div>
       <div
         ref={carouselRef}
         className="flex space-x-6 overflow-x-auto pb-4 scrollbar-hide mx-20"
-        style={{ scrollBehavior: "smooth" }}
+        style={{ scrollBehavior: reducedMotion ? "auto" : "smooth" }}
       >
         {filteredTechStacks.map((tech, index) => (
           <TechCard

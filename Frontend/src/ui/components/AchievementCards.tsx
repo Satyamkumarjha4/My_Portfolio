@@ -1,124 +1,106 @@
 import type React from "react"
 import { useState } from "react"
-import { motion } from "framer-motion"
-import { Award, Calendar, ExternalLink } from "lucide-react"
-import CertificateModal from "./CertificateModal"
+import { ExternalLink, Star } from "lucide-react"
+import { issuerInitials } from "../../content/derive"
+import type { Achievement } from "../../content/schema"
+import { safeUrl } from "../utils/safeUrl"
+import { CATEGORY_LABEL, formatMonthYear } from "./achievementTypes"
+import { ImageLightbox } from "./ImageLightbox"
 
-// Define the achievement type
-export type AchievementType = {
-  id: string
-  title: string
-  date: string
-  overview: string
-  credentialUrl?: string | null
+// The overview is cut to two lines; a longer one gets a "More" button.
+// (About 50 characters fit on a line in a card.)
+export const CLAMP_CHARS = 100
+
+// Where a picture would go when an achievement has no thumbnail: the issuer's initials, or a
+// category icon when nobody issued it.
+const IssuerTile: React.FC<{ achievement: Achievement; className: string }> = ({ achievement, className }) => {
+  const initials = achievement.issuer ? issuerInitials(achievement.issuer) : ""
+  const { Icon } = CATEGORY_LABEL[achievement.category]
+  return (
+    <div className={`flex items-center justify-center bg-gradient-to-br from-gray-700 to-gray-800 ${className}`} aria-hidden="true">
+      {initials ? (
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/20 text-2xl font-bold text-indigo-300">{initials}</span>
+      ) : (
+        <Icon className="h-12 w-12 text-indigo-300" />
+      )}
+    </div>
+  )
 }
 
-// Format date to be more readable
-const formatDate = (dateString: string) => {
-  const options: Intl.DateTimeFormatOptions = { year: "numeric", month: "long", day: "numeric" }
-  return new Date(dateString).toLocaleDateString(undefined, options)
+interface Props {
+  achievement: Achievement
+  // A featured card lays the picture beside the text on wide screens.
+  featured?: boolean
 }
 
-// Individual achievement card component
-interface AchievementCardProps {
-  achievement: AchievementType
-}
-
-const AchievementCard: React.FC<AchievementCardProps> = ({ achievement }) => {
-  const [isModalOpen, setIsModalOpen] = useState(false)
-
-  const openModal = () => {
-    if (achievement.credentialUrl) {
-      setIsModalOpen(true)
-    }
-  }
-
-  const closeModal = () => {
-    setIsModalOpen(false)
-  }
+const AchievementCard: React.FC<Props> = ({ achievement, featured = false }) => {
+  const [expanded, setExpanded] = useState(false)
+  const [zoomed, setZoomed] = useState(false)
+  const { title, issuer, overview, image, credentialUrl } = achievement
+  const clampable = overview.length > CLAMP_CHARS
+  const textId = `achievement-${achievement.id}-text`
+  const media = featured ? "md:w-2/5 md:aspect-auto" : ""
 
   return (
-    <>
-      <motion.div
-        className={`
-          bg-gray-800 rounded-lg overflow-hidden shadow-md flex flex-col h-full 
-          border border-transparent hover:border-indigo-500/30
-          ${achievement.credentialUrl ? "cursor-pointer" : ""}
-        `}
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ type: "spring", stiffness: 100, damping: 15 }}
-        whileHover={{
-          y: -5,
-          boxShadow: "0 10px 25px -5px rgba(99, 102, 241, 0.4)",
-        }}
-        onClick={openModal}
-      >
-        <div className="p-6 flex flex-col h-full">
-          <div className="flex items-start justify-between mb-3">
-            <motion.h3
-              className="text-xl font-bold text-white"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              viewport={{ once: true }}
-            >
-              {achievement.title}
-            </motion.h3>
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              whileInView={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.2, type: "spring" }}
-              viewport={{ once: true }}
-            >
-              <Award className="h-6 w-6 text-indigo-500 flex-shrink-0 ml-2" />
-            </motion.div>
-          </div>
+    <article
+      className={`flex h-full overflow-hidden rounded-lg border bg-gray-800 shadow-md ${
+        featured ? "flex-col border-indigo-500/40 md:flex-row" : "flex-col border-gray-700 hover:border-indigo-500/30"
+      }`}
+    >
+      {image ? (
+        <button
+          type="button"
+          onClick={() => setZoomed(true)}
+          aria-label={`Enlarge the picture for ${title}`}
+          className={`block aspect-video w-full shrink-0 cursor-zoom-in bg-gray-900 ${media}`}
+        >
+          <img src={safeUrl(image)} alt={`Certificate: ${title}`} width={640} height={360} loading="lazy" decoding="async" className="h-full w-full object-cover object-top" />
+        </button>
+      ) : (
+        <IssuerTile achievement={achievement} className={`aspect-video w-full shrink-0 ${media}`} />
+      )}
 
-          <motion.div
-            className="flex items-center text-sm text-gray-300 mb-4"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            viewport={{ once: true }}
+      <div className="flex flex-1 flex-col p-5">
+        <h4 className="flex items-start gap-2 text-lg font-bold leading-snug text-white">
+          {featured && <Star className="mt-1 h-4 w-4 shrink-0 fill-amber-400 text-amber-400" aria-label="Featured" />}
+          {title}
+        </h4>
+        <p className="mt-1 text-sm text-gray-400">
+          {issuer && <span>{issuer} · </span>}
+          <time dateTime={achievement.date.slice(0, 10)}>{formatMonthYear(achievement.date)}</time>
+        </p>
+        <p id={textId} className={`mt-3 text-sm leading-relaxed text-gray-300 ${clampable && !expanded ? "line-clamp-2" : ""}`}>
+          {overview}
+        </p>
+        {clampable && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-controls={textId}
+            className="mt-1 self-start text-sm font-semibold text-indigo-400 hover:text-indigo-300"
           >
-            <Calendar className="h-4 w-4 mr-2 text-indigo-400" />
-            {formatDate(achievement.date)}
-          </motion.div>
-
-          <motion.p
-            className="text-sm text-gray-300 flex-grow"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            transition={{ delay: 0.4 }}
-            viewport={{ once: true }}
+            {expanded ? "Less" : "More"}
+          </button>
+        )}
+        {credentialUrl && (
+          <a
+            href={safeUrl(credentialUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-auto inline-flex items-center gap-2 self-start pt-4 text-sm font-medium text-indigo-400 hover:text-indigo-300"
           >
-            {achievement.overview}
-          </motion.p>
+            View credential
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <span className="sr-only"> for {title} (opens in a new tab)</span>
+          </a>
+        )}
+      </div>
 
-          {achievement.credentialUrl && (
-            <motion.div
-              className="mt-4 flex items-center text-indigo-400 text-sm font-medium"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              viewport={{ once: true }}
-            >
-              <ExternalLink className="h-4 w-4 mr-2" />
-              View Certificate
-            </motion.div>
-          )}
-        </div>
-      </motion.div>
-
-      <CertificateModal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        certificateUrl={achievement.credentialUrl || ""}
-        title={achievement.title}
-      />
-    </>
+      {zoomed && image && (
+        <ImageLightbox images={[{ src: image, alt: `Certificate: ${title}` }]} index={0} onIndexChange={() => undefined} onClose={() => setZoomed(false)} />
+      )}
+    </article>
   )
 }
 

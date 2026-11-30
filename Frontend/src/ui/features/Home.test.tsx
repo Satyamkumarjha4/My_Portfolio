@@ -40,22 +40,22 @@ describe('Home', () => {
     expect(document.querySelectorAll('main')).toHaveLength(1)
   })
 
-  it('gives each section its own heading, with one h1 and h3s for the timeline and achievements', () => {
+  it('has one h1 and exactly one h2 per section (the hero\'s typed line is not a heading), with h3s inside', () => {
     renderHome()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    // (the hero's typed "I'm not just a ..." line is also an h2, and is not a section heading)
-    const sectionHeadings = [...document.querySelectorAll('h2[data-section-heading]')].map((h) => h.textContent)
-    expect(sectionHeadings).toEqual(['Featured Projects', 'My Skills', 'About Me', 'Get in Touch'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Projects', 'My Skills', 'About Me', 'Get in Touch'])
     const about = document.getElementById('about') as HTMLElement
     expect(within(about).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(
       expect.arrayContaining(['Academic & Professional Timeline', 'My Certifications & Achievements']),
     )
-    expect(within(about).queryAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['About Me'])
+    const footer = document.getElementById('contact') as HTMLElement
+    expect(within(footer).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Quick Links', 'About this site'])
+    expect(screen.getByText(/I'm not just a/).tagName).toBe('P') // the typed line, now a paragraph
   })
 
   it('names each section region by its heading, and the heading can take focus', () => {
     renderHome()
-    for (const [id, name] of [['projects', 'Featured Projects'], ['skills', 'My Skills'], ['about', 'About Me']]) {
+    for (const [id, name] of [['projects', 'Projects'], ['skills', 'My Skills'], ['about', 'About Me']]) {
       const region = screen.getByRole('region', { name })
       expect(region.id).toBe(id)
       const heading = within(region).getByRole('heading', { level: 2, name })

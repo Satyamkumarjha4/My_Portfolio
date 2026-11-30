@@ -1,7 +1,9 @@
 import type React from "react"
-import { useRef } from "react"
-import { motion, useInView } from "framer-motion"
-import { GraduationCap, Briefcase, Code, Award, CalendarDays } from "lucide-react"
+import { useState } from "react"
+import { motion } from "framer-motion"
+import { CalendarDays } from "lucide-react"
+import { isCurrentLabel } from "../../content/derive"
+import { TYPE_TOKENS, type TimelineKind } from "./timelineTypes"
 
 // Define the type for a timeline item
 export type TimelineItemType = {
@@ -9,153 +11,96 @@ export type TimelineItemType = {
   title: string
   date: string
   description: string
-  type: "EDUCATION" | "WORK" | "HACKATHON"
+  type: TimelineKind
   remarks?: string | null
   startDate?: string | null
 }
 
-// Icon component to display different icons based on the type
-const TypeIcon: React.FC<{ type: TimelineItemType["type"] }> = ({ type }) => {
-  switch (type) {
-    case "EDUCATION":
-      return <GraduationCap className="h-5 w-5 text-white" />
-    case "WORK":
-      return <Briefcase className="h-5 w-5 text-white" />
-    case "HACKATHON":
-      return <Code className="h-5 w-5 text-white" />
-    default:
-      return <CalendarDays className="h-5 w-5 text-white" />
-  }
-}
+// On a phone the description is cut to three lines; a longer one gets a "More" button.
+// (About 48 characters fit on a line at that width.)
+export const CLAMP_CHARS = 150
 
-// Individual timeline card component
 interface TimelineCardProps {
   item: TimelineItemType
   isLeft: boolean
-  isActive: boolean
   isMobile?: boolean
 }
 
-export const TimelineCard: React.FC<TimelineCardProps> = ({ item, isLeft, isActive, isMobile = false }) => {
-  const cardRef = useRef<HTMLDivElement>(null)
-  const isInView = useInView(cardRef, { once: false, amount: 0.5 })
+// One entry. It appears once, the first time it scrolls into view, and stays.
+export const TimelineCard: React.FC<TimelineCardProps> = ({ item, isLeft, isMobile = false }) => {
+  const [expanded, setExpanded] = useState(false)
+  const token = TYPE_TOKENS[item.type]
+  const current = isCurrentLabel(item.date)
+  const clampable = isMobile && item.description.length > CLAMP_CHARS
+  const alignEnd = !isMobile && isLeft
+  const hiddenOffset = isMobile ? -30 : isLeft ? 50 : -50
 
   return (
     <div
-      className={`mb-12 flex justify-between items-center w-full 
-        ${
-          isMobile ? "flex-row pl-8 md:pl-0 md:flex-row-reverse md:justify-between" : isLeft ? "flex-row-reverse" : ""
-        }`}
-      ref={cardRef}
+      className={`mb-12 flex w-full items-center justify-between ${
+        isMobile ? "flex-row pl-8" : isLeft ? "flex-row-reverse" : ""
+      }`}
     >
-      {/* This div is hidden on mobile */}
-      <div className={`order-1 ${isMobile ? "hidden md:block md:w-5/12" : "w-5/12"}`}></div>
+      {/* Spacer for the empty half of the rail (desktop only) */}
+      {!isMobile && <div className="order-1 w-5/12" aria-hidden="true" />}
 
-      {/* Timeline node */}
-      <motion.div
-        className={`z-20 flex items-center justify-center order-1 shadow-xl rounded-full
-          ${
-            isActive
-              ? "w-10 h-10 md:w-12 md:h-12 bg-indigo-600 ring-4 ring-indigo-300/20"
-              : "w-8 h-8 md:w-10 md:h-10 bg-indigo-500"
-          }`}
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={isInView ? { scale: 1, opacity: 1 } : { scale: 0.8, opacity: 0 }}
-        transition={{
-          type: "spring",
-          stiffness: 300,
-          damping: 15,
-          delay: 0.1,
-        }}
+      {/* The dot on the rail: the entry's colour and icon, with a static ring for the current one */}
+      <div
+        className={`z-20 order-1 flex h-8 w-8 items-center justify-center rounded-full shadow-xl md:h-10 md:w-10 ${token.node} ${
+          current ? token.ring : ""
+        }`}
       >
-        <div className="mx-auto text-white">
-          <TypeIcon type={item.type} />
-        </div>
-      </motion.div>
+        <token.Icon className="h-5 w-5 text-white" aria-hidden="true" />
+      </div>
 
-      {/* Timeline card */}
-      <motion.div
-        className={`
-          order-1 bg-gray-800 rounded-xl shadow-lg px-4 py-4 md:px-6 md:py-5
-          ${isActive ? "border-2 border-indigo-500 shadow-indigo-500/20 shadow-lg" : "border border-gray-700"}
-          ${isMobile ? "ml-4 w-full md:w-5/12 md:ml-0" : "w-5/12"}
-          ${!isMobile && isLeft ? "items-end text-right" : "items-start text-left"}
-        `}
-        initial={{
-          opacity: 0,
-          x: isMobile ? -30 : isLeft ? 50 : -50,
-          y: 20,
-        }}
-        animate={
-          isInView
-            ? {
-                opacity: 1,
-                x: 0,
-                y: 0,
-              }
-            : {
-                opacity: 0,
-                x: isMobile ? -30 : isLeft ? 50 : -50,
-                y: 20,
-              }
-        }
-        transition={{
-          type: "spring",
-          stiffness: 100,
-          damping: 15,
-          delay: 0.2,
-        }}
-        whileHover={{
-          y: -5,
-          boxShadow: "0 10px 25px -5px rgba(99, 102, 241, 0.4)",
-          borderColor: "rgba(99, 102, 241, 0.8)",
-        }}
+      <motion.article
+        className={`order-1 rounded-xl border bg-gray-800 px-4 py-4 shadow-lg md:px-6 md:py-5 ${
+          current ? "border-indigo-500/70" : "border-gray-700"
+        } ${isMobile ? "ml-4 w-full" : "w-5/12"} ${alignEnd ? "text-right" : "text-left"}`}
+        initial={{ opacity: 0, x: hiddenOffset, y: 20 }}
+        whileInView={{ opacity: 1, x: 0, y: 0 }}
+        viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+        transition={{ type: "spring", stiffness: 100, damping: 15 }}
       >
-        <motion.h3
-          className={`font-bold text-lg md:text-xl text-white mb-1 ${isActive ? "text-indigo-400" : ""}`}
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ delay: 0.3 }}
-        >
-          {item.title}
-        </motion.h3>
+        <p className={`mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider ${token.text} ${alignEnd ? "justify-end" : ""}`}>
+          {token.label}
+          {current && (
+            <span className="rounded-full bg-indigo-500 px-2 py-0.5 text-[10px] font-bold normal-case tracking-normal text-white">Now</span>
+          )}
+        </p>
+        <h4 className="mb-1 text-lg font-bold text-white md:text-xl">{item.title}</h4>
 
-        <motion.div
-          className={`flex items-center text-xs md:text-sm text-gray-300 mb-2 md:mb-3 
-            ${!isMobile && isLeft ? "justify-end" : "justify-start"}`}
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ delay: 0.4 }}
-        >
-          <CalendarDays
-            className={`${!isMobile && isLeft ? "ml-2 order-2" : "mr-2"} h-3 w-3 md:h-4 md:w-4 text-indigo-400`}
-          />
-          <span>{item.date}</span>
-        </motion.div>
+        <p className={`mb-2 flex items-center text-xs text-gray-300 md:mb-3 md:text-sm ${alignEnd ? "justify-end" : ""}`}>
+          <CalendarDays className={`h-3 w-3 text-indigo-400 md:h-4 md:w-4 ${alignEnd ? "order-2 ml-2" : "mr-2"}`} aria-hidden="true" />
+          {item.date}
+        </p>
 
-        <motion.p
-          className="text-xs md:text-sm leading-relaxed tracking-wide text-gray-300"
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-          transition={{ delay: 0.5 }}
+        <p
+          id={`timeline-${item.id}-text`}
+          className={`text-xs leading-relaxed tracking-wide text-gray-300 md:text-sm ${clampable && !expanded ? "line-clamp-3" : ""}`}
         >
           {item.description}
-        </motion.p>
+        </p>
+        {clampable && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-controls={`timeline-${item.id}-text`}
+            className="mt-1 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
+          >
+            {expanded ? "Less" : "More"}
+          </button>
+        )}
 
         {item.remarks && (
-          <motion.div
-            className={`mt-2 md:mt-3 flex items-center ${!isMobile && isLeft ? "justify-end" : "justify-start"}`}
-            initial={{ opacity: 0 }}
-            animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-            transition={{ delay: 0.6 }}
+          <p
+            className={`mt-2 inline-block rounded-full border px-3 py-1 text-xs font-medium md:mt-3 ${token.badge}`}
           >
-            <Award
-              className={`${!isMobile && isLeft ? "ml-2 order-2" : "mr-2"} h-3 w-3 md:h-4 md:w-4 text-indigo-400`}
-            />
-            <p className="text-xs md:text-sm italic text-indigo-400 font-medium">{item.remarks}</p>
-          </motion.div>
+            {item.remarks}
+          </p>
         )}
-      </motion.div>
+      </motion.article>
     </div>
   )
 }

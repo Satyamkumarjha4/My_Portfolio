@@ -109,9 +109,9 @@ describe('ProjectsSection', () => {
     expect(titles).toHaveLength(real.length)
   })
 
-  it('is the "projects" region, named Featured Projects, with the existing subtitle', () => {
+  it('is the "projects" region, named Projects, with the existing subtitle', () => {
     render(<MemoryRouter><ProjectsSection /></MemoryRouter>)
-    expect(screen.getByRole('region', { name: 'Featured Projects' })).toHaveAttribute('id', 'projects')
+    expect(screen.getByRole('region', { name: 'Projects' })).toHaveAttribute('id', 'projects')
     expect(screen.getByText(/A collection of my most significant work/)).toBeInTheDocument()
   })
 })
