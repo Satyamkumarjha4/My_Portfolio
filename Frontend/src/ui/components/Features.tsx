@@ -9,7 +9,6 @@ import {
   Layers,
   ArrowUpDown,
   FileDown,
-  MessageSquare,
 } from "lucide-react"
 
 const Features = () => {
@@ -55,13 +54,7 @@ const Features = () => {
     {
       icon: <FileDown className="h-6 w-6" />,
       title: "Resume Download",
-      description: "You can download my resume by clicking on the download resume button in the contacts page.",
-    },
-    {
-      icon: <MessageSquare className="h-6 w-6" />,
-      title: "Feedback Form",
-      description:
-        "Try filling the feedback form. Currently there is only animation but I will be adding some features too.",
+      description: "You can download my resume by clicking on the download resume button in the contact section of the footer.",
     },
   ]
 

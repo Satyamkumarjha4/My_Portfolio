@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react"
 import { motion } from "framer-motion"
 import TechCarousel from "./TechCarousel"
-import type { Category, TechStack } from "./TechTypes"
-import { useApi } from "../hooks/useApi"
-import { ErrorBlock, LoadingBlock } from "./AsyncState"
+import type { Category } from "./TechTypes"
+import { useContent } from "../hooks/useContent"
 
 // Tech stack data with categories, icons, and proficiency levels
 
@@ -11,8 +10,7 @@ import { ErrorBlock, LoadingBlock } from "./AsyncState"
 // Component for the tech stack section
 export default function Techrow() {
   const [selectedCategory, setSelectedCategory] = useState<Category | "All">("All")
-  const { data, loading, error, refetch } = useApi<TechStack[]>("/tech-stacks")
-  const techStacks = useMemo(() => data ?? [], [data])
+  const techStacks = useContent("techStacks")
 
   // Get unique categories
   const categories: (Category | "All")[] = useMemo(
@@ -90,9 +88,7 @@ export default function Techrow() {
       </motion.div>
 
       {/* Tech Stack Carousel */}
-      {loading && <LoadingBlock label="Loading skills..." />}
-      {error && !data && <ErrorBlock message="Couldn't load the tech stack." onRetry={refetch} />}
-      {!loading && techStacks.length > 0 && (
+      {techStacks.length > 0 && (
         <TechCarousel techStacks={techStacks} selectedCategory={selectedCategory} />
       )}
     </div>

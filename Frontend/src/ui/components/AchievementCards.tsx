@@ -6,11 +6,11 @@ import CertificateModal from "./CertificateModal"
 
 // Define the achievement type
 export type AchievementType = {
-  id: number
+  id: string
   title: string
   date: string
   overview: string
-  certificate?: string
+  certificate?: string | null
 }
 
 // Format date to be more readable

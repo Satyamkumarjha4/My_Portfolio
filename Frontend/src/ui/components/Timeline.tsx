@@ -2,19 +2,10 @@ import type React from "react"
 import { useMemo, useRef, useState } from "react"
 import { motion, useInView, useMotionValueEvent, useScroll, useSpring } from "framer-motion"
 import { TimelineCard, type TimelineItemType } from "./TimelineCard"
-import { useApi } from "../hooks/useApi"
+import { useContent } from "../hooks/useContent"
 import { useMediaQuery } from "../hooks/useMediaQuery"
-import { ErrorBlock, EmptyBlock, LoadingBlock } from "./AsyncState"
-
-// Newest first. Prefer the server-provided startDate, fall back to the year in the label.
-const timeOf = (item: TimelineItemType): number => {
-  if (item.startDate) return new Date(item.startDate).getTime()
-  const year = /\b(19|20)\d{2}\b/.exec(item.date)?.[0]
-  return year ? Date.UTC(Number(year), 0, 1) : 0
-}
-
-const sortTimelineItems = (items: TimelineItemType[]): TimelineItemType[] =>
-  [...items].sort((a, b) => timeOf(b) - timeOf(a))
+import { EmptyBlock } from "./AsyncState"
+import { sortTimeline } from "../../content/sort"
 
 const titleVariants = {
   hidden: { opacity: 0, y: -20 },
@@ -32,13 +23,12 @@ const Timeline: React.FC<TimelineProps> = ({
   title = "Academic & Professional Timeline",
   className = "",
 }) => {
-  const api = useApi<TimelineItemType[]>("/timeline")
-  const timelineItems = items ?? api.data
+  const content = useContent("timeline") // already sorted (content/sort.ts)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const isMobile = useMediaQuery("(max-width: 759px)")
   const timelineRef = useRef<HTMLDivElement>(null)
 
-  const sortedItems = useMemo(() => sortTimelineItems(timelineItems ?? []), [timelineItems])
+  const sortedItems: TimelineItemType[] = useMemo(() => (items ? sortTimeline(items) : content), [items, content])
   const inView = useInView(timelineRef)
 
   // scrollYProgress (0..1 across the timeline) drives both the progress line and the
@@ -54,13 +44,7 @@ const Timeline: React.FC<TimelineProps> = ({
   const currentActive = inView ? activeIndex : null
 
   // Rendered inside the ref'd container so the scroll target exists from the first render.
-  const status = !items && api.loading
-    ? <LoadingBlock label="Loading timeline..." />
-    : !items && api.error && !timelineItems
-      ? <ErrorBlock message="Couldn't load the timeline." onRetry={api.refetch} />
-      : sortedItems.length === 0
-        ? <EmptyBlock message="No timeline entries yet." />
-        : null
+  const status = sortedItems.length === 0 ? <EmptyBlock message="No timeline entries yet." /> : null
 
   return (
     <div

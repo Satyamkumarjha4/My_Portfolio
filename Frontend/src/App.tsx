@@ -1,24 +1,27 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import Home from './ui/features/Home';
 import About from './ui/features/About';
 import Projects from './ui/features/Projects';
-import Contact from './ui/features/Contact';
 import Info from './ui/features/Info';
 import ErrorBoundary from './ui/components/ErrorBoundary';
 
 // Public pages are small (10-17 kB each), so splitting them only added a
 // request waterfall to every landing page (measured: LCP +0.5s). Only the
-// heavy, rarely visited routes are split out: the admin panel (~96 kB) and /status.
-const Status = lazy(() => import('./ui/features/Status'));
-const Admin = lazy(() => import('./admin/Page/Admin'));
+// heavy, rarely visited admin panel (~96 kB) is split out.
+// The local admin exists only in the dev server. `import.meta.env.DEV` is a build-time false
+// in production, so the lazy import below is dead code and its chunk is never emitted.
+const Admin = import.meta.env.DEV ? lazy(() => import('./admin/Page/Admin')) : null;
 
 const ScrollToTop: React.FC = () => {
-    const { pathname } = useLocation();
+    const { pathname, hash } = useLocation();
     useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [pathname]);
+        // A #fragment (e.g. /#contact) scrolls to that element; otherwise start at the top.
+        const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+        if (target) target.scrollIntoView();
+        else window.scrollTo(0, 0);
+    }, [pathname, hash]);
     return null;
 };
 
@@ -39,10 +42,11 @@ const App: React.FC = () => {
                         <Route path="/" element={<Home />} />
                         <Route path="/about" element={<About />} />
                         <Route path="/projects" element={<Projects />} />
-                        <Route path="/contact" element={<Contact />} />
                         <Route path="/info" element={<Info />} />
-                        <Route path="/status" element={<Status />} />
-                        <Route path="/admin/*" element={<Admin />} />
+                        {/* Production redirects live in vercel.json; these keep dev and in-app links working. */}
+                        <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+                        <Route path="/status" element={<Navigate to="/info" replace />} />
+                        {Admin && <Route path="/admin/*" element={<Admin />} />}
                         <Route path="*" element={<NotFound />} />
                     </Routes>
                 </Suspense>

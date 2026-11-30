@@ -2,9 +2,9 @@ import type React from "react"
 import { useMemo, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Filter, ChevronDown, ChevronUp } from "lucide-react"
-import AchievementCard, { type AchievementType } from "./AchievementCards"
-import { useApi } from "../hooks/useApi"
-import { ErrorBlock, EmptyBlock, LoadingBlock } from "./AsyncState"
+import AchievementCard from "./AchievementCards"
+import { useContent } from "../hooks/useContent"
+import { EmptyBlock } from "./AsyncState"
 
 // achievements data
 
@@ -19,11 +19,11 @@ const AchievementGrid: React.FC<AchievementGridProps> = ({
   subtitle = "A showcase of my professional accomplishments and milestones",
 }) => {
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest")
-  const { data, loading, error, refetch } = useApi<AchievementType[]>("/achievements")
+  const data = useContent("achievements")
 
   const displayedAchievements = useMemo(() => {
     const direction = sortOrder === "newest" ? -1 : 1
-    return [...(data ?? [])].sort((a, b) => direction * (new Date(a.date).getTime() - new Date(b.date).getTime()))
+    return [...data].sort((a, b) => direction * (new Date(a.date).getTime() - new Date(b.date).getTime()))
   }, [data, sortOrder])
 
   const toggleSortOrder = () => {
@@ -132,9 +132,7 @@ const AchievementGrid: React.FC<AchievementGridProps> = ({
           )}
         </AnimatePresence>
         
-        {loading && <LoadingBlock label="Loading achievements..." />}
-        {error && !data && <ErrorBlock message="Couldn't load achievements." onRetry={refetch} />}
-        {!loading && !error && displayedAchievements.length === 0 && <EmptyBlock message="No achievements yet." />}
+        {displayedAchievements.length === 0 && <EmptyBlock message="No achievements yet." />}
       </div>
     </div>
   )

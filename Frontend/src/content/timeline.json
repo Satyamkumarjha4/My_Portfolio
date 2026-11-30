@@ -1,0 +1,65 @@
+[
+  {
+    "id": "21a3eb6b-355a-4bf8-9a8e-db384be0830e",
+    "title": "Hackathon Participant – CodeNakshatra 1.0",
+    "date": "April 2025",
+    "description": "Led team to build a cross-platform gig marketplace using React Native and NestJS. Included in-app messaging, multilingual support, and subscription model.",
+    "type": "HACKATHON",
+    "remarks": "Team Lead & DBMS Architect",
+    "startDate": "2025-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "223107d7-5155-464d-b2c9-10a7f604cb84",
+    "title": "Hackathon Participant – Vihaan 8.0",
+    "date": "April 2025",
+    "description": "Developed a doctor-patient platform with real-time booking, WebRTC video calls, digital prescriptions, and monetization features.",
+    "type": "HACKATHON",
+    "remarks": "Team Lead & DBMS Developer",
+    "startDate": "2025-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "56cffa7a-11c9-45ee-9835-326949faafed",
+    "title": "Hackathon Participant – HACKCBS 7.0",
+    "date": "November 2024",
+    "description": "Created an integrated interview platform with real-time code editor and virtual interviews using socket programming.",
+    "type": "HACKATHON",
+    "remarks": "Team Lead and developed the LLM based code editor",
+    "startDate": "2024-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "a50243ce-702f-4a14-b396-2a8e0297e1ff",
+    "title": "Hackathon Participant – Smart India Hackathon 2024",
+    "date": "September - December 2024",
+    "description": "Built a freelancer opportunities platform with AI-based job matching. Developed DBMS and cosine similarity-based recommendation model. Selected among the top 25 teams from the total of 250+ teams.",
+    "type": "HACKATHON",
+    "remarks": "AI/ML & DBMS Developer",
+    "startDate": "2024-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "29b1fbed-62c3-400e-9170-2d4d18f74db9",
+    "title": "B.Tech in Computer Science Engineering, MAIT Delhi (GGSIPU)",
+    "date": "2023 - 2027 (Expected)",
+    "description": "Pursuing B.Tech at Maharaja Agrasen Institute of Technology, Rohini, Delhi. Focused on AI, full-stack development, and research.",
+    "type": "EDUCATION",
+    "remarks": "CGPA: 8.7 till 4th semester",
+    "startDate": "2023-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "3a466ea7-914d-47df-95b2-5a465a202f0f",
+    "title": "CBSE (Class XII), PCM with Computer Science",
+    "date": "2022",
+    "description": "Completed senior secondary education from Arwachin International School, Dilshad Garden, Delhi.",
+    "type": "EDUCATION",
+    "remarks": "Scored 84.6%",
+    "startDate": "2022-01-01T00:00:00.000Z"
+  },
+  {
+    "id": "52147d1a-7ed9-4fc7-a4b1-7ca213186d0d",
+    "title": "CBSE (Class X)",
+    "date": "2020",
+    "description": "Completed secondary education from Arwachin International School, Dilshad Garden, Delhi.",
+    "type": "EDUCATION",
+    "remarks": "Scored 91.4%",
+    "startDate": "2020-01-01T00:00:00.000Z"
+  }
+]
