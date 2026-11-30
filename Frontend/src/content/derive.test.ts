@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deriveStartDate, SUMMARY_MAX, summaryOf, truncateAtWord } from './derive'
+import { deriveStartDate, isCurrentLabel, issuerInitials, SUMMARY_MAX, summaryOf, truncateAtWord } from './derive'
 
 describe('deriveStartDate', () => {
   it('uses the first year in the label', () => {
@@ -45,5 +45,30 @@ describe('summaryOf', () => {
 
   it('truncates the description to 160 characters for the fallback', () => {
     expect(summaryOf({ description: 'word '.repeat(100) }).length).toBeLessThanOrEqual(SUMMARY_MAX)
+  })
+})
+
+describe('isCurrentLabel', () => {
+  it.each(['2023 - Present', '2023 - 2027 (Expected)', 'Current', 'present', 'EXPECTED 2027'])('%s is current', (label) => {
+    expect(isCurrentLabel(label)).toBe(true)
+  })
+  it.each(['2022', '2020', 'April 2025', 'September - December 2024', ''])('"%s" is not', (label) => {
+    expect(isCurrentLabel(label)).toBe(false)
+  })
+})
+
+describe('issuerInitials', () => {
+  it.each([
+    ['NPTEL', 'NP'],
+    ['Internshala', 'IN'],
+    ['CBSE', 'CB'],
+    ['Smart India Hackathon', 'SI'],
+    ['  indian  institute of tech ', 'II'],
+    ['Ünï', 'ÜN'],
+    ['X', 'X'],
+    ['', ''],
+    ['!!!', ''],
+  ])('%j -> %j', (name, initials) => {
+    expect(issuerInitials(name)).toBe(initials)
   })
 })

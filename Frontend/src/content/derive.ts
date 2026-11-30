@@ -20,3 +20,17 @@ export const truncateAtWord = (text: string, max: number = SUMMARY_MAX): string 
 
 export const summaryOf = (project: { summary?: string | null; description: string }): string =>
   project.summary?.trim() || truncateAtWord(project.description);
+
+// Timeline entries whose date label says they are still going ("2023 - Present",
+// "2023 - 2027 (Expected)", "Current") get a "Now" marker. Derived from the label, so the
+// content needs no extra field.
+export const isCurrentLabel = (label: string): boolean => /present|expected|current/i.test(label);
+
+// "NPTEL" -> "NP", "Smart India Hackathon" -> "SI", "Internshala" -> "IN": two letters to put
+// in a tile where an issuer has no logo. Empty for a name with no letters.
+export const issuerInitials = (name: string): string => {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.length === 0) return '';
+  const letters = words.length === 1 ? Array.from(words[0]).slice(0, 2) : words.slice(0, 2).map((w) => Array.from(w)[0]);
+  return letters.join('').toUpperCase();
+};
