@@ -71,7 +71,8 @@ const Hero: React.FC = () => {
               Hi, I'm <br />
               <span className="text-indigo-500">Satyam Kumar Jha</span>
             </motion.h1>
-            <motion.h2
+            {/* A styled line, not a heading: the page has one h1 and one h2 per section. */}
+            <motion.p
               className="text-3xl md:text-4xl font-semibold mb-4 min-h-[4.75rem] md:min-h-[5.5rem]"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -86,7 +87,7 @@ const Hero: React.FC = () => {
                 {displayText}
                 <span className="animate-pulse">|</span>
               </span>
-            </motion.h2>
+            </motion.p>
             <motion.p
               className="text-lg md:text-xl text-gray-300"
               initial={{ opacity: 0, y: 20 }}

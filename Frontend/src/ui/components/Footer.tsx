@@ -42,7 +42,7 @@ const Footer: React.FC = () => {
 
           {/* Sections of the home page */}
           <nav aria-label="Footer">
-            <h2 className="mb-3 text-lg font-semibold md:mb-4 md:text-xl">Quick Links</h2>
+            <h3 className="mb-3 text-lg font-semibold md:mb-4 md:text-xl">Quick Links</h3>
             <ul className="space-y-2">
               {NAV_SECTIONS.map((s) => (
                 <li key={s.id}>
@@ -99,7 +99,7 @@ const Footer: React.FC = () => {
 
           {/* About this site */}
           <div>
-            <h2 className="mb-3 text-lg font-semibold md:mb-4 md:text-xl">About this site</h2>
+            <h3 className="mb-3 text-lg font-semibold md:mb-4 md:text-xl">About this site</h3>
             <p className="text-sm text-gray-300 md:text-base">
               React 19, TypeScript, Tailwind CSS and Framer Motion. Content in JSON, deployed on Vercel.
             </p>
