@@ -1,5 +1,6 @@
-// Runs after `vite build` (npm postbuild): generates the files that depend on
-// the site URL (VITE_SITE_URL) so no URL is hardcoded in public/.
+// Runs after `vite build` (npm postbuild): generates the files that depend on the site URL
+// (VITE_SITE_URL) so no URL is hardcoded in public/, writes the static HTML of every route
+// (one per project, too), and runs the guards on what was built.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,18 +8,36 @@ import { loadEnv } from 'vite';
 import { resolveSiteUrl } from './site-url.mjs';
 import { writeSeoFiles } from './seo-files.mjs';
 import { writeRoutePages } from './route-pages.mjs';
+import { checkBundleSize } from './check-bundle-size.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(root, 'dist');
 const env = loadEnv('production', root, 'VITE_');
 const siteUrl = resolveSiteUrl(process.env.VITE_SITE_URL ?? env.VITE_SITE_URL);
-const pages = JSON.parse(fs.readFileSync(path.join(root, 'src/config/pages.json'), 'utf8'));
+const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
+const pages = readJson('src/config/pages.json');
+const projects = readJson('src/content/projects.json');
 
-writeSeoFiles({ distDir, siteUrl, paths: pages.map((p) => p.path) });
-console.log(`[postbuild] site URL ${siteUrl}: wrote robots.txt and sitemap.xml (${pages.length} URLs)`);
+// The same module the browser uses (usePageMeta) decides every route's title, description and image.
+const [{ routeMeta }, { sortProjects }] = await Promise.all([import('../src/content/meta.ts'), import('../src/content/sort.ts')]);
+const routes = routeMeta(pages, sortProjects(projects));
 
-const written = writeRoutePages({ distDir, siteUrl, pages });
+writeSeoFiles({ distDir, siteUrl, paths: routes.map((r) => r.path) });
+console.log(`[postbuild] site URL ${siteUrl}: wrote robots.txt and sitemap.xml (${routes.length} URLs)`);
+
+const written = writeRoutePages({ distDir, siteUrl, pages: routes });
 console.log(`[postbuild] wrote per-route HTML: ${written.join(', ')}`);
+
+// Fail the build if the JavaScript grew past its budget or pulled in README tooling.
+const size = checkBundleSize(distDir);
+for (const line of size.report) console.log(`[postbuild] ${line}`);
+for (const w of size.warnings) console.warn(`[postbuild] warning: ${w}`);
+if (size.errors.length) {
+  console.error('[postbuild] bundle budget:');
+  for (const e of size.errors) console.error(`  - ${e}`);
+  process.exit(1);
+}
+console.log('[postbuild] ok: bundle within budget');
 
 // Last: fail the build if any trace of the dev-only admin ended up in dist/.
 const { checkNoAdmin } = await import('./check-no-admin.mjs');
