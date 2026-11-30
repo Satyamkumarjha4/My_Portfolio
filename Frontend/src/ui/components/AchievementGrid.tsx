@@ -1,13 +1,16 @@
 import type React from "react"
 import { useMemo, useState } from "react"
-import { motion, AnimatePresence } from "framer-motion"
-import { Filter, ChevronDown, ChevronUp } from "lucide-react"
+import { ChevronDown, ChevronUp, Filter } from "lucide-react"
 import AchievementCard from "./AchievementCards"
+import { CATEGORY_LABEL, CATEGORY_ORDER, type AchievementCategory } from "./achievementTypes"
+import { FilterChips, type Chip } from "./FilterChips"
 import { useContent } from "../hooks/useContent"
 import { EmptyBlock } from "./AsyncState"
 
-// achievements data
-
+// Cards shown before "Show all".
+export const INITIAL_COUNT = 6
+// Featured achievements pinned above the grid.
+export const MAX_FEATURED = 3
 
 interface AchievementGridProps {
   title?: string
@@ -21,122 +24,102 @@ const AchievementGrid: React.FC<AchievementGridProps> = ({
   subtitle = "A showcase of my professional accomplishments and milestones",
   headingLevel = 2,
 }) => {
-  const Heading = headingLevel === 3 ? motion.h3 : motion.h2
+  const Heading = headingLevel === 3 ? "h3" : "h2"
   const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest")
+  const [category, setCategory] = useState<"all" | AchievementCategory>("all")
+  const [showAll, setShowAll] = useState(false)
   const data = useContent("achievements")
 
-  const displayedAchievements = useMemo(() => {
+  // Featured achievements are pinned in their own row (up to three) and are not repeated in the
+  // grid, so the filter chips and their counts describe the grid.
+  const featured = useMemo(() => data.filter((a) => a.featured).slice(0, MAX_FEATURED), [data])
+  const rest = useMemo(() => data.filter((a) => !featured.includes(a)), [data, featured])
+
+  const chips: Chip[] = [
+    { id: "all", label: "All", count: rest.length },
+    ...CATEGORY_ORDER.map((c) => ({ id: c, label: CATEGORY_LABEL[c].chip, count: rest.filter((a) => a.category === c).length })),
+  ]
+
+  const shown = useMemo(() => {
     const direction = sortOrder === "newest" ? -1 : 1
-    return [...data].sort((a, b) => direction * (new Date(a.date).getTime() - new Date(b.date).getTime()))
-  }, [data, sortOrder])
+    return rest
+      .filter((a) => category === "all" || a.category === category)
+      .sort((a, b) => direction * (new Date(a.date).getTime() - new Date(b.date).getTime()))
+  }, [rest, category, sortOrder])
 
-  const toggleSortOrder = () => {
-    setSortOrder(sortOrder === "newest" ? "oldest" : "newest")
-  }
-
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  }
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: { duration: 0.4 }
-    },
-    exit: { opacity: 0, y: -20, transition: { duration: 0.3 } }
-  }
+  const cards = showAll ? shown : shown.slice(0, INITIAL_COUNT)
+  const status = category === "all" ? `Showing ${cards.length} of ${shown.length} achievements` : `Showing ${cards.length} of ${shown.length} ${CATEGORY_LABEL[category].plural}`
 
   return (
-    <div className="w-full min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-900 to-indigo-900/20 py-16" id="achievements">
+    <div className="w-full bg-gradient-to-b from-gray-900 to-indigo-900/20 py-16" id="achievements">
       <div className="container mx-auto px-6">
-        <motion.div
-          className="flex flex-col md:flex-row justify-between items-start md:items-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-        >
-          <div>
-            <Heading
-              className="text-5xl font-bold text-white mb-4"
-              initial={{ opacity: 0, y: -20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-            >
-              {title}
-            </Heading>
-            <motion.p
-              className="text-lg text-gray-300"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-            >
-              {subtitle}
-            </motion.p>
-            <motion.span
-              className="block h-1 w-20 bg-indigo-500 mt-4 rounded-full"
-              initial={{ width: 0, opacity: 0 }}
-              whileInView={{ width: 80, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.4 }}
-            />
-          </div>
+        <div className="mb-10 text-center">
+          <Heading className="mb-4 text-3xl font-bold text-white md:text-5xl">{title}</Heading>
+          <p className="text-lg text-gray-300">{subtitle}</p>
+          <span className="mx-auto mt-4 block h-1 w-20 rounded-full bg-indigo-500" aria-hidden="true" />
+        </div>
 
-          <motion.div
-            className="flex items-center mt-6 md:mt-0"
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-          >
-            <motion.button
-              className="flex items-center gap-2 bg-gray-800 text-white px-6 py-3 rounded-full hover:bg-gray-700 transition duration-300 border border-transparent hover:border-indigo-500/20"
-              onClick={toggleSortOrder}
-              whileHover={{ scale: 1.05, boxShadow: "0 10px 15px -3px rgba(99, 102, 241, 0.3)" }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Filter className="h-4 w-4" />
-              Sort by: {sortOrder === "newest" ? "Newest First" : "Oldest First"}
-              {sortOrder === "newest" ? (
-                <ChevronDown className="h-4 w-4 ml-2" />
-              ) : (
-                <ChevronUp className="h-4 w-4 ml-2" />
-              )}
-            </motion.button>
-          </motion.div>
-        </motion.div>
+        {data.length === 0 && <EmptyBlock message="No achievements yet." />}
 
-        <AnimatePresence mode="wait">
-          {displayedAchievements.length > 0 && (
-            <motion.div
-              key={sortOrder}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-              exit="hidden"
-            >
-              {displayedAchievements.map((achievement) => (
-                <motion.div key={achievement.id} variants={itemVariants}>
-                  <AchievementCard achievement={achievement} />
-                </motion.div>
+        {featured.length > 0 && (
+          <div className="mb-12">
+            <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400">Featured</h4>
+            <ul className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              {featured.map((a) => (
+                <li key={a.id}>
+                  <AchievementCard achievement={a} featured />
+                </li>
               ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-        
-        {displayedAchievements.length === 0 && <EmptyBlock message="No achievements yet." />}
+            </ul>
+          </div>
+        )}
+
+        {rest.length > 0 && (
+          <>
+            <div className="mb-8 flex flex-col items-center gap-4 md:flex-row md:justify-between">
+              <FilterChips
+                label="Filter achievements by category"
+                chips={chips}
+                value={category}
+                onChange={(id) => {
+                  setCategory(id as "all" | AchievementCategory)
+                  setShowAll(false)
+                }}
+                status={status}
+              />
+              <button
+                type="button"
+                className="flex items-center gap-2 rounded-full border border-transparent bg-gray-800 px-6 py-3 text-white transition duration-300 hover:border-indigo-500/20 hover:bg-gray-700"
+                onClick={() => setSortOrder(sortOrder === "newest" ? "oldest" : "newest")}
+              >
+                <Filter className="h-4 w-4" aria-hidden="true" />
+                Sort by: {sortOrder === "newest" ? "Newest First" : "Oldest First"}
+                {sortOrder === "newest" ? <ChevronDown className="ml-2 h-4 w-4" aria-hidden="true" /> : <ChevronUp className="ml-2 h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
+
+            <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {cards.map((a) => (
+                <li key={a.id}>
+                  <AchievementCard achievement={a} />
+                </li>
+              ))}
+            </ul>
+
+            {shown.length > INITIAL_COUNT && (
+              <div className="mt-8 text-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAll((v) => !v)}
+                  aria-expanded={showAll}
+                  className="rounded-full border border-gray-600 bg-gray-800 px-6 py-3 text-sm font-medium text-white hover:bg-gray-700"
+                >
+                  {showAll ? "Show fewer" : `Show all ${shown.length}`}
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   )
