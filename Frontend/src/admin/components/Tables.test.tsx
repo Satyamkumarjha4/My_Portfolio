@@ -32,7 +32,7 @@ describe('ProjectsTable', () => {
       '/projects/tic-tac-toe-ai',
     ])
     expect(screen.getAllByTestId('status').map((el) => el.textContent)).toEqual(['—', '—', '—', '—', '—'])
-    expect(screen.getAllByTestId('readme').map((el) => el.textContent)).toEqual(['auto', 'auto', 'auto', 'auto', 'auto'])
+    expect(screen.getAllByTestId('readme').map((el) => el.textContent)).toEqual(['off', 'auto', 'off', 'auto', 'off'])
     expect(screen.getAllByTestId('sort-order')).toHaveLength(5)
     expect(screen.queryByRole('columnheader', { name: 'Layout' })).not.toBeInTheDocument()
     for (const h of ['Title / slug', 'Status', 'README', 'Order']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()

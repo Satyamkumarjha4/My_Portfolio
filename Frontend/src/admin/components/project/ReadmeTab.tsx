@@ -1,5 +1,7 @@
 import React from 'react';
 import { Field, inputClass } from '../fields';
+import { useReadme } from '../../../ui/hooks/useReadme';
+import { describeCache } from './describeCache';
 import type { TabProps } from './types';
 
 const OPTIONS = [
@@ -8,12 +10,30 @@ const OPTIONS = [
     { value: 'off', label: 'Off', hint: 'Never show a README for this project.' },
 ] as const;
 
+const TONE: Record<'ok' | 'warn' | 'info', string> = {
+    ok: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
+    warn: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
+    info: 'border-gray-600 bg-gray-700/40 text-gray-300',
+};
+
+const CacheStatus: React.FC<{ slug: string }> = ({ slug }) => {
+    const cache = useReadme(slug.trim() || undefined);
+    const { tone, text } = describeCache(slug.trim() ? cache : null);
+    return (
+        <div data-testid="readme-cache-status" role="status" className={`rounded-lg border p-3 text-sm ${TONE[tone]}`}>
+            <p className="font-medium text-white">Cached copy</p>
+            <p className="mt-1">{text}</p>
+        </div>
+    );
+};
+
 const ReadmeTab: React.FC<TabProps> = ({ form, errors, set }) => (
     <div className="space-y-4">
         <p className="text-sm text-gray-400">
-            Which GitHub README the project page may show. The README itself is fetched by a separate build step that is not part of the site yet,
-            so until it exists nothing is shown whatever you choose here.
+            Which GitHub README the project page may show, as a collapsible section at the bottom of the page. The READMEs are fetched
+            and cleaned up by a build step and stored in the repository, so the site never contacts GitHub when someone visits.
         </p>
+        <CacheStatus slug={form.slug} />
         <fieldset className="space-y-2">
             <legend className="text-sm font-medium text-white mb-2">README source</legend>
             {OPTIONS.map((o) => (
@@ -26,6 +46,13 @@ const ReadmeTab: React.FC<TabProps> = ({ form, errors, set }) => (
                 </label>
             ))}
         </fieldset>
+        <div className="rounded-lg border border-gray-600 p-3 text-sm text-gray-300">
+            <p className="font-medium text-white">Refreshing</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-gray-400">
+                <li>Saving a change here only changes the setting. The README itself is refreshed by <code className="text-gray-200">npm run readmes</code> (locally), or by the <em>Refresh READMEs</em> workflow on GitHub (every Monday, or Actions → Run workflow; <code className="text-gray-200">gh workflow run readmes.yml</code>).</li>
+                <li>The workflow commits to <code className="text-gray-200">main</code>. Pull before publishing here again, or this admin will say your branch is behind.</li>
+            </ul>
+        </div>
         {form.readmeMode === 'custom' && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <Field id="readmeRepo" label="Repository *" error={errors.readmeRepo}>

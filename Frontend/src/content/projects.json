@@ -31,6 +31,7 @@
     "imageUrl": "/project_images/Binge.png",
     "githubUrl": "https://github.com/binge-plus",
     "demoUrl": "http://34.61.33.171:3000/",
+    "readme": false,
     "sortOrder": 0
   },
   {
@@ -96,6 +97,7 @@
     "imageUrl": "/project_images/contact_management.png",
     "githubUrl": "https://github.com/Satyamkumarjha4/CodSoft/blob/main/STcontact.py",
     "demoUrl": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
+    "readme": false,
     "sortOrder": 0
   },
   {
@@ -156,6 +158,7 @@
     "imageUrl": "/project_images/tic-tac-toe.png",
     "githubUrl": "https://github.com/Satyamkumarjha4/AI_Projects/blob/main/tic-tac.py",
     "demoUrl": "https://minmax-tic-tac-toe.streamlit.app/",
+    "readme": false,
     "sortOrder": 0
   }
 ]
