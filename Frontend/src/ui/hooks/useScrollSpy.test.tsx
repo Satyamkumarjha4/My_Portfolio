@@ -3,8 +3,8 @@ import { act, render, screen } from '@testing-library/react'
 import { MockIntersectionObserver } from '../../test/intersection'
 import { useScrollSpy } from './useScrollSpy'
 
-const Spy = ({ ids, offset }: { ids: string[]; offset?: number }) => {
-  const active = useScrollSpy(ids, offset)
+const Spy = ({ ids, offset, end }: { ids: string[]; offset?: number; end?: { endId: string; endActive: string } }) => {
+  const active = useScrollSpy(ids, { offset, ...end })
   return <p data-testid="active">{active ?? 'none'}</p>
 }
 
@@ -93,5 +93,40 @@ describe('useScrollSpy', () => {
     const o = observer()
     unmount()
     expect(o.disconnected).toBe(true)
+  })
+})
+
+describe('useScrollSpy with an end-of-page element', () => {
+  const Page = () => (
+    <>
+      <Spy ids={['a', 'b', 'contact']} end={{ endId: 'end', endActive: 'contact' }} />
+      <section id="a" />
+      <section id="b" />
+      <footer id="contact" />
+      <div id="end" />
+    </>
+  )
+  const band = () => MockIntersectionObserver.live[0]
+  const endObserver = () => MockIntersectionObserver.live[1]
+
+  it('selects the end section while the end of the page is on screen, even if the band shows another', () => {
+    render(<Page />)
+    act(() => band().trigger([[el('b'), true]]))
+    expect(active()).toBe('b')
+    act(() => endObserver().trigger([[el('end'), true]]))
+    expect(active()).toBe('contact')
+    act(() => endObserver().trigger([[el('end'), false]]))
+    expect(active()).toBe('b') // back to what the band says
+  })
+
+  it('watches the end with a plain viewport observer, not the reading band', () => {
+    render(<Page />)
+    expect(endObserver().rootMargin).toBe('0px')
+    expect([...endObserver().elements].map((e) => e.id)).toEqual(['end'])
+  })
+
+  it('does nothing extra when no end element is given or it is missing', () => {
+    render(<Spy ids={['a']} end={{ endId: 'nope', endActive: 'x' }} />)
+    expect(MockIntersectionObserver.live).toHaveLength(0)
   })
 })

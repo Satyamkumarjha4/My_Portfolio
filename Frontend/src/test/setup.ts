@@ -6,6 +6,7 @@ import { MockIntersectionObserver } from './intersection'
 vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
 // (Some test files run in the node environment, where there is no DOM at all.)
 if (typeof Element !== 'undefined') Element.prototype.scrollIntoView = vi.fn()
+if (typeof window !== 'undefined') window.scrollTo = vi.fn() as typeof window.scrollTo
 
 afterEach(() => {
   MockIntersectionObserver.reset()

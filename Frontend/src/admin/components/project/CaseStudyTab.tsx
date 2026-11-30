@@ -117,13 +117,6 @@ const CaseStudyTab: React.FC<TabProps> = ({ form, errors, set }) => (
                 <textarea id="learnings" value={form.learnings} onChange={(e) => set('learnings', e.target.value)} rows={5} maxLength={3000} className={textarea} />
             </Field>
         </div>
-
-        <fieldset className="rounded-lg border border-dashed border-gray-600 p-3">
-            <legend className="px-2 text-xs uppercase tracking-wide text-gray-400">Current Projects page (removed in a later step)</legend>
-            <Field id="caseStudy" label="Case study text" hint='Blank line = new paragraph. Start a line with "## " for a heading.'>
-                <textarea id="caseStudy" value={form.caseStudy} onChange={(e) => set('caseStudy', e.target.value)} rows={5} maxLength={20000} placeholder={'## Problem\n\n## Key decisions\n\n## Result'} className={textarea} />
-            </Field>
-        </fieldset>
     </div>
 );
 

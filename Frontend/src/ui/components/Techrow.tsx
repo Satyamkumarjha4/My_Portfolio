@@ -57,16 +57,7 @@ export default function Techrow() {
   }
 
   return (
-    <div className="w-full mx-auto p-4 bg-gray-900 py-16 ">
-      <motion.h2
-        className="text-5xl font-bold text-center mb-6 text-indigo-500"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        My Skills
-      </motion.h2>
-
+    <div className="mx-auto w-full p-4 pb-16 pt-10">
       {/* Tech Stack Filter Buttons */}
       <motion.div
         className="flex flex-wrap justify-center items-center gap-4 mb-6"

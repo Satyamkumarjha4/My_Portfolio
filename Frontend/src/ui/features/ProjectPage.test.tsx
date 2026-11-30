@@ -65,7 +65,7 @@ describe('/projects/:slug', () => {
     expect(document.head.querySelector('meta[property="og:image:height"]')).toBeNull()
     view.unmount()
     render(
-      <MemoryRouter initialEntries={['/about']}>
+      <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>,
     )
@@ -105,10 +105,19 @@ describe('/projects/:slug', () => {
   })
 })
 
-describe('the existing /projects list', () => {
-  it('has a "Read the case study" link to each project page', () => {
-    renderAt('/projects')
-    const links = screen.getAllByRole('link', { name: /Read the case study/ })
-    expect(links.map((a) => a.getAttribute('href')).sort()).toEqual(projects.map((p) => `/projects/${p.slug}`).sort())
+describe('removed pages (dev parity with the vercel.json redirects)', () => {
+  it.each([
+    ['/about', 'about'],
+    ['/projects', 'projects'],
+  ])('%s lands on the home page at #%s', (from, id) => {
+    renderAt(from)
+    expect(screen.getByRole('heading', { level: 1, name: /Satyam Kumar Jha/ })).toBeInTheDocument()
+    expect(document.getElementById(id)).not.toBeNull()
+    expect(screen.queryByRole('heading', { level: 1, name: '404' })).not.toBeInTheDocument()
+  })
+
+  it.each(['/info', '/status', '/contact'])('%s lands on the home page', (from) => {
+    renderAt(from)
+    expect(screen.getByRole('heading', { level: 1, name: /Satyam Kumar Jha/ })).toBeInTheDocument()
   })
 })

@@ -114,14 +114,6 @@ const CardTab: React.FC<Props> = ({ form, errors, set, slugLocked, onSlugChange,
                 </label>
             </div>
         </div>
-
-        <fieldset className="rounded-lg border border-dashed border-gray-600 p-3">
-            <legend className="px-2 text-xs uppercase tracking-wide text-gray-400">Current layout (removed in a later step)</legend>
-            <label className="flex items-center gap-2 text-sm text-gray-300">
-                <input type="checkbox" checked={form.imageOnRight} onChange={(e) => set('imageOnRight', e.target.checked)} className="w-4 h-4 text-indigo-600 bg-gray-700 border-gray-600 rounded focus:ring-indigo-500 focus:ring-2" />
-                Show image on the right side (Projects page)
-            </label>
-        </fieldset>
     </div>
 );
 

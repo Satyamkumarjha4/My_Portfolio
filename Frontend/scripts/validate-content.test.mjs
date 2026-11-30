@@ -22,7 +22,7 @@ const fixture = (overrides = {}) => {
 
   const files = {
     projects: [
-      { id: 'p1', slug: 'p-one', title: 'P', description: 'd', techStack: ['A'], tags: [], imageUrl: '/imgs/a.png', githubUrl: 'https://x.dev', demoUrl: 'https://x.dev', imageOnRight: false, sortOrder: 1, caseStudy: null },
+      { id: 'p1', slug: 'p-one', title: 'P', description: 'd', techStack: ['A'], tags: [], imageUrl: '/imgs/a.png', githubUrl: 'https://x.dev', demoUrl: 'https://x.dev', sortOrder: 1 },
     ],
     techStacks: [{ id: 't1', name: 'Py', category: 'Languages', proficiency: 90, description: 'd', iconName: 'FaPython' }],
     timeline: [{ id: 'l1', title: 'T', date: '2022', description: 'd', type: 'EDUCATION', remarks: null, startDate: '2022-01-01T00:00:00.000Z' }],
@@ -115,14 +115,15 @@ describe('validateContent', () => {
       expect(errors).toEqual(['projects.json: [1].slug: duplicate slug "p-one" (also at [0])']);
     });
 
-    it('treats summary, demoUrl, imageOnRight and caseStudy as optional, and limits summary to 160 characters', async () => {
+    it('treats summary and demoUrl as optional, and limits summary to 160 characters', async () => {
       expect(await check(([p]) => [{ id: p.id, slug: p.slug, title: p.title, description: p.description, techStack: [], tags: [], imageUrl: p.imageUrl, githubUrl: p.githubUrl }])).toEqual([]);
       expect(await check(([p]) => [{ ...p, demoUrl: null, summary: 'x'.repeat(160) }])).toEqual([]);
       expect((await check(([p]) => [{ ...p, summary: 'x'.repeat(161) }])).join('\n')).toMatch(/\.summary/);
     });
 
-    it('still accepts the deprecated imageOnRight and caseStudy', async () => {
-      expect(await check(([p]) => [{ ...p, imageOnRight: true, caseStudy: '## Problem' }])).toEqual([]);
+    it('rejects the removed imageOnRight and caseStudy fields', async () => {
+      expect((await check(([p]) => [{ ...p, imageOnRight: true }])).join('\n')).toMatch(/imageOnRight/);
+      expect((await check(([p]) => [{ ...p, caseStudy: null }])).join('\n')).toMatch(/caseStudy/);
     });
 
     it('checks the readme shape', async () => {

@@ -33,9 +33,7 @@ const full: Project = {
   learnings: 'Much',
   screenshots: [{ src: '/project_images/s1.png', alt: 'One', caption: 'First' }, { src: '/project_images/s2.png', alt: 'Two' }],
   readme: { repo: 'o/r', path: 'apps/web', ref: 'main' },
-  imageOnRight: true,
   sortOrder: 3,
-  caseStudy: '## Notes',
 }
 
 // What the admin server stores for a form: normalizeItem is what applyChange runs on it.
@@ -92,9 +90,7 @@ describe('toPayload', () => {
       tags: [],
       imageUrl: '/a.png',
       githubUrl: 'https://github.com/o/r',
-      imageOnRight: false,
       sortOrder: 2,
-      caseStudy: null,
     })
   })
 
@@ -182,7 +178,7 @@ describe('validateForm', () => {
 describe('formToProject (the Preview tab)', () => {
   it('rebuilds an existing project from its form, ignoring blank values', () => {
     for (const project of projects as Project[]) {
-      expect(formToProject(toForm(project), project.id)).toEqual({ ...project, caseStudy: undefined } as never)
+      expect(formToProject(toForm(project), project.id)).toEqual(project)
     }
   })
 
@@ -193,7 +189,6 @@ describe('formToProject (the Preview tab)', () => {
     expect(out).not.toHaveProperty('metrics')
     expect(out.readme).toBe(false)
     expect(out.sortOrder).toBe(0)
-    expect(out.imageOnRight).toBe(false)
   })
 
   it('has a placeholder slug and id for a form that is not filled in yet, and an invalid team size is left out', () => {

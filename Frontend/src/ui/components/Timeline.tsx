@@ -16,13 +16,17 @@ interface TimelineProps {
   items?: TimelineItemType[]
   title?: string
   className?: string
+  // Level of the block's own heading (3 when it sits under a section's h2).
+  headingLevel?: 2 | 3
 }
 
 const Timeline: React.FC<TimelineProps> = ({
   items,
   title = "Academic & Professional Timeline",
   className = "",
+  headingLevel = 2,
 }) => {
+  const Heading = headingLevel === 3 ? motion.h3 : motion.h2
   const content = useContent("timeline") // already sorted (content/sort.ts)
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const isMobile = useMediaQuery("(max-width: 759px)")
@@ -58,12 +62,12 @@ const Timeline: React.FC<TimelineProps> = ({
           whileInView="visible"
           viewport={{ once: true }}
         >
-          <motion.h2
+          <Heading
             className="text-3xl md:text-5xl font-bold text-white relative inline-block"
             variants={titleVariants}
           >
             {title}
-          </motion.h2>
+          </Heading>
           <motion.span
             className="block h-1 w-20 bg-indigo-500 mx-auto mt-4 rounded-full"
             initial={{ width: 0, opacity: 0 }}

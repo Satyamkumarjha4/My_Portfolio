@@ -31,9 +31,7 @@
     "imageUrl": "/project_images/Binge.png",
     "githubUrl": "https://github.com/binge-plus",
     "demoUrl": "http://34.61.33.171:3000/",
-    "imageOnRight": true,
-    "sortOrder": 0,
-    "caseStudy": null
+    "sortOrder": 0
   },
   {
     "id": "14cac00a-2185-4496-bf5a-3899a24418df",
@@ -71,9 +69,7 @@
     "imageUrl": "/project_images/car_prediction.png",
     "githubUrl": "https://github.com/Satyamkumarjha4/Car_Price_Predictor",
     "demoUrl": "https://car-price-predictor-4aiw.onrender.com",
-    "imageOnRight": false,
-    "sortOrder": 0,
-    "caseStudy": null
+    "sortOrder": 0
   },
   {
     "id": "7192512b-a703-4bc2-9965-772e04a99b06",
@@ -100,9 +96,7 @@
     "imageUrl": "/project_images/contact_management.png",
     "githubUrl": "https://github.com/Satyamkumarjha4/CodSoft/blob/main/STcontact.py",
     "demoUrl": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
-    "imageOnRight": true,
-    "sortOrder": 0,
-    "caseStudy": null
+    "sortOrder": 0
   },
   {
     "id": "c86f03f6-3e3d-41ce-a493-de74ff53eb05",
@@ -134,9 +128,7 @@
     "imageUrl": "/project_images/movie_recomendation_system.png",
     "githubUrl": "https://github.com/Satyamkumarjha4/Movie_Recomendation_System",
     "demoUrl": "https://movie-recomendation-system-skj.streamlit.app/",
-    "imageOnRight": true,
-    "sortOrder": 0,
-    "caseStudy": null
+    "sortOrder": 0
   },
   {
     "id": "04a0a60a-ffe4-49a2-8c40-d1c73ce01080",
@@ -164,8 +156,6 @@
     "imageUrl": "/project_images/tic-tac-toe.png",
     "githubUrl": "https://github.com/Satyamkumarjha4/AI_Projects/blob/main/tic-tac.py",
     "demoUrl": "https://minmax-tic-tac-toe.streamlit.app/",
-    "imageOnRight": false,
-    "sortOrder": 0,
-    "caseStudy": null
+    "sortOrder": 0
   }
 ]

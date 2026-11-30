@@ -1,207 +1,87 @@
-"use client"
-
 import type React from "react"
-import { FileDown, Github, Linkedin, Mail, Phone } from "lucide-react"
-import { motion } from "framer-motion"
-import { Link } from "react-router-dom"
+import { ExternalLink, FileDown, Github, Linkedin, Mail, Phone } from "lucide-react"
 import { site } from "../../config/site"
+import { NAV_SECTIONS, PAGE_END_ID } from "../../config/sections"
+import SectionLink from "./SectionLink"
 
-const MotionLink = motion.create(Link)
-
+// The "Contact" section of the home page (the target of /#contact), and the footer of every page.
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear()
-
-  // Animation variants
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-        delayChildren: 0.2,
-      },
-    },
-  }
-
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: { duration: 0.5 },
-    },
-  }
-
-  const socialIconVariants = {
-    hover: {
-      scale: 1.2,
-      rotate: 5,
-      transition: { duration: 0.3 },
-    },
-    tap: { scale: 0.9 },
-  }
-
-  const linkVariants = {
-    hover: {
-      x: 5,
-      color: "#818cf8",
-      transition: { duration: 0.2 },
-    },
-  }
+  const social = "text-gray-400 transition-colors hover:text-indigo-400"
+  const link = "transition-colors hover:text-indigo-400"
 
   return (
-    <motion.footer
+    <footer
       id="contact"
-      className="w-full bg-gray-900 text-white py-8 md:py-12 px-4 md:px-6"
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.1 }}
-      variants={containerVariants}
+      aria-labelledby="contact-heading"
+      className="w-full bg-gray-900 px-4 py-8 text-white md:px-6 md:py-12"
     >
-      <div className="w-full max-w-6xl mx-auto">
-        {/* Top section with columns */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 mb-8 md:mb-12 border-y border-gray-800 py-8 md:py-12 px-2">
-          {/* About column */}
-          <motion.div variants={itemVariants}>
-            <h2 className="text-xl md:text-2xl font-bold mb-3 md:mb-4">
-              <motion.span
-                className="inline-block"
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.3 }}
-              >
-                Satyam Kumar Jha
-              </motion.span>
-            </h2>
-            <motion.p
-              className="text-gray-300 mb-4"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-            >
-              <div className="fit-content overflow-hidden text-sm md:text-base">
-                Turning ideas into reality through code and innovation. Specializing in AI/ML and full-stack
-                development.
-              </div>
-            </motion.p>
-            <motion.div
-              className="flex space-x-4 mt-4"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.5 }}
-            >
-              <motion.a
-                href={site.github.url}
-                target="_blank"
-                className="text-gray-400 hover:text-indigo-400 transition-colors"
-                variants={socialIconVariants}
-                whileHover="hover"
-                whileTap="tap"
-                rel="noreferrer"
-              >
-                <Github size={24} className="md:w-[30px] md:h-[30px]" />
+      <div className="mx-auto w-full max-w-6xl">
+        <div className="mb-8 grid grid-cols-1 gap-6 border-y border-gray-800 px-2 py-8 md:mb-12 md:grid-cols-2 md:gap-8 md:py-12 lg:grid-cols-4">
+          {/* Who */}
+          <div>
+            <p className="mb-3 text-xl font-bold md:mb-4 md:text-2xl">{site.name}</p>
+            <p className="mb-4 text-sm text-gray-300 md:text-base">
+              Turning ideas into reality through code and innovation. Specializing in AI/ML and full-stack development.
+            </p>
+            <div className="mt-4 flex space-x-4">
+              <a href={site.github.url} target="_blank" rel="noreferrer" className={social}>
+                <Github size={28} aria-hidden="true" />
                 <span className="sr-only">GitHub</span>
-              </motion.a>
-              <motion.a
-                href={site.linkedin.url}
-                target="_blank"
-                className="text-gray-400 hover:text-indigo-400 transition-colors"
-                variants={socialIconVariants}
-                whileHover="hover"
-                whileTap="tap"
-                rel="noreferrer"
-              >
-                <Linkedin size={24} className="md:w-[30px] md:h-[30px]" />
+              </a>
+              <a href={site.linkedin.url} target="_blank" rel="noreferrer" className={social}>
+                <Linkedin size={28} aria-hidden="true" />
                 <span className="sr-only">LinkedIn</span>
-              </motion.a>
-              <motion.a
-                href={`mailto:${site.email}`}
-                className="text-gray-400 hover:text-indigo-400 transition-colors"
-                variants={socialIconVariants}
-                whileHover="hover"
-                whileTap="tap"
-              >
-                <Mail size={24} className="md:w-[30px] md:h-[30px]" />
+              </a>
+              <a href={`mailto:${site.email}`} className={social}>
+                <Mail size={28} aria-hidden="true" />
                 <span className="sr-only">Email</span>
-              </motion.a>
-            </motion.div>
-          </motion.div>
+              </a>
+            </div>
+          </div>
 
-          {/* Quick links */}
-          <motion.div variants={itemVariants}>
-            <h2 className="text-lg md:text-xl font-semibold mb-3 md:mb-4">Quick Links</h2>
+          {/* Sections of the home page */}
+          <nav aria-label="Footer">
+            <h2 className="mb-3 text-lg font-semibold md:mb-4 md:text-xl">Quick Links</h2>
             <ul className="space-y-2">
-              {["Home", "About", "Projects", "Info"].map((item, index) => (
-                <motion.li
-                    key={item}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: 0.1 * index }}
-                  >
-                    <MotionLink
-                      to={item === "Home" ? "/" : `/${item.toLowerCase()}`}
-                      className="text-gray-300 hover:text-indigo-400 transition-colors flex items-center"
-                      variants={linkVariants}
-                      whileHover="hover"
-                    >
-                      <motion.span
-                        className="p-1 rounded-md flex items-center"
-                        whileHover={{
-                          backgroundColor: "rgba(79, 70, 229, 0.1)",
-                          transition: { duration: 0.2 },
-                        }}
-                      >
-                        <motion.span
-                          className="mr-2"
-                          initial={{ opacity: 0, scale: 0 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ duration: 0.3, delay: 0.2 + 0.1 * index }}
-                        >
-                          →
-                        </motion.span>
-                        {item}
-                      </motion.span>
-                    </MotionLink>
-                  </motion.li>
+              {NAV_SECTIONS.map((s) => (
+                <li key={s.id}>
+                  <SectionLink id={s.id} className="flex items-center text-gray-300 transition-colors hover:text-indigo-400">
+                    <span className="mr-2 text-indigo-400" aria-hidden="true">→</span>
+                    {s.label}
+                  </SectionLink>
+                </li>
               ))}
             </ul>
-          </motion.div>
+          </nav>
 
-          {/* Contact (the target of /#contact) */}
-          <motion.div variants={itemVariants}>
-            <h2 className="text-lg md:text-xl font-semibold mb-3 md:mb-4">Get in Touch</h2>
-            <ul className="space-y-3 text-gray-300 text-sm md:text-base">
+          {/* Contact details: the heading is what a tab click on "Contact" focuses */}
+          <div>
+            <h2 id="contact-heading" tabIndex={-1} data-section-heading className="mb-3 text-lg font-semibold focus:outline-none md:mb-4 md:text-xl">
+              Get in Touch
+            </h2>
+            <ul className="space-y-3 text-sm text-gray-300 md:text-base">
               <li className="flex items-center gap-2">
-                <Mail size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
-                <a href={`mailto:${site.email}`} className="hover:text-indigo-400 transition-colors break-all">
+                <Mail size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
+                <a href={`mailto:${site.email}`} className={`${link} break-all`}>
                   {site.email}
                 </a>
               </li>
               <li className="flex items-center gap-2">
-                <Phone size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
-                <a href={`tel:${site.phone.tel}`} className="hover:text-indigo-400 transition-colors">
+                <Phone size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
+                <a href={`tel:${site.phone.tel}`} className={link}>
                   {site.phone.display}
                 </a>
               </li>
               <li className="flex items-center gap-2">
-                <Linkedin size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
-                <a
-                  href={site.linkedin.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-indigo-400 transition-colors"
-                >
+                <Linkedin size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
+                <a href={site.linkedin.url} target="_blank" rel="noopener noreferrer" className={link}>
                   {site.linkedin.handle}
                 </a>
               </li>
               <li className="flex items-center gap-2">
-                <Github size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
-                <a
-                  href={site.github.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-indigo-400 transition-colors"
-                >
+                <Github size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
+                <a href={site.github.url} target="_blank" rel="noopener noreferrer" className={link}>
                   {site.github.handle}
                 </a>
               </li>
@@ -210,85 +90,37 @@ const Footer: React.FC = () => {
               href={site.resumeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center px-5 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-medium rounded-full hover:from-indigo-600 hover:to-purple-700 transition-all duration-300"
+              className="mt-4 inline-flex items-center rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 px-5 py-2 text-sm font-medium text-white transition-all duration-300 hover:from-indigo-600 hover:to-purple-700"
             >
               <FileDown className="mr-2" size={18} aria-hidden="true" />
               Download Resume
             </a>
-          </motion.div>
+          </div>
 
-          {/* Made Using */}
-          <motion.div variants={itemVariants}>
-            <h2 className="text-lg md:text-xl font-semibold mb-3 md:mb-4">Made Using</h2>
-            <ul className="space-y-2">
-              {["React", "TypeScript", "Tailwind CSS", "Framer Motion"].map((tech, index) => (
-                <motion.li
-                  key={tech}
-                  className="text-gray-300 transition-colors flex items-center"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.3, delay: 0.1 * index }}
-                >
-                  <motion.span
-                    className="p-1 rounded-md flex items-center"
-                    whileHover={{
-                      scale: 1.05,
-                      color: "#818cf8",
-                      backgroundColor: "rgba(79, 70, 229, 0.1)",
-                      transition: { duration: 0.2 },
-                    }}
-                  >
-                    <motion.span
-                      className="mr-2 text-indigo-400"
-                      initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.3, delay: 0.2 + 0.1 * index }}
-                    >
-                      •
-                    </motion.span>
-                    {tech}
-                  </motion.span>
-                </motion.li>
-              ))}
-            </ul>
-          </motion.div>
+          {/* About this site */}
+          <div>
+            <h2 className="mb-3 text-lg font-semibold md:mb-4 md:text-xl">About this site</h2>
+            <p className="text-sm text-gray-300 md:text-base">
+              React 19, TypeScript, Tailwind CSS and Framer Motion. Content in JSON, deployed on Vercel.
+            </p>
+            <a
+              href={site.github.repoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1 text-sm text-gray-300 transition-colors hover:text-indigo-400 md:text-base"
+            >
+              Source code
+              <ExternalLink size={14} aria-hidden="true" />
+            </a>
+            <p className="mt-3 text-sm text-gray-400">Last updated {__BUILD_DATE__}</p>
+          </div>
         </div>
 
-        {/* Bottom section with copyright */}
-        <motion.div
-          className="text-center text-gray-400 text-sm"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.6 }}
-        >
-          <p>© {currentYear} Satyam Kumar Jha. All rights reserved.</p>
-          <motion.p
-            className="mt-2"
-            initial={{ scale: 0.9 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.7 }}
-          >
-            <motion.span className="inline-flex items-center" whileHover={{ scale: 1.05 }}>
-              Built with
-              <motion.span
-                className="text-red-500 mx-1"
-                animate={{
-                  scale: [1, 1.2, 1],
-                }}
-                transition={{
-                  repeat: Number.POSITIVE_INFINITY,
-                  repeatType: "reverse",
-                  duration: 1,
-                }}
-              >
-                ❤
-              </motion.span>
-              using React & Tailwind CSS
-            </motion.span>
-          </motion.p>
-        </motion.div>
+        <p className="text-center text-sm text-gray-400">© {currentYear} {site.name}. All rights reserved.</p>
       </div>
-    </motion.footer>
+      {/* The last thing on the page: the nav selects "Contact" while this is on screen. */}
+      <div id={PAGE_END_ID} aria-hidden="true" className="h-px" />
+    </footer>
   )
 }
 

@@ -8,7 +8,7 @@ interface Props {
 }
 
 export const AtAGlance: React.FC<Props> = ({ rows, techStack }) => (
-  <section id="at-a-glance" aria-label="At a glance" className="scroll-mt-24 rounded-xl border border-gray-700 bg-gray-800/60 p-5">
+  <section id="at-a-glance" aria-label="At a glance" className="rounded-xl border border-gray-700 bg-gray-800/60 p-5">
     <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
       {rows.map((row) => (
         <div key={row.label}>

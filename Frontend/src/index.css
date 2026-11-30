@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+/* The fixed header's height: sections and anchors leave this much room at the top. */
+:root {
+  --header-h: 3.5rem;
+}
+@media (min-width: 768px) {
+  :root {
+    --header-h: 4rem;
+  }
+}
+html {
+  scroll-padding-top: calc(var(--header-h) + 0.5rem);
+}
+
 /* Respect users who ask the OS for less motion */
 @media (prefers-reduced-motion: reduce) {
   *,

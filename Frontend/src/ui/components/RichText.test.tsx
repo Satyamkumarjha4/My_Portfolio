@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { RichText } from './RichText'
 import { parseRichText } from './richText'
-import { CaseStudy } from './CaseStudy'
 
 describe('parseRichText', () => {
   it('splits paragraphs on blank lines and keeps single line breaks inside one', () => {
@@ -63,14 +62,5 @@ describe('RichText', () => {
   it('renders nothing at all for blank text (no empty wrapper)', () => {
     const { container } = render(<RichText text={'  \n\n '} />)
     expect(container).toBeEmptyDOMElement()
-  })
-})
-
-describe('CaseStudy', () => {
-  it('still renders the deprecated case-study text inside a collapsed details, now with bullets', () => {
-    const { container } = render(<CaseStudy title="X" text={'## Problem\n\nText\n\n- a'} />)
-    expect(container.querySelector('details')).not.toHaveAttribute('open')
-    expect(screen.getByRole('heading', { level: 4, name: 'Problem' })).toBeInTheDocument()
-    expect(screen.getByText('a').tagName).toBe('LI')
   })
 })
