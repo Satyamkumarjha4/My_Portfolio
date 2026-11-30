@@ -1,16 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Home, User, LogOut } from 'lucide-react';
-import { clearToken } from '../../ui/utils/auth';
+import { Home, User } from 'lucide-react';
+import StatusStrip from './StatusStrip';
 
 const DashboardHeader: React.FC = () => {
     const navigate = useNavigate();
-
-    const handleLogout = () => {
-        clearToken();
-        navigate('/admin/login');
-    };
 
     const navigateHome = () => {
         navigate('/');
@@ -32,7 +27,7 @@ const DashboardHeader: React.FC = () => {
                         </div>
                         <div>
                             <h2 className="text-xl font-bold text-white">Admin Panel</h2>
-                            <p className="text-sm text-gray-400">Portfolio Management</p>
+                            <p className="text-sm text-gray-400">Local only. Each change is committed and pushed.</p>
                         </div>
                     </div>
 
@@ -48,20 +43,10 @@ const DashboardHeader: React.FC = () => {
                             <Home className="h-4 w-4" />
                             <span className="hidden sm:inline">Portfolio</span>
                         </motion.button>
-
-                        {/* Logout Button */}
-                        <motion.button
-                            onClick={handleLogout}
-                            className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:text-red-300 hover:bg-red-500/20 transition-all duration-200"
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                        >
-                            <LogOut className="h-4 w-4" />
-                            <span className="hidden sm:inline">Logout</span>
-                        </motion.button>
                     </div>
                 </div>
             </div>
+            <StatusStrip />
         </motion.header>
     );
 };

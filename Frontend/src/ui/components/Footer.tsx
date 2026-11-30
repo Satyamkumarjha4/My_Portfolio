@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { Github, Linkedin, Mail } from "lucide-react"
+import { FileDown, Github, Linkedin, Mail, Phone } from "lucide-react"
 import { motion } from "framer-motion"
 import { Link } from "react-router-dom"
 import { site } from "../../config/site"
@@ -51,6 +51,7 @@ const Footer: React.FC = () => {
 
   return (
     <motion.footer
+      id="contact"
       className="w-full bg-gray-900 text-white py-8 md:py-12 px-4 md:px-6"
       initial="hidden"
       whileInView="visible"
@@ -59,7 +60,7 @@ const Footer: React.FC = () => {
     >
       <div className="w-full max-w-6xl mx-auto">
         {/* Top section with columns */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mb-8 md:mb-12 border-y border-gray-800 py-8 md:py-12 px-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 mb-8 md:mb-12 border-y border-gray-800 py-8 md:py-12 px-2">
           {/* About column */}
           <motion.div variants={itemVariants}>
             <h2 className="text-xl md:text-2xl font-bold mb-3 md:mb-4">
@@ -130,7 +131,7 @@ const Footer: React.FC = () => {
           <motion.div variants={itemVariants}>
             <h2 className="text-lg md:text-xl font-semibold mb-3 md:mb-4">Quick Links</h2>
             <ul className="space-y-2">
-              {["Home", "About", "Projects", "Contact", "Status"].map((item, index) => (
+              {["Home", "About", "Projects", "Info"].map((item, index) => (
                 <motion.li
                     key={item}
                     initial={{ opacity: 0, x: -20 }}
@@ -164,6 +165,56 @@ const Footer: React.FC = () => {
                   </motion.li>
               ))}
             </ul>
+          </motion.div>
+
+          {/* Contact (the target of /#contact) */}
+          <motion.div variants={itemVariants}>
+            <h2 className="text-lg md:text-xl font-semibold mb-3 md:mb-4">Get in Touch</h2>
+            <ul className="space-y-3 text-gray-300 text-sm md:text-base">
+              <li className="flex items-center gap-2">
+                <Mail size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
+                <a href={`mailto:${site.email}`} className="hover:text-indigo-400 transition-colors break-all">
+                  {site.email}
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <Phone size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
+                <a href={`tel:${site.phone.tel}`} className="hover:text-indigo-400 transition-colors">
+                  {site.phone.display}
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <Linkedin size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
+                <a
+                  href={site.linkedin.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-indigo-400 transition-colors"
+                >
+                  {site.linkedin.handle}
+                </a>
+              </li>
+              <li className="flex items-center gap-2">
+                <Github size={18} className="text-indigo-400 shrink-0" aria-hidden="true" />
+                <a
+                  href={site.github.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-indigo-400 transition-colors"
+                >
+                  {site.github.handle}
+                </a>
+              </li>
+            </ul>
+            <a
+              href={site.resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center px-5 py-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-medium rounded-full hover:from-indigo-600 hover:to-purple-700 transition-all duration-300"
+            >
+              <FileDown className="mr-2" size={18} aria-hidden="true" />
+              Download Resume
+            </a>
           </motion.div>
 
           {/* Made Using */}

@@ -12,7 +12,7 @@ const navItems = [
   { path: "/", label: "Home" },
   { path: "/about", label: "About" },
   { path: "/projects", label: "Projects" },
-  { path: "/contact", label: "Contact" },
+  { path: "/#contact", label: "Contact" },
 ]
 
 // Rendered only while the menu is open, so the focus trap and Escape handling

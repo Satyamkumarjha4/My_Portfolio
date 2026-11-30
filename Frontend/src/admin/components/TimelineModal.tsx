@@ -2,7 +2,8 @@ import { useEscapeKey } from '../../ui/hooks/useEscapeKey';
 import { useFocusTrap } from '../../ui/hooks/useFocusTrap';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { adminApi } from '../../ui/utils/http';
+import { usePublish } from '../publish/context';
+import { deriveStartDate } from '../../content/derive';
 import { getErrorMessage } from '../hooks';
 import type { TimelineItem } from '../types';
 import { X, Save, Plus, Calendar, BookOpen, Trophy, Briefcase } from 'lucide-react';
@@ -17,6 +18,7 @@ type TimelineType = 'EDUCATION' | 'HACKATHON' | 'WORK';
 
 const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) => {
     useEscapeKey(onClose);
+    const publish = usePublish();
     const dialogRef = useFocusTrap<HTMLDivElement>();
     const [form, setForm] = useState({
         title: '',
@@ -24,6 +26,7 @@ const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) =>
         description: '',
         type: 'EDUCATION' as TimelineType,
         remarks: '',
+        startDate: '',
     });
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -36,6 +39,7 @@ const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) =>
                 description: existingItem.description || '',
                 type: existingItem.type || 'EDUCATION',
                 remarks: existingItem.remarks || '',
+                startDate: existingItem.startDate ? existingItem.startDate.slice(0, 10) : '',
             });
         } else {
             // Reset form for new timeline item
@@ -45,6 +49,7 @@ const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) =>
                 description: '',
                 type: 'EDUCATION',
                 remarks: '',
+                startDate: '',
             });
         }
         setErrors({});
@@ -88,27 +93,34 @@ const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) =>
         setLoading(true);
         setErrors({});
 
+        // Empty start date = derive it from the year in the label (done by the server). An
+        // unchanged date keeps its original timestamp so the diff shows no false change.
+        const original = existingItem?.startDate ?? null;
+        const startDate = !form.startDate
+            ? null
+            : original && original.slice(0, 10) === form.startDate
+                ? original
+                : `${form.startDate}T00:00:00.000Z`;
+
         const payload = {
             title: form.title.trim(),
             date: form.date.trim(),
             description: form.description.trim(),
             type: form.type,
             remarks: form.remarks.trim() || null,
+            startDate,
         };
 
         try {
-            if (existingItem && existingItem.id) {
-                await adminApi.put(`/timeline/${existingItem.id}`, payload);
-            } else {
-                await adminApi.post('/timeline', payload);
+            const published = await publish(
+                existingItem?.id
+                    ? { name: 'timeline', action: 'update', item: { id: existingItem.id, ...payload } }
+                    : { name: 'timeline', action: 'create', item: payload }
+            );
+            if (published) {
+                onSuccess?.();
+                onClose();
             }
-            
-            // Call success callback to refresh data
-            if (onSuccess) {
-                onSuccess();
-            }
-            
-            onClose();
         } catch (err) {
             console.error('Submit error:', err);
             setErrors({ submit: getErrorMessage(err, 'Failed to save timeline item. Please try again.') });
@@ -252,6 +264,28 @@ const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) =>
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        {/* Start date: the sortable form of the label above */}
+                        <div>
+                            <label htmlFor="startDate" className="block text-sm font-medium text-white mb-2">
+                                Start date (used for sorting)
+                            </label>
+                            <input
+                                id="startDate"
+                                type="date"
+                                name="startDate"
+                                value={form.startDate}
+                                onChange={handleChange}
+                                className="w-48 bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-indigo-500"
+                            />
+                            <p className="text-gray-400 text-xs mt-1" data-testid="start-date-hint">
+                                {form.startDate
+                                    ? 'Newest start date appears first on the timeline.'
+                                    : deriveStartDate(form.date)
+                                        ? `Left empty: derived from the label as ${deriveStartDate(form.date)!.slice(0, 10)}.`
+                                        : 'Left empty and the label has no year, so this item sorts last.'}
+                            </p>
                         </div>
 
                         {/* Description */}

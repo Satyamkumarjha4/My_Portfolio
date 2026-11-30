@@ -2,7 +2,7 @@ import { useEscapeKey } from '../../ui/hooks/useEscapeKey';
 import { useFocusTrap } from '../../ui/hooks/useFocusTrap';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { adminApi } from '../../ui/utils/http';
+import { usePublish } from '../publish/context';
 import { getErrorMessage } from '../hooks';
 import type { Achievement } from '../types';
 import { X, Save, Plus, Award, Calendar, FileText } from 'lucide-react';
@@ -15,6 +15,7 @@ interface Props {
 
 const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuccess }) => {
     useEscapeKey(onClose);
+    const publish = usePublish();
     const dialogRef = useFocusTrap<HTMLDivElement>();
     const [form, setForm] = useState({
         title: '',
@@ -101,22 +102,21 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
             title: form.title.trim(),
             date: new Date(form.date).toISOString(),
             overview: form.overview.trim(),
-            certificate: form.certificate.trim() || null,
+            // Three older rows hold "" (no certificate); keep that as is so editing one of them
+            // does not show a spurious change.
+            certificate: form.certificate.trim() || (existingAchievement?.certificate === '' ? '' : null),
         };
 
         try {
-            if (existingAchievement && existingAchievement.id) {
-                await adminApi.put(`/achievements/${existingAchievement.id}`, payload);
-            } else {
-                await adminApi.post('/achievements', payload);
+            const published = await publish(
+                existingAchievement?.id
+                    ? { name: 'achievements', action: 'update', item: { id: existingAchievement.id, ...payload } }
+                    : { name: 'achievements', action: 'create', item: payload }
+            );
+            if (published) {
+                onSuccess?.();
+                onClose();
             }
-            
-            // Call success callback to refresh data
-            if (onSuccess) {
-                onSuccess();
-            }
-            
-            onClose();
         } catch (err) {
             console.error('Submit error:', err);
             setErrors({ submit: getErrorMessage(err, 'Failed to save achievement. Please try again.') });

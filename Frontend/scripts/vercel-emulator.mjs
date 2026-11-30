@@ -1,6 +1,6 @@
 // A small local stand-in for how Vercel serves dist/ with this project's vercel.json:
-// filesystem first, then rewrites, otherwise a real 404, and the configured headers
-// (including the CSP) on every response. It is for local production-like testing only.
+// redirects first, then the filesystem, then rewrites, otherwise a real 404, and the
+// configured headers (including the CSP) on every response. It is for local production-like testing only.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -55,41 +55,12 @@ export const compileSource = (source) => {
 const fill = (destination, names, match) =>
   names.reduce((out, name, i) => out.replaceAll(`:${name}`, match[i + 1] ?? ''), destination);
 
-// Replaces the API host(s) in the connect-src directive with the local API origin, leaving
-// everything else (including 'self') untouched. Returns what was replaced so callers can say so.
-export const swapConnectSrc = (csp, apiOrigin) => {
-  const replaced = [];
-  const out = csp
-    .split(';')
-    .map((directive) => {
-      const trimmed = directive.trim();
-      if (!trimmed.startsWith('connect-src')) return trimmed;
-      const [name, ...values] = trimmed.split(/\s+/);
-      const kept = values.filter((v) => {
-        const isHost = /^https?:\/\//.test(v);
-        if (isHost) replaced.push(v);
-        return !isHost;
-      });
-      return [name, ...kept, apiOrigin].join(' ');
-    })
-    .filter(Boolean)
-    .join('; ');
-  return { csp: out, replaced };
-};
-
-export const createVercelServer = ({ distDir, vercelJson, apiOrigin, log = () => {} }) => {
+export const createVercelServer = ({ distDir, vercelJson, log = () => {} }) => {
+  const redirects = (vercelJson.redirects ?? []).map((r) => ({ ...compileSource(r.source), destination: r.destination, permanent: r.permanent }));
   const rewrites = (vercelJson.rewrites ?? []).map((r) => ({ ...compileSource(r.source), destination: r.destination }));
-  let cspSwap = null;
   const headerRules = (vercelJson.headers ?? []).map((rule) => ({
     ...compileSource(rule.source),
-    headers: rule.headers.map(({ key, value }) => {
-      if (apiOrigin && key.toLowerCase() === 'content-security-policy') {
-        const swapped = swapConnectSrc(value, apiOrigin);
-        cspSwap = { from: swapped.replaced, to: apiOrigin };
-        return { key, value: swapped.csp };
-      }
-      return { key, value };
-    }),
+    headers: rule.headers.map(({ key, value }) => ({ key, value })),
   }));
 
   const root = path.resolve(distDir);
@@ -117,6 +88,16 @@ export const createVercelServer = ({ distDir, vercelJson, apiOrigin, log = () =>
       if (rule.regex.test(urlPath)) for (const { key, value } of rule.headers) res.setHeader(key, value);
     }
 
+    for (const rule of redirects) {
+      const match = rule.regex.exec(urlPath);
+      if (!match) continue;
+      const status = rule.permanent ? 308 : 307;
+      const location = fill(rule.destination, rule.names, match);
+      log(req.method, urlPath, status, `redirect -> ${location}`);
+      res.writeHead(status, { Location: location }).end();
+      return;
+    }
+
     let file = fileAt(urlPath);
     let how = 'file';
     if (!file) {
@@ -141,5 +122,5 @@ export const createVercelServer = ({ distDir, vercelJson, apiOrigin, log = () =>
     fs.createReadStream(file).pipe(res);
   });
 
-  return { server, get cspSwap() { return cspSwap; } };
+  return { server };
 };

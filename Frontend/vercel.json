@@ -1,16 +1,20 @@
 {
+  "redirects": [
+    {
+      "source": "/contact",
+      "destination": "/#contact",
+      "permanent": true
+    },
+    {
+      "source": "/status",
+      "destination": "/info",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
-      "source": "/:route(about|projects|contact|info|status)",
+      "source": "/:route(about|projects|info)",
       "destination": "/:route/index.html"
-    },
-    {
-      "source": "/admin",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/admin/:path*",
-      "destination": "/index.html"
     }
   ],
   "headers": [
@@ -44,7 +48,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://*.onrender.com; frame-src https://drive.google.com https://docs.google.com https://drive.usercontent.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src https://drive.google.com https://docs.google.com https://drive.usercontent.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     }

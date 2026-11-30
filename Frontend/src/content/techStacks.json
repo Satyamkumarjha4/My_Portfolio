@@ -1,0 +1,186 @@
+[
+  {
+    "id": "851bb202-1af9-44af-bbb9-c12bf651d391",
+    "name": "C/C++",
+    "category": "Languages",
+    "proficiency": 40,
+    "description": "System programming, algorithms, and data structures",
+    "iconName": "TbBrandCpp"
+  },
+  {
+    "id": "c367ba07-df40-4280-9c47-5176ff6ee6b3",
+    "name": "Java",
+    "category": "Languages",
+    "proficiency": 50,
+    "description": "Object-oriented programming and enterprise applications",
+    "iconName": "FaJava"
+  },
+  {
+    "id": "41752953-d4e7-47c4-8cf2-c7cccaad0587",
+    "name": "JavaScript",
+    "category": "Languages",
+    "proficiency": 65,
+    "description": "Web development, frontend and backend scripting",
+    "iconName": "FaJs"
+  },
+  {
+    "id": "9c06ac0b-7f8d-467d-b609-f205c8b21ceb",
+    "name": "Python",
+    "category": "Languages",
+    "proficiency": 90,
+    "description": "Data analysis, automation, and backend development",
+    "iconName": "FaPython"
+  },
+  {
+    "id": "58912f9d-bddb-431b-ad7c-5547aec01c97",
+    "name": "TypeScript",
+    "category": "Languages",
+    "proficiency": 40,
+    "description": "Typed superset of JavaScript for scalable applications",
+    "iconName": "SiTypescript"
+  },
+  {
+    "id": "0e8c7c05-d2cd-499b-8cc1-73834676d4e5",
+    "name": "CSS",
+    "category": "Frontend",
+    "proficiency": 65,
+    "description": "Styling and layout for web applications",
+    "iconName": "FaCss3Alt"
+  },
+  {
+    "id": "e18f85a2-73ab-40b5-b2d7-e3dbb9c378e9",
+    "name": "Framer Motion",
+    "category": "Frontend",
+    "proficiency": 25,
+    "description": "Declarative animations and transitions for React apps",
+    "iconName": "SiFramer"
+  },
+  {
+    "id": "ac5907b9-0d38-4a55-b26f-b68cd242f358",
+    "name": "HTML",
+    "category": "Frontend",
+    "proficiency": 75,
+    "description": "Markup language for creating web pages",
+    "iconName": "FaHtml5"
+  },
+  {
+    "id": "c5a081f2-290c-4bff-8e7d-fc6a31648e7d",
+    "name": "React",
+    "category": "Frontend",
+    "proficiency": 50,
+    "description": "Building dynamic and component-based user interfaces",
+    "iconName": "FaReact"
+  },
+  {
+    "id": "fc1323cd-d756-44af-870b-047830f7d973",
+    "name": "Tailwind CSS",
+    "category": "Frontend",
+    "proficiency": 50,
+    "description": "Utility-first CSS framework for rapid UI development",
+    "iconName": "SiTailwindcss"
+  },
+  {
+    "id": "a3d814c7-d6f2-4f0a-ae67-fd9bfe87d09a",
+    "name": "Flask",
+    "category": "Python_Frameworks",
+    "proficiency": 75,
+    "description": "Lightweight web application framework",
+    "iconName": "SiFlask"
+  },
+  {
+    "id": "529cc6ab-03a8-4376-8d52-c35c0ff8d5bb",
+    "name": "Streamlit",
+    "category": "Python_Frameworks",
+    "proficiency": 75,
+    "description": "Rapid data application development",
+    "iconName": "SiStreamlit"
+  },
+  {
+    "id": "5d4a32b2-bccc-4d70-805a-64a7277b3e4a",
+    "name": "MongoDB",
+    "category": "Databases",
+    "proficiency": 60,
+    "description": "NoSQL document database",
+    "iconName": "SiMongodb"
+  },
+  {
+    "id": "cdfd43b3-0629-434a-965d-cc13192dc2b0",
+    "name": "Postgres",
+    "category": "Databases",
+    "proficiency": 65,
+    "description": "Object-relational database system",
+    "iconName": "BiLogoPostgresql"
+  },
+  {
+    "id": "154ea979-bf80-4cf2-b85b-210096a3da54",
+    "name": "SQL",
+    "category": "Databases",
+    "proficiency": 85,
+    "description": "Structured query language for database management",
+    "iconName": "BsFiletypeSql"
+  },
+  {
+    "id": "66a619f4-9338-416a-958f-5aac3110329b",
+    "name": "SQLite",
+    "category": "Databases",
+    "proficiency": 80,
+    "description": "Embedded relational database",
+    "iconName": "DiSqllite"
+  },
+  {
+    "id": "db97fd28-3cb0-4ef4-805e-73facdffd8e3",
+    "name": "Keras",
+    "category": "Data_Science",
+    "proficiency": 60,
+    "description": "Deep learning API running on TensorFlow",
+    "iconName": "SiKeras"
+  },
+  {
+    "id": "8b83aa6e-fc8a-4e93-a4b5-99dd74ef380f",
+    "name": "NumPy",
+    "category": "Data_Science",
+    "proficiency": 75,
+    "description": "Numerical computing with Python",
+    "iconName": "SiNumpy"
+  },
+  {
+    "id": "fdb649e6-fbf8-4b09-96c5-11013c9899e5",
+    "name": "Pandas",
+    "category": "Data_Science",
+    "proficiency": 80,
+    "description": "Data manipulation and analysis library",
+    "iconName": "SiPandas"
+  },
+  {
+    "id": "41e3f5eb-85b2-4c17-a51b-f43fc1df1da0",
+    "name": "TensorFlow",
+    "category": "Data_Science",
+    "proficiency": 60,
+    "description": "Deep learning framework",
+    "iconName": "SiTensorflow"
+  },
+  {
+    "id": "7e86a398-50fc-4d4c-a3f4-27c1a57a455a",
+    "name": "Excel",
+    "category": "Tools",
+    "proficiency": 75,
+    "description": "Data analysis, visualization, and spreadsheet management",
+    "iconName": "RiFileExcel2Fill"
+  },
+  {
+    "id": "fb98d405-679e-4154-bb43-b3217a31134e",
+    "name": "Git/GitHub",
+    "category": "Tools",
+    "proficiency": 90,
+    "description": "Version control and code collaboration",
+    "iconName": "FaGitAlt"
+  },
+  {
+    "id": "342d3734-ca7d-4741-b40a-ceb3eba8fd1f",
+    "name": "Postman",
+    "category": "Tools",
+    "proficiency": 50,
+    "description": "API development and testing tool",
+    "iconName": "SiPostman"
+  }
+]

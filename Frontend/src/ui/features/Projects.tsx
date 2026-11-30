@@ -7,28 +7,14 @@ import Footer from "../components/Footer"
 import { ProjectDetails } from "../components/ProjectDetails"
 import ProjectsHero from "../components/ProjectHero"
 import ScrollToTopButton from "../components/ScrollToTopbutton"
-import { useApi } from "../hooks/useApi"
+import { useContent } from "../hooks/useContent"
 import { usePageMeta } from "../hooks/usePageMeta"
-import { EmptyBlock, ErrorBlock, LoadingBlock } from "../components/AsyncState"
-
-
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  techStack: string[];
-  tags: string[];
-  imageUrl: string;
-  githubUrl: string;
-  demoUrl: string;
-  imageOnRight: boolean;
-  caseStudy?: string | null;
-}
+import { EmptyBlock } from "../components/AsyncState"
 
 
 const Projects: React.FC = () => {
   usePageMeta("/projects")
-  const { data: projects, loading, error, refetch } = useApi<Project[]>("/projects")
+  const projects = useContent("projects")
   const { hash } = useLocation()
   const { scrollYProgress } = useScroll()
   const scaleX = useSpring(scrollYProgress, {
@@ -37,11 +23,11 @@ const Projects: React.FC = () => {
     restDelta: 0.001,
   })
 
-  // Projects load asynchronously, so a #id link can only be scrolled to once they render.
+  // Scroll to a #id link (the projects are rendered synchronously, so the target exists).
   useEffect(() => {
-    if (!hash || !projects) return
+    if (!hash) return
     document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
-  }, [hash, projects])
+  }, [hash])
 
   return (
     <motion.div
@@ -91,10 +77,8 @@ const Projects: React.FC = () => {
             A collection of my best work showcasing my technical skills and problem-solving abilities
           </motion.p>
         </motion.div>
-        {loading && <LoadingBlock label="Loading projects..." />}
-        {error && !projects && <ErrorBlock message="Couldn't load projects." onRetry={refetch} />}
-        {projects && projects.length === 0 && <EmptyBlock message="No projects yet." />}
-        {projects?.map((project, index) => (
+        {projects.length === 0 && <EmptyBlock message="No projects yet." />}
+        {projects.map((project, index) => (
           <ProjectDetails
             key={project.id}
             id={project.id}

@@ -1,0 +1,147 @@
+import type { ContentName } from '../content/schema';
+
+// Marker that ends up in any bundle containing admin code; scripts/check-no-admin.mjs fails
+// the production build if it (or the dev API prefix) is found in dist/.
+export const ADMIN_SENTINEL = 'ADMIN_ONLY_SENTINEL_7f3c9e1b';
+
+// The dev-server middleware (admin-server/plugin.ts). Every request carries X-Admin-Request,
+// which the server requires so that other web pages cannot call this API from the browser.
+const BASE = '/__admin/api';
+
+export class AdminApiError extends Error {
+  readonly status: number;
+  readonly step?: string;
+  readonly details?: Record<string, unknown>;
+  // Same shape the old axios-style client exposed, so getErrorMessage keeps working.
+  readonly response: { status: number; data: unknown };
+
+  constructor(message: string, status: number, data: unknown, step?: string, details?: Record<string, unknown>) {
+    super(message);
+    this.name = 'AdminApiError';
+    this.status = status;
+    this.step = step;
+    this.details = details;
+    this.response = { status, data };
+  }
+}
+
+const request = async <T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> => {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: {
+        'X-Admin-Request': '1',
+        'X-Admin-Client': ADMIN_SENTINEL,
+        'Cache-Control': 'no-cache',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (err) {
+    throw new AdminApiError(
+      `Cannot reach the dev server (${err instanceof Error ? err.message : 'network error'}). Is "npm run dev" running?`,
+      0,
+      undefined
+    );
+  }
+  const text = await res.text();
+  let data: unknown;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    data = text;
+  }
+  if (!res.ok) {
+    const d = (data ?? {}) as { error?: string; step?: string; details?: Record<string, unknown> };
+    throw new AdminApiError(d.error || `Request failed with status ${res.status}`, res.status, data, d.step, d.details);
+  }
+  return data as T;
+};
+
+export const adminApi = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+};
+
+// ---- Response shapes (mirror admin-server/*) ----
+
+export type Action = 'create' | 'update' | 'delete';
+
+export interface FieldChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+export interface PublishInput {
+  name: ContentName;
+  action: Action;
+  item?: Record<string, unknown>;
+  id?: string;
+}
+
+export interface PreviewResponse {
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  changes: FieldChange[];
+  defaultMessage: string;
+  errors: string[];
+  baseHash: string;
+}
+
+export interface PublishResponse {
+  sha: string;
+  commitUrl: string | null;
+  paths: string[];
+  pushWarning?: string;
+}
+
+export type DeployState = 'pushed' | 'building' | 'ready' | 'failed' | 'unknown';
+
+export interface DeployInfo {
+  state: DeployState;
+  url: string | null;
+  updatedAt: string;
+}
+
+export interface LastPublish {
+  kind: 'publish' | 'undo';
+  ok: boolean;
+  at: string;
+  message: string;
+  name?: ContentName;
+  action?: Action;
+  sha?: string;
+  commitUrl?: string | null;
+  step?: string;
+  error?: string;
+  deploy?: DeployInfo | null;
+}
+
+export interface StatusResponse {
+  branch: string;
+  expectedBranch: string;
+  ahead: number | null;
+  behind: number | null;
+  fetchError: string | null;
+  dirtyContent: string[];
+  busy: boolean;
+  lastPublish: LastPublish | null;
+  ghAvailable: boolean;
+}
+
+export interface UploadResponse {
+  path: string;
+  bytes: number;
+}
+
+export const isTerminal = (state: DeployState | undefined) => state === 'ready' || state === 'failed' || state === 'unknown';
+
+export const readFileAsBase64 = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read the file'));
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
+    reader.readAsDataURL(file);
+  });

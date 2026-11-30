@@ -2,19 +2,25 @@ import { useEscapeKey } from '../../ui/hooks/useEscapeKey';
 import { useFocusTrap } from '../../ui/hooks/useFocusTrap';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { adminApi } from '../../ui/utils/http';
+import { adminApi, AdminApiError, readFileAsBase64, type UploadResponse } from '../api';
+import { usePublish } from '../publish/context';
 import { getErrorMessage } from '../hooks';
 import type { Project } from '../types';
-import { X, Save, Plus, Github, ExternalLink, Image } from 'lucide-react';
+import { X, Save, Plus, Github, ExternalLink, Image, Upload } from 'lucide-react';
 
 interface Props {
     onClose: () => void;
     existingProject?: Project | null;
     onSuccess?: () => void; // Add callback for successful operations
+    // Suggested sortOrder for a new project: last place (max + 1).
+    nextSortOrder?: number;
 }
 
-const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess }) => {
+const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, nextSortOrder = 1 }) => {
     useEscapeKey(onClose);
+    const publish = usePublish();
+    const fileInput = React.useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
     const dialogRef = useFocusTrap<HTMLDivElement>();
     const [form, setForm] = useState({
         title: '',
@@ -25,6 +31,7 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess }) 
         githubUrl: '',
         demoUrl: '',
         imageOnRight: false,
+        sortOrder: String(nextSortOrder),
         caseStudy: '',
     });
     const [loading, setLoading] = useState(false);
@@ -45,6 +52,7 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess }) 
                 githubUrl: existingProject.githubUrl || '',
                 demoUrl: existingProject.demoUrl || '',
                 imageOnRight: existingProject.imageOnRight || false,
+                sortOrder: String(existingProject.sortOrder ?? 0),
                 caseStudy: existingProject.caseStudy || '',
             });
         } else {
@@ -58,11 +66,12 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess }) 
                 githubUrl: '',
                 demoUrl: '',
                 imageOnRight: false,
+                sortOrder: String(nextSortOrder),
                 caseStudy: '',
             });
         }
         setErrors({});
-    }, [existingProject]);
+    }, [existingProject, nextSortOrder]);
 
     const validateForm = () => {
         const newErrors: Record<string, string> = {};
@@ -84,6 +93,11 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess }) 
             newErrors.demoUrl = 'Please enter a valid demo URL';
         }
         
+        const order = Number(form.sortOrder);
+        if (form.sortOrder.trim() === '' || !Number.isInteger(order) || order < 0 || order > 10000) {
+            newErrors.sortOrder = 'Order must be a whole number from 0 to 10000';
+        }
+
         if (!form.imageUrl.trim()) {
             newErrors.imageUrl = 'Please enter a valid image URL';
         }
@@ -128,32 +142,65 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess }) 
             description: form.description.trim(),
             techStack: form.techStack.split(',').map(s => s.trim()).filter(s => s),
             tags: form.tags.split(',').map(s => s.trim()).filter(s => s),
-            imageUrl: form.imageUrl.trim() || null,
-            githubUrl: form.githubUrl.trim() || null,
-            demoUrl: form.demoUrl.trim() || null,
+            imageUrl: form.imageUrl.trim(),
+            githubUrl: form.githubUrl.trim(),
+            demoUrl: form.demoUrl.trim(),
             imageOnRight: form.imageOnRight,
+            sortOrder: Number(form.sortOrder),
             caseStudy: form.caseStudy.trim() || null,
         };
 
-
         try {
-            if (existingProject && existingProject.id) {
-                await adminApi.put(`/projects/${existingProject.id}`, payload);
-            } else {
-                await adminApi.post('/projects', payload);
+            // Opens the preview/confirm dialog; resolves true once the change is committed and pushed.
+            const published = await publish(
+                existingProject?.id
+                    ? { name: 'projects', action: 'update', item: { id: existingProject.id, ...payload } }
+                    : { name: 'projects', action: 'create', item: payload }
+            );
+            if (published) {
+                onSuccess?.();
+                onClose();
             }
-            
-            // Call success callback to refresh data
-            if (onSuccess) {
-                onSuccess();
-            }
-            
-            onClose();
         } catch (err) {
             console.error('Submit error:', err);
             setErrors({ submit: getErrorMessage(err, 'Failed to save project. Please try again.') });
         } finally {
             setLoading(false);
+        }
+    };
+
+    // Saves an image into public/project_images/ and fills in its path. It is committed together
+    // with the project when the change is published.
+    const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        if (file.size > 1024 * 1024) {
+            setErrors(prev => ({ ...prev, imageUrl: 'Image is larger than 1 MB' }));
+            return;
+        }
+        setUploading(true);
+        setErrors(prev => ({ ...prev, imageUrl: '' }));
+        try {
+            const dataBase64 = await readFileAsBase64(file);
+            let res: UploadResponse;
+            try {
+                res = await adminApi.post<UploadResponse>('/upload-image', { filename: file.name, dataBase64 });
+            } catch (err) {
+                const suggestion = err instanceof AdminApiError && err.status === 409 ? String(err.details?.suggestion ?? '') : '';
+                if (!suggestion) throw err;
+                const overwrite = window.confirm(`${err instanceof Error ? err.message : 'File exists'}.\n\nOK = replace the existing file\nCancel = save as "${suggestion}" instead`);
+                res = await adminApi.post<UploadResponse>('/upload-image', {
+                    filename: overwrite ? file.name : suggestion,
+                    dataBase64,
+                    overwrite,
+                });
+            }
+            setForm(prev => ({ ...prev, imageUrl: res.path }));
+        } catch (err) {
+            setErrors(prev => ({ ...prev, imageUrl: getErrorMessage(err, 'Upload failed') }));
+        } finally {
+            setUploading(false);
         }
     };
 
@@ -294,15 +341,50 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess }) 
                                 Image URL
                             </label>
                             <input
-                                type="url"
+                                type="text"
                                 name="imageUrl"
                                 value={form.imageUrl}
                                 onChange={handleChange}
-                                placeholder="https://example.com/image.jpg"
+                                placeholder="/project_images/name.png or https://example.com/image.jpg"
                                 className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500"
                             />
+                            <div className="mt-2 flex items-center gap-3">
+                                <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleUpload} className="hidden" aria-label="Upload an image file" />
+                                <button
+                                    type="button"
+                                    onClick={() => fileInput.current?.click()}
+                                    disabled={uploading}
+                                    className="inline-flex items-center gap-2 rounded-lg bg-gray-700 px-3 py-1.5 text-sm text-gray-200 hover:bg-gray-600 disabled:opacity-50"
+                                >
+                                    <Upload className="h-4 w-4" aria-hidden="true" />
+                                    {uploading ? 'Uploading…' : 'Upload image'}
+                                </button>
+                                <span className="text-xs text-gray-400">PNG, JPG or WebP, up to 1 MB. Saved to public/project_images/.</span>
+                            </div>
                             {errors.imageUrl && (
                                 <p className="text-red-400 text-sm mt-1">{errors.imageUrl}</p>
+                            )}
+                        </div>
+
+                        {/* Order on the Projects page (lower first; ties sort by title) */}
+                        <div>
+                            <label htmlFor="sortOrder" className="block text-sm font-medium text-white mb-2">
+                                Order
+                            </label>
+                            <input
+                                id="sortOrder"
+                                type="number"
+                                name="sortOrder"
+                                min={0}
+                                max={10000}
+                                step={1}
+                                value={form.sortOrder}
+                                onChange={handleChange}
+                                className="w-32 bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-indigo-500"
+                            />
+                            <p className="text-gray-400 text-xs mt-1">Lower numbers appear first on the Projects page.</p>
+                            {errors.sortOrder && (
+                                <p className="text-red-400 text-sm mt-1">{errors.sortOrder}</p>
                             )}
                         </div>
 

@@ -3,15 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAdminResource } from '../hooks';
 import type { TechStack } from '../types';
 import TechStackModal from './TechStackModal';
-import DeleteConfirmModal from './DeleteConfirmModal';
 import AdminErrorBanner from './AdminErrorBanner';
-import AdminNoticeBanner from './AdminNoticeBanner';
 import { Plus, Edit3, Trash2, Search, RefreshCw, Code, Layers } from 'lucide-react';
 
 const TechStackTable: React.FC = () => {
-    const { items: techStacks, selected, loading, isRefreshing, error, clearError, fetchItems: fetchTechStacks, refreshData, handleCheckbox, toggleAll, handleDelete, notice, clearNotice, announceSaved } = useAdminResource<TechStack>('/tech-stacks');
+    const { items: techStacks, selected, loading, isRefreshing, error, clearError, fetchItems: fetchTechStacks, refreshData, handleCheckbox, toggleAll, handleDelete } = useAdminResource<TechStack>('techStacks');
     const [showFormModal, setShowFormModal] = useState(false);
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [editTechStack, setEditTechStack] = useState<TechStack | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
@@ -104,7 +101,6 @@ const TechStackTable: React.FC = () => {
     return (
         <div className="min-h-screen bg-gray-900">
             <AdminErrorBanner message={error} onDismiss={clearError} />
-            <AdminNoticeBanner message={notice} onDismiss={clearNotice} />
             {/* Background Elements */}
             <div className="absolute inset-0 bg-gradient-to-b from-gray-900 via-gray-900 to-indigo-900/10" />
             
@@ -169,9 +165,9 @@ const TechStackTable: React.FC = () => {
                             </motion.button>
                         )}
 
-                        {selected.length > 0 && (
+                        {selected.length === 1 && (
                             <motion.button
-                                onClick={() => setShowDeleteModal(true)}
+                                onClick={handleDelete}
                                 className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200"
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
@@ -179,7 +175,7 @@ const TechStackTable: React.FC = () => {
                                 animate={{ opacity: 1, scale: 1 }}
                             >
                                 <Trash2 className="h-4 w-4" />
-                                Delete {selected.length > 1 ? `(${selected.length})` : ''}
+                                Delete
                             </motion.button>
                         )}
                     </div>
@@ -358,18 +354,6 @@ const TechStackTable: React.FC = () => {
                             fetchTechStacks();
                         }}
                         existingTechStack={editTechStack}
-                        onSuccess={announceSaved}
-                    />
-                )}
-
-                {showDeleteModal && (
-                    <DeleteConfirmModal
-                        onCancel={() => setShowDeleteModal(false)}
-                        onConfirm={() => {
-                            handleDelete();
-                            setShowDeleteModal(false);
-                        }}
-                        count={selected.length}
                     />
                 )}
             </AnimatePresence>

@@ -104,7 +104,7 @@ const Hero: React.FC = () => {
               transition={{ duration: 0.5, delay: 0.8 }}
             >
               <MotionLink
-                to="/contact"
+                to="/#contact"
                 className="mt-6 inline-block text-center bg-indigo-500 text-white px-6 py-3 rounded-full hover:bg-indigo-600 transition duration-300"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}

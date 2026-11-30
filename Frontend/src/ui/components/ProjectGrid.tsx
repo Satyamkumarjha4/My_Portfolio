@@ -2,16 +2,7 @@ import type React from "react"
 import { useEffect, useRef } from "react"
 import { motion, useAnimation, useInView } from "framer-motion"
 import ProjectCard, { type ProjectCardProps } from "./ProjectCard"
-import { useApi } from "../hooks/useApi"
-import { ErrorBlock, LoadingBlock } from "./AsyncState"
-
-interface ApiProject {
-  id: string
-  title: string
-  description: string
-  imageUrl: string
-  techStack: string[]
-}
+import { useContent } from "../hooks/useContent"
 
 const ProjectsShowcase: React.FC = () => {
   // Animation controls for staggered entrance
@@ -26,8 +17,7 @@ const ProjectsShowcase: React.FC = () => {
     }
   }, [controls, inView])
 
-  const { data, loading, error, refetch } = useApi<ApiProject[]>("/projects")
-  const projects: ProjectCardProps[] = (data ?? []).slice(0, 3).map((p) => ({
+  const projects: ProjectCardProps[] = useContent("projects").slice(0, 3).map((p) => ({
     id: p.id,
     title: p.title,
     description: p.description,
@@ -95,9 +85,6 @@ const ProjectsShowcase: React.FC = () => {
             A collection of my most significant work showcasing best of my skills and experience in software development.
           </motion.p>
         </motion.div>
-
-        {loading && <LoadingBlock label="Loading projects..." />}
-        {error && !data && <ErrorBlock message="Couldn't load projects." onRetry={refetch} />}
 
         {/* 3x2 Grid layout for projects with staggered animation */}
         <motion.div

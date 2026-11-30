@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import DashboardHeader from '../components/DashboardHeader';
 import FeatureCard from '../components/FeatureCard';
-import { Database, Clock, Code, Award, MessageSquare } from 'lucide-react';
+import { Database, Clock, Code, Award } from 'lucide-react';
 
 const AdminDashboard: React.FC = () => {
     const features = [
@@ -33,13 +33,6 @@ const AdminDashboard: React.FC = () => {
             icon: Award,
             description: "Highlight your accomplishments and awards",
             color: "emerald"
-        },
-        {
-            title: "Feedback",
-            url: "/admin/table/feedback",
-            icon: MessageSquare,
-            description: "Review and manage user feedback",
-            color: "amber"
         }
     ];
 
@@ -105,7 +98,7 @@ const AdminDashboard: React.FC = () => {
                         </h1>
                         <div className="w-16 h-1 bg-indigo-500 mx-auto mb-4" />
                         <p className="text-gray-300 text-lg max-w-2xl mx-auto">
-                            Manage your portfolio content with ease. Update projects, timeline, skills, and more.
+                            Edit your portfolio content. Every change is previewed, then committed and pushed as its own commit.
                         </p>
                     </motion.div>
 
