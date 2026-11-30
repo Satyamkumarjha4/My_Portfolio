@@ -7,6 +7,9 @@ import {
   DEFAULT_OG_IMAGE_ALT,
   DEFAULT_OG_IMAGE_SIZE,
   findRouteMeta,
+  ROUTE_JSON_LD_ID,
+  routeJsonLd,
+  serializeJsonLd,
   type RouteMeta,
 } from "../../content/meta"
 
@@ -35,7 +38,22 @@ const setOptionalProperty = (property: string, value: string | null) => {
   document.head.appendChild(tag)
 }
 
-export const applyPageMeta = (meta: RouteMeta, siteUrl: string = site.url) => {
+// The page's own structured data: one <script type="application/ld+json" id="route-jsonld">,
+// present on project pages and removed everywhere else. The static HTML has the same element.
+const setJsonLd = (data: Record<string, unknown> | null) => {
+  const existing = document.getElementById(ROUTE_JSON_LD_ID)
+  if (!data) {
+    existing?.remove()
+    return
+  }
+  const script = existing ?? document.createElement("script")
+  script.setAttribute("type", "application/ld+json")
+  script.id = ROUTE_JSON_LD_ID
+  script.textContent = serializeJsonLd(data)
+  if (!existing) document.head.appendChild(script)
+}
+
+const applyPageMeta = (meta: RouteMeta, siteUrl: string = site.url) => {
   const url = `${siteUrl}${meta.path}`
   const image = absoluteUrl(siteUrl, meta.image ?? DEFAULT_OG_IMAGE)
   document.title = meta.title
@@ -52,6 +70,7 @@ export const applyPageMeta = (meta: RouteMeta, siteUrl: string = site.url) => {
   // The default card is 1200x630; other images have other sizes, so the tags are dropped for them.
   setOptionalProperty("og:image:width", meta.image ? null : String(DEFAULT_OG_IMAGE_SIZE.width))
   setOptionalProperty("og:image:height", meta.image ? null : String(DEFAULT_OG_IMAGE_SIZE.height))
+  setJsonLd(routeJsonLd(meta, siteUrl))
 }
 
 /** `input` is a path listed in pages.json, a ready-made RouteMeta, or null (do nothing). */

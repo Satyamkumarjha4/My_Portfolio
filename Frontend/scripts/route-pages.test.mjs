@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderRoutePage, outputFileFor, writeRoutePages } from './route-pages.mjs';
-import { notFoundMeta, projectMeta, routeMeta } from '../src/content/meta.ts';
+import { notFoundMeta, projectMeta, routeMeta, routeJsonLd } from '../src/content/meta.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const template = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll('__SITE_URL__', 'https://example.dev');
@@ -146,6 +146,67 @@ describe('writeRoutePages with projects', () => {
   it('refuses two routes that would write the same file', () => {
     const dist = setup();
     expect(() => writeRoutePages({ distDir: dist, siteUrl, pages: [extra[0], { ...extra[0], title: 'Again' }] })).toThrow(/two routes write about\/index\.html/);
+    fs.rmSync(dist, { recursive: true });
+  });
+});
+
+describe('structured data (JSON-LD) in the static HTML', () => {
+  const ldTags = (html) => [...html.matchAll(/<script type="application\/ld\+json"([^>]*)>([\s\S]*?)<\/script>/g)].map((m) => ({ attrs: m[1], body: m[2] }));
+
+  it('a project page has the site-wide Person data and its own SoftwareSourceCode, as two valid JSON-LD blocks', () => {
+    const html = renderRoutePage(template, { siteUrl, page: project });
+    const tags = ldTags(html);
+    expect(tags).toHaveLength(2);
+    const [site, own] = tags.map((t) => JSON.parse(t.body));
+    expect(site['@type']).toBe('Person');
+    expect(own).toEqual(routeJsonLd(project, siteUrl));
+    expect(own).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      name: 'Movie Buddy – Recommendation Engine',
+      codeRepository: 'https://github.com/Satyamkumarjha4/Movie_Recomendation_System',
+      url: 'https://example.dev/projects/movie-buddy',
+      author: { '@type': 'Person', name: 'Satyam Kumar Jha', url: 'https://example.dev/' },
+    });
+    expect(own.description).toBe(project.description);
+    expect(tags[1].attrs).toContain('id="route-jsonld"');
+  });
+
+  it('is inside <head>, and the document still has exactly one </head>', () => {
+    const html = renderRoutePage(template, { siteUrl, page: project });
+    expect(html.indexOf('id="route-jsonld"')).toBeLessThan(html.indexOf('</head>'));
+    expect(html.match(/<\/head>/g)).toHaveLength(1);
+  });
+
+  it('the home page and the 404 page keep only the Person data', () => {
+    expect(ldTags(renderRoutePage(template, { siteUrl, page: pages[0] }))).toHaveLength(1);
+    expect(ldTags(renderRoutePage(template, { siteUrl, page: notFoundMeta, noindex: true }))).toHaveLength(1);
+  });
+
+  it('text from the content cannot break out of the script tag', () => {
+    const hostile = { ...project, name: '</script><script>alert(1)</script>', description: '<!-- </script> -->' };
+    const html = renderRoutePage(template, { siteUrl, page: hostile });
+    const own = html.slice(html.indexOf('id="route-jsonld"'));
+    expect(own.slice(0, own.indexOf('</head>'))).not.toMatch(/<script>alert/);
+    const tags = ldTags(html);
+    expect(tags).toHaveLength(2);
+    expect(JSON.parse(tags[1].body).name).toBe('</script><script>alert(1)</script>');
+  });
+
+  it('every written project page has valid JSON-LD for that project', () => {
+    const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
+    fs.writeFileSync(path.join(dist, 'index.html'), template);
+    writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects) });
+    for (const p of projects) {
+      const tags = ldTags(fs.readFileSync(path.join(dist, 'projects', p.slug, 'index.html'), 'utf8'));
+      expect(tags, p.slug).toHaveLength(2);
+      const own = JSON.parse(tags[1].body);
+      expect(own['@type']).toBe('SoftwareSourceCode');
+      expect(own.name).toBe(p.title);
+      expect(own.url).toBe(`https://example.dev/projects/${p.slug}`);
+      expect(own.codeRepository).toBe(p.githubUrl);
+    }
+    expect(ldTags(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))).toHaveLength(1);
     fs.rmSync(dist, { recursive: true });
   });
 });

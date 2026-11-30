@@ -5,7 +5,7 @@
 import { summaryOf, truncateAtWord } from './derive.ts';
 import type { Project } from './schema.ts';
 
-export const SITE_NAME = 'Satyam Kumar Jha';
+const SITE_NAME = 'Satyam Kumar Jha';
 export const TITLE_MAX = 60;
 
 // The share card used wherever a route has no image of its own (1200x630, in public/).
@@ -23,6 +23,10 @@ export interface RouteMeta extends PageConfig {
   // Share image: a /path in public/ or an absolute URL. Absent = the site's default card.
   image?: string;
   imageAlt?: string;
+  // Only on project routes: the project's own name (the title adds the site name) and the
+  // address of its code, for the SoftwareSourceCode structured data.
+  name?: string;
+  codeRepository?: string;
 }
 
 // "<title> | Satyam Kumar Jha". A long project title is cut at a word (with an ellipsis) so the
@@ -31,12 +35,14 @@ export const projectTitle = (title: string): string => `${truncateAtWord(title, 
 
 export const projectPath = (slug: string): string => `/projects/${slug}`;
 
-export const projectMeta = (project: Pick<Project, 'slug' | 'title' | 'summary' | 'description' | 'imageUrl' | 'imageAlt'>): RouteMeta => ({
+export const projectMeta = (project: Pick<Project, 'slug' | 'title' | 'summary' | 'description' | 'imageUrl' | 'imageAlt' | 'githubUrl'>): RouteMeta => ({
   path: projectPath(project.slug),
   title: projectTitle(project.title),
   description: summaryOf(project),
   image: project.imageUrl,
   imageAlt: project.imageAlt?.trim() || project.title,
+  name: project.title,
+  codeRepository: project.githubUrl,
 });
 
 export const notFoundMeta: RouteMeta = {
@@ -56,3 +62,26 @@ export const findRouteMeta = (path: string, pages: readonly PageConfig[], projec
 
 // A /path becomes siteUrl + path; absolute URLs are left alone.
 export const absoluteUrl = (siteUrl: string, ref: string): string => (ref.startsWith('/') ? `${siteUrl}${ref}` : ref);
+
+// Structured data (schema.org) for a project page: a piece of software with its code
+// repository and its author. null for routes that are not projects.
+export const ROUTE_JSON_LD_ID = 'route-jsonld';
+
+export const routeJsonLd = (meta: RouteMeta, siteUrl: string): Record<string, unknown> | null => {
+  if (!meta.name || !meta.codeRepository) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareSourceCode',
+    name: meta.name,
+    description: meta.description,
+    codeRepository: meta.codeRepository,
+    url: `${siteUrl}${meta.path}`,
+    author: { '@type': 'Person', name: SITE_NAME, url: `${siteUrl}/` },
+  };
+};
+
+// JSON for the inside of a <script> tag. "<" is escaped so that text from the content (a title
+// containing "</script>") can never end the tag, and the two line separators that are not
+// valid in JavaScript strings are escaped too.
+export const serializeJsonLd = (data: unknown): string =>
+  JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');

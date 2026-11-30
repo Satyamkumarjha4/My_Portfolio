@@ -105,6 +105,69 @@ describe('/projects/:slug', () => {
   })
 })
 
+describe('structured data in the SPA', () => {
+  const ld = () => document.getElementById('route-jsonld')
+
+  it('a project page sets its SoftwareSourceCode JSON-LD in <head>, once', () => {
+    const project = projects[1]
+    renderAt(`/projects/${project.slug}`)
+    expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
+    expect(ld()?.getAttribute('type')).toBe('application/ld+json')
+    expect(ld()?.parentElement).toBe(document.head)
+    const data = JSON.parse(ld()?.textContent ?? '')
+    expect(data).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      name: project.title,
+      codeRepository: project.githubUrl,
+      author: { '@type': 'Person', name: 'Satyam Kumar Jha' },
+    })
+    expect(data.url).toMatch(new RegExp(`/projects/${project.slug}$`))
+    expect(data.description.length).toBeLessThanOrEqual(160)
+  })
+
+  it('follows the page: another project replaces it, the home page removes it', () => {
+    const view = renderAt(`/projects/${projects[0].slug}`)
+    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(projects[0].title)
+    view.unmount()
+    renderAt(`/projects/${projects[2].slug}`)
+    expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
+    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(projects[2].title)
+    document.body.innerHTML = ''
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(ld()).toBeNull()
+  })
+
+  it('the not-found page has none', () => {
+    renderAt(`/projects/${projects[0].slug}`)
+    document.body.innerHTML = ''
+    renderAt('/projects/unknown')
+    expect(ld()).toBeNull()
+  })
+
+  it('takes over the element the static HTML already has instead of adding a second one', () => {
+    const existing = document.createElement('script')
+    existing.id = 'route-jsonld'
+    existing.type = 'application/ld+json'
+    existing.textContent = '{"stale":true}'
+    document.head.appendChild(existing)
+    renderAt(`/projects/${projects[0].slug}`)
+    expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
+    expect(document.getElementById('route-jsonld')).toBe(existing)
+    expect(JSON.parse(existing.textContent ?? '')['@type']).toBe('SoftwareSourceCode')
+  })
+
+  it('text in a project cannot break out of the script element (it is set as text, never parsed as HTML)', () => {
+    renderAt(`/projects/${projects[0].slug}`)
+    expect(ld()?.children).toHaveLength(0)
+    expect(ld()?.textContent).not.toContain('<')
+  })
+})
+
 describe('removed pages (dev parity with the vercel.json redirects)', () => {
   it.each([
     ['/about', 'about'],
