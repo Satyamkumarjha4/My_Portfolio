@@ -136,6 +136,25 @@ export interface UploadResponse {
   bytes: number;
 }
 
+// Folders under public/ that the dev server accepts uploads for (admin-server/upload.ts).
+export type UploadDir = 'project_images' | 'achievement_images';
+export const MAX_UPLOAD_BYTES = 1024 * 1024;
+
+// Uploads an image into public/<dir>/ and returns its public path. When the name is taken,
+// asks whether to replace the file or save it under a free name.
+export const uploadImage = async (file: File, dir: UploadDir): Promise<string> => {
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error('Image is larger than 1 MB');
+  const dataBase64 = await readFileAsBase64(file);
+  try {
+    return (await adminApi.post<UploadResponse>('/upload-image', { filename: file.name, dataBase64, dir })).path;
+  } catch (err) {
+    const suggestion = err instanceof AdminApiError && err.status === 409 ? String(err.details?.suggestion ?? '') : '';
+    if (!suggestion) throw err;
+    const overwrite = window.confirm(`${err instanceof Error ? err.message : 'File exists'}.\n\nOK = replace the existing file\nCancel = save as "${suggestion}" instead`);
+    return (await adminApi.post<UploadResponse>('/upload-image', { filename: overwrite ? file.name : suggestion, dataBase64, overwrite, dir })).path;
+  }
+};
+
 export const isTerminal = (state: DeployState | undefined) => state === 'ready' || state === 'failed' || state === 'unknown';
 
 export const readFileAsBase64 = (file: File): Promise<string> =>

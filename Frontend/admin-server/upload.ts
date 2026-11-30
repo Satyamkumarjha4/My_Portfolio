@@ -4,7 +4,10 @@ import { AdminError } from './errors.ts';
 import { writeAtomic } from './content-store.ts';
 
 export const MAX_IMAGE_BYTES = 1024 * 1024;
-export const IMAGE_DIR = 'project_images';
+// Folders under public/ that uploads may go to. Anything else is refused.
+export const UPLOAD_DIRS = ['project_images', 'achievement_images'] as const;
+export type UploadDir = (typeof UPLOAD_DIRS)[number];
+export const IMAGE_DIR: UploadDir = 'project_images'; // default
 
 type ImageType = 'png' | 'jpg' | 'webp';
 
@@ -40,6 +43,7 @@ export interface UploadInput {
   filename?: unknown;
   dataBase64?: unknown;
   overwrite?: unknown;
+  dir?: unknown; // one of UPLOAD_DIRS; defaults to project_images
 }
 
 const freeName = (dir: string, base: string, ext: string) => {
@@ -50,8 +54,16 @@ const freeName = (dir: string, base: string, ext: string) => {
   return `${base}-${Date.now()}.${ext}`;
 };
 
-// Saves to public/project_images/. Returns the public path ("/project_images/x.png").
-export const saveUpload = async (publicDir: string, { filename, dataBase64, overwrite }: UploadInput) => {
+// Saves to public/<dir>/ (dir is one of UPLOAD_DIRS). Returns the public path ("/project_images/x.png").
+export const resolveUploadDir = (input: unknown): UploadDir => {
+  if (input === undefined || input === null) return IMAGE_DIR;
+  const match = UPLOAD_DIRS.find((d) => d === input);
+  if (!match) throw new AdminError(`dir must be one of: ${UPLOAD_DIRS.join(', ')}`, { status: 400, step: 'upload' });
+  return match;
+};
+
+export const saveUpload = async (publicDir: string, { filename, dataBase64, overwrite, dir: dirInput }: UploadInput) => {
+  const folder = resolveUploadDir(dirInput);
   const { base, ext } = sanitizeFilename(filename);
   if (typeof dataBase64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(dataBase64)) {
     throw new AdminError('dataBase64 must be base64-encoded image data', { status: 400, step: 'upload' });
@@ -62,17 +74,17 @@ export const saveUpload = async (publicDir: string, { filename, dataBase64, over
   if (!type) throw new AdminError('File is not a PNG, JPEG or WebP image', { status: 400, step: 'upload' });
   if (type !== ext) throw new AdminError(`File content is ${type.toUpperCase()} but the name ends in .${ext}`, { status: 400, step: 'upload' });
 
-  const dir = path.join(publicDir, IMAGE_DIR);
+  const dir = path.join(publicDir, folder);
   fs.mkdirSync(dir, { recursive: true });
   const name = `${base}.${ext}`;
   const target = path.join(dir, name);
   if (fs.existsSync(target) && overwrite !== true) {
-    throw new AdminError(`${IMAGE_DIR}/${name} already exists`, {
+    throw new AdminError(`${folder}/${name} already exists`, {
       status: 409,
       step: 'upload',
       details: { suggestion: freeName(dir, base, ext) },
     });
   }
   await writeAtomic(target, bytes);
-  return { path: `/${IMAGE_DIR}/${name}`, bytes: bytes.length };
+  return { path: `/${folder}/${name}`, bytes: bytes.length };
 };
