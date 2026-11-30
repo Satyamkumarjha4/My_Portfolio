@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import DashboardHeader from '../components/DashboardHeader';
 import FeatureCard from '../components/FeatureCard';
 import { Database, Clock, Code, Award } from 'lucide-react';
@@ -80,14 +80,14 @@ const AdminDashboard: React.FC = () => {
             <div className="relative z-10">
                 <DashboardHeader />
                 
-                <motion.div
+                <m.div
                     className="container mx-auto px-6 py-8"
                     variants={containerVariants}
                     initial="hidden"
                     animate="visible"
                 >
                     {/* Dashboard Title */}
-                    <motion.div
+                    <m.div
                         className="text-center mb-12"
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -100,7 +100,7 @@ const AdminDashboard: React.FC = () => {
                         <p className="text-gray-300 text-lg max-w-2xl mx-auto">
                             Edit your portfolio content. Every change is previewed, then committed and pushed as its own commit.
                         </p>
-                    </motion.div>
+                    </m.div>
 
                     {/* Features Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
@@ -118,7 +118,7 @@ const AdminDashboard: React.FC = () => {
                     </div>
 
                     
-                </motion.div>
+                </m.div>
             </div>
 
             {/* Ambient glow effect */}

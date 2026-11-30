@@ -1,5 +1,12 @@
 # Portfolio redesign plan
 
+> **Status: completed.** All six phases were implemented and merged (schema and admin, project pages,
+> single-page home, timeline and achievements, README pipeline, polish). This document is kept as a record
+> of the analysis and the decisions; the code and the other documents in this folder describe the system
+> as it is now ([architecture](architecture.md)). Where this plan and the code differ, the code is right
+> (for example: the phases were renumbered, `/about` `/projects` `/info` redirect to the home page, and
+> Option A of the timeline and Option 1 of the achievements were built).
+
 ## Approved decisions (these override anything below that disagrees)
 
 **Hard rule for the whole redesign: build structure and views only.** Do not change, replace, remove, hide, reorder, rewrite or "fix" any existing content (projects, titles, descriptions, links, tech stacks, tags, achievements, timeline, demo URLs). The owner updates content through the admin later. The only data changes allowed are the ones a schema migration needs in order to work.

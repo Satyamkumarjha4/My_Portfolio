@@ -10,7 +10,7 @@ import { saveUpload } from './upload.ts';
 
 // Dev-only admin API. `apply: 'serve'` keeps it out of `vite build` entirely; the admin UI
 // is likewise only routed under import.meta.env.DEV (see src/App.tsx).
-export const ADMIN_API_PREFIX = '/__admin/api';
+const ADMIN_API_PREFIX = '/__admin/api';
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 type Req = IncomingMessage;
@@ -83,6 +83,8 @@ export const createHandler = (getAdmin: () => Promise<Admin>) => async (req: Req
         return sendJson(res, 200, await saveUpload(admin.config.publicDir, await readJson(req)));
       case 'GET /status':
         return sendJson(res, 200, await admin.status({ fetch: url.searchParams.get('fetch') === '1' }));
+      case 'POST /refresh-readmes':
+        return sendJson(res, 200, await admin.refreshReadmes());
       case 'POST /pull':
         return sendJson(res, 200, await admin.pull());
       case 'POST /undo-last':

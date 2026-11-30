@@ -8,7 +8,7 @@ import { hasText, STATUS_LABEL, STATUS_STYLE } from "./labels"
 import { StackChips } from "./StackChips"
 
 // Where "All projects" leads: the projects section of the home page.
-export const PROJECTS_LIST_PATH = "/#projects"
+const PROJECTS_LIST_PATH = "/#projects"
 
 interface Props {
   project: Project

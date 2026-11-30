@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { motion } from "framer-motion"
+import { m } from "framer-motion"
 import TechCarousel from "./TechCarousel"
 import type { Category } from "./TechTypes"
 import { useContent } from "../hooks/useContent"
@@ -59,14 +59,14 @@ export default function Techrow() {
   return (
     <div className="mx-auto w-full p-4 pb-16 pt-10">
       {/* Tech Stack Filter Buttons */}
-      <motion.div
+      <m.div
         className="flex flex-wrap justify-center items-center gap-4 mb-6"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
         {categories.map((category) => (
-          <motion.button
+          <m.button
             key={category}
             className={`px-4 py-2 rounded-full text-sm font-medium border ${getCategoryButtonClass(category)} shadow-md transition-all duration-300`}
             onClick={() => setSelectedCategory(category)}
@@ -74,9 +74,9 @@ export default function Techrow() {
             whileTap={{ scale: 0.95 }}
           >
             {category}
-          </motion.button>
+          </m.button>
         ))}
-      </motion.div>
+      </m.div>
 
       {/* Tech Stack Carousel */}
       {techStacks.length > 0 && (

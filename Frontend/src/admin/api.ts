@@ -155,6 +155,14 @@ export const uploadImage = async (file: File, dir: UploadDir): Promise<string> =
   }
 };
 
+export interface RefreshReadmesResponse {
+  started: boolean;
+  command: string;
+  reason?: string;
+  runUrl?: string | null;
+  workflowUrl?: string | null;
+}
+
 export const isTerminal = (state: DeployState | undefined) => state === 'ready' || state === 'failed' || state === 'unknown';
 
 export const readFileAsBase64 = (file: File): Promise<string> =>

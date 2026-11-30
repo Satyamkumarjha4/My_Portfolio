@@ -57,4 +57,3 @@ export const ReadmeSection: React.FC<Props> = ({ cache, open }) => {
   )
 }
 
-export default ReadmeSection

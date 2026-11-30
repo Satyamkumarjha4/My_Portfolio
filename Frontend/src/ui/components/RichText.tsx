@@ -48,4 +48,3 @@ export const RichText: React.FC<Props> = ({ text, headingLevel = 3, className = 
   )
 }
 
-export default RichText

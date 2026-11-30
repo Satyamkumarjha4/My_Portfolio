@@ -3,7 +3,7 @@
 import type React from "react"
 
 import { useEffect, useRef, useState } from "react"
-import { motion } from "framer-motion"
+import { m } from "framer-motion"
 import { Pause, Play } from "lucide-react"
 import TechCard from "./TechCard"
 import type { Category, TechStack } from "./TechTypes"
@@ -70,7 +70,7 @@ const TechCarousel: React.FC<TechCarouselProps> = ({ techStacks, selectedCategor
   }, [isPaused, userPaused, isWaitingAtEnd])
 
   return (
-    <motion.div
+    <m.div
       className="relative overflow-hidden py-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -107,7 +107,7 @@ const TechCarousel: React.FC<TechCarouselProps> = ({ techStacks, selectedCategor
           />
         ))}
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 

@@ -1,6 +1,6 @@
 import type React from "react"
 import { useState } from "react"
-import { motion } from "framer-motion"
+import { m } from "framer-motion"
 import { CalendarDays } from "lucide-react"
 import { isCurrentLabel } from "../../content/derive"
 import { TYPE_TOKENS, type TimelineKind } from "./timelineTypes"
@@ -53,7 +53,7 @@ export const TimelineCard: React.FC<TimelineCardProps> = ({ item, isLeft, isMobi
         <token.Icon className="h-5 w-5 text-white" aria-hidden="true" />
       </div>
 
-      <motion.article
+      <m.article
         className={`order-1 rounded-xl border bg-gray-800 px-4 py-4 shadow-lg md:px-6 md:py-5 ${
           current ? "border-indigo-500/70" : "border-gray-700"
         } ${isMobile ? "ml-4 w-full" : "w-5/12"} ${alignEnd ? "text-right" : "text-left"}`}
@@ -100,7 +100,7 @@ export const TimelineCard: React.FC<TimelineCardProps> = ({ item, isLeft, isMobi
             {item.remarks}
           </p>
         )}
-      </motion.article>
+      </m.article>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import type React from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { m, AnimatePresence } from "framer-motion"
 import { type Category, type TechStack, getCategoryIconColor } from "./TechTypes"
 import CircularProgress from "./CircularProgress"
 import { brandIcons } from "./brandIcons"
@@ -42,7 +42,7 @@ const TechCard: React.FC<TechCardProps> = ({ tech, isHovered, onMouseEnter, onMo
   const [bgClass, borderClass, textClass] = colorClasses.split(" ")
 
   return (
-    <motion.div
+    <m.div
       className={`flex-shrink-0 w-40 h-48 rounded-lg border-2 transition-all duration-300 cursor-pointer ${
         isHovered 
           ? `${bgClass} border-4 ${borderClass} shadow-lg transform` 
@@ -56,7 +56,7 @@ const TechCard: React.FC<TechCardProps> = ({ tech, isHovered, onMouseEnter, onMo
       <div className="p-4 flex flex-col items-center justify-center h-full">
         <AnimatePresence mode="wait">
           {!isHovered ? (
-            <motion.div
+            <m.div
               key="icon"
               className="flex flex-col items-center"
               initial={{ opacity: 0 }}
@@ -69,9 +69,9 @@ const TechCard: React.FC<TechCardProps> = ({ tech, isHovered, onMouseEnter, onMo
                 {getIconComponent(tech.iconName)}
               </div>
               <h3 className="font-medium text-center text-gray-800">{tech.name}</h3>
-            </motion.div>
+            </m.div>
           ) : (
-            <motion.div
+            <m.div
               key="details"
               className="flex flex-col items-center"
               initial={{ opacity: 0, y: 10 }}
@@ -96,11 +96,11 @@ const TechCard: React.FC<TechCardProps> = ({ tech, isHovered, onMouseEnter, onMo
               <p className={`text-xs text-center line-clamp-2 ${textClass} opacity-90`}>
                 {tech.description}
               </p>
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </m.div>
   )
 }
 

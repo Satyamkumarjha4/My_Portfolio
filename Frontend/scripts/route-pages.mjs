@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { absoluteUrl, DEFAULT_OG_IMAGE, notFoundMeta } from '../src/content/meta.ts';
+import { absoluteUrl, DEFAULT_OG_IMAGE, notFoundMeta, ROUTE_JSON_LD_ID, routeJsonLd, serializeJsonLd } from '../src/content/meta.ts';
 
 export const OG_IMAGE_PATH = DEFAULT_OG_IMAGE;
 
@@ -43,6 +43,11 @@ export const renderRoutePage = (template, { siteUrl, page, noindex = false }) =>
     html = replaceOne(html, /<meta property="og:image:alt" content="[^"]*" \/>/, `<meta property="og:image:alt" content="${alt}" />`, 'og:image:alt');
     html = replaceOne(html, /[ \t]*<meta property="og:image:width" content="[^"]*" \/>\r?\n?/, '', 'og:image:width');
     html = replaceOne(html, /[ \t]*<meta property="og:image:height" content="[^"]*" \/>\r?\n?/, '', 'og:image:height');
+  }
+  // A project page also describes itself as software, next to the site-wide Person data.
+  const jsonLd = routeJsonLd(page, siteUrl);
+  if (jsonLd) {
+    html = replaceOne(html, /<\/head>/, `  <script type="application/ld+json" id="${ROUTE_JSON_LD_ID}">${serializeJsonLd(jsonLd)}</script>\n  </head>`, '</head>');
   }
   if (noindex) html = replaceOne(html, /<\/head>/, '  <meta name="robots" content="noindex" />\n  </head>', '</head>');
   return html;

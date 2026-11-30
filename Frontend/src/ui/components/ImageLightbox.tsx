@@ -77,4 +77,3 @@ export const ImageLightbox: React.FC<Props> = ({ images, index, onIndexChange, o
   )
 }
 
-export default ImageLightbox

@@ -2,7 +2,7 @@
 // and the rule for whether it is worth showing. Plain data and one pure function, safe for the
 // browser: nothing here parses markdown.
 
-export type ReadmeStatus = 'ok' | 'not-found' | 'skipped' | 'too-large';
+type ReadmeStatus = 'ok' | 'not-found' | 'skipped' | 'too-large';
 
 export interface ReadmeCache {
   $generated?: string;

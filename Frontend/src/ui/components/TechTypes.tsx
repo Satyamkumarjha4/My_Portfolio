@@ -18,21 +18,6 @@ export interface TechStack {
   | "Data_Science"
   | "Tools"
     
-  // Define interface for category colors
-  export type CategoryColorMap = {
-    [key in Category]: string
-  }
-    
-  // Color schemes for different categories
-  export const categoryColors: CategoryColorMap = {
-    "Languages": "bg-blue-100 border-blue-500 text-blue-700",
-    "Frontend": "bg-purple-100 border-purple-500 text-purple-700",
-    "Python_Frameworks": "bg-green-100 border-green-500 text-green-700",
-    "Databases": "bg-red-100 border-red-500 text-red-700",
-    "Data_Science": "bg-yellow-100 border-yellow-500 text-yellow-700",
-    "Tools": "bg-indigo-100 border-indigo-500 text-indigo-700",
-  }
-    
   // Get icon color based on category
   export const getCategoryIconColor = (category: Category): string => {
     switch (category) {

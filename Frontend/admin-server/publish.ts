@@ -12,8 +12,8 @@ import { AdminError, stepError } from './errors.ts';
 import { GitCommandError } from './git.ts';
 
 // Trailers added to every admin commit, so undo can find them (and skip ones already undone).
-export const PUBLISH_TRAILER = 'Admin-Publish';
-export const UNDO_TRAILER = 'Admin-Undo';
+const PUBLISH_TRAILER = 'Admin-Publish';
+const UNDO_TRAILER = 'Admin-Undo';
 
 export interface ChangeRequest {
   action: Action;
@@ -52,6 +52,22 @@ export interface AdminOptions {
   exec?: Exec; // runs gh; defaults to execFile
   watchDeploys?: boolean; // default true
   deployIntervalMs?: number;
+  // How long to wait between looks for the workflow run that "Refresh READMEs" started (tests set 0).
+  runPollMs?: number;
+}
+
+export const README_WORKFLOW = 'readmes.yml';
+
+export interface RefreshReadmesResult {
+  started: boolean;
+  // What to run by hand instead (shown when the button could not do it).
+  command: string;
+  // Why it did not start; absent when it did.
+  reason?: string;
+  // The run that started, when GitHub has listed it yet.
+  runUrl?: string | null;
+  // The workflow's page, as a fallback link.
+  workflowUrl?: string | null;
 }
 
 const ACTIONS: readonly Action[] = ['create', 'update', 'delete'];
@@ -70,7 +86,7 @@ const defaultExec: Exec = (file, args) =>
     );
   });
 
-export const publicFileExists = (publicDir: string, ref: string) => {
+const publicFileExists = (publicDir: string, ref: string) => {
   const clean = decodeURIComponent(ref.split(/[?#]/)[0]);
   const abs = path.resolve(publicDir, `.${clean}`);
   if (abs !== publicDir && !abs.startsWith(publicDir + path.sep)) return false;
@@ -431,6 +447,46 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
           record({ kind: 'undo', ok: false, message: 'Undo last publish', step: e.step, error: e.message });
           throw e;
         }
+      });
+    },
+
+    // Starts the "Refresh READMEs" GitHub workflow with `gh workflow run readmes.yml`, run through
+    // execFile (no shell) like every other gh call, behind the same request guard and the same
+    // one-at-a-time lock as publishing. It changes nothing locally: the workflow commits to main on
+    // GitHub, and this checkout has to be pulled afterwards. Without a working gh it starts nothing
+    // and returns the command to run by hand.
+    refreshReadmes(): Promise<RefreshReadmesResult> {
+      return withLock(async () => {
+        const command = `gh workflow run ${README_WORKFLOW}`;
+        const repo = await githubRepo();
+        // Asked afresh each time (not cached): the user may have just run "gh auth login".
+        if (!repo || !(await ghAvailable(exec))) {
+          return { started: false, command, reason: !repo ? `The ${cfg.remote} remote is not a GitHub repository.` : 'The GitHub CLI (gh) is not installed or not logged in. Run "gh auth login".' };
+        }
+        const target = `${repo.owner}/${repo.repo}`;
+        const workflowUrl = `https://github.com/${target}/actions/workflows/${README_WORKFLOW}`;
+        const latestRun = async (): Promise<{ id: number; url: string } | null> => {
+          try {
+            const out = await exec('gh', ['run', 'list', '--workflow', README_WORKFLOW, '-R', target, '--limit', '1', '--json', 'databaseId,url']);
+            const [run] = JSON.parse(out) as { databaseId?: number; url?: string }[];
+            return run && typeof run.databaseId === 'number' && typeof run.url === 'string' ? { id: run.databaseId, url: run.url } : null;
+          } catch {
+            return null;
+          }
+        };
+        const before = await latestRun();
+        try {
+          await exec('gh', ['workflow', 'run', README_WORKFLOW, '-R', target, '--ref', cfg.branch]);
+        } catch (err) {
+          return { started: false, command, reason: (err instanceof Error ? err.message : String(err)).trim(), workflowUrl };
+        }
+        // The new run takes a moment to be listed.
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await new Promise((r) => setTimeout(r, opts.runPollMs ?? 2000));
+          const run = await latestRun();
+          if (run && run.id !== before?.id) return { started: true, command, runUrl: run.url, workflowUrl };
+        }
+        return { started: true, command, runUrl: null, workflowUrl };
       });
     },
 

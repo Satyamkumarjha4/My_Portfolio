@@ -1,65 +1,99 @@
 # Development
 
-Requirements: Node 20+, PostgreSQL.
+## Requirements
 
-## Backend
+- **Node 22.18 or newer** (`engines` in `Frontend/package.json`). The build scripts and the admin server
+  import `.ts` files directly, which Node can do from 22.18.
+- git, and for the admin's deploy watching and README refresh the GitHub CLI: `gh auth login`.
+
+## Everyday commands (run in `Frontend/`)
 
 ```bash
-cd Backend
-cp .env.example .env            # then fill it in
 npm install
-npx prisma migrate dev          # applies migrations
-npx prisma db seed              # optional sample data (only fills empty tables)
-npm run dev                     # nodemon on $PORT
-npm test                        # vitest + supertest (Prisma is mocked, no DB needed)
+npm run dev                # the site at http://localhost:5173, the admin at /admin
+npm run lint
+npm test                   # vitest (jsdom for the UI, node for the scripts and the admin server)
+npm run build              # validate content, type-check, bundle, static HTML, budget, admin leak check
+npm run preview:prod       # build, then serve dist/ like Vercel does (see local-testing.md)
+npm run validate-content   # only the content check (also runs before every build)
+npm run readmes            # refresh src/generated/readmes/ from GitHub (see below)
 ```
 
-### Environment variables
+Optional environment (`Frontend/.env`, see `.env.example`): `VITE_SITE_URL`, the public URL used for
+canonical links, share tags, the sitemap and `robots.txt`. Without it the default in
+`scripts/site-url.mjs` is used. Nothing else is configured by environment variables.
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `DATABASE_URL` | yes | PostgreSQL connection string (use the pooled URL in production) |
-| `ADMIN_ID` | yes | Admin login id |
-| `ADMIN_PASSWORD_HASH` | yes | bcrypt hash. Generate: `npm run hash-password -- "<password>"` |
-| `JWT_SECRET` | yes | >= 32 random chars (`openssl rand -hex 32`) |
-| `CORS_ORIGINS` | prod | Comma-separated browser origins, no trailing slash needed |
-| `TRUST_PROXY` | prod | Set to `1` behind a reverse proxy so rate limiting sees real client IPs |
-| `PORT` | no | Defaults to 3000 |
-| `LOG_LEVEL` | no | pino level, default `info` |
-| `VERCEL_DEPLOY_HOOK_URL` | no | Vercel Deploy Hook URL. When set, admin content writes trigger a (debounced) frontend rebuild. Unset = no-op |
+## Editing content
 
-The server refuses to start if a required variable is missing.
+Use the admin (below), or edit the JSON by hand and run `npm run validate-content`. Either way a change
+goes live by being committed and pushed to `main`; Vercel redeploys on every push.
 
-## Frontend
+### The admin
+
+1. `npm run dev`, then open <http://localhost:5173/admin>.
+2. Pick a table (Projects, Achievements, Timeline, Tech stack), then add, update or delete a row. The
+   project editor has tabs: **Card** (the title, slug, summary, links, cover image), **Case study** (role,
+   period, problem, approach, features, metrics, challenges, learnings), **Media** (screenshots),
+   **README** (which GitHub README to show, and the state of the cached copy) and **Preview** (the real
+   project page, from the form as it is now).
+3. **Create / Update** (or **Delete**) opens a confirmation: the exact field-by-field change, validation problems if any, and a
+   commit message you can edit.
+4. **Commit & push** writes the file, commits it (with only the images that record needs) and pushes to `main`.
+   The dialog then follows the Vercel deployment. **Undo last publish** reverts the last admin commit.
+
+The admin refuses to commit unless: you are on `main`; no merge or rebase is in progress; your branch is
+not behind or ahead of `origin/main`; the content file has no uncommitted edits; and the file did not
+change since you opened the page. The usual fix is "pull first" (there is a Pull button) or committing
+your own edits.
+
+Notes:
+- **Slugs** become page addresses (`/projects/<slug>`). A new project's slug is made from its title; an
+  existing slug is locked until you unlock it, because changing it breaks links already shared.
+- **Images** are uploaded to `public/project_images/` (or `public/achievement_images/` for achievement
+  thumbnails): PNG, JPEG or WebP, up to 1 MB. They are committed together with the record that uses them.
+- Blank optional fields are removed, not saved as empty values.
+
+### Trying the admin without touching your real repository
+
+The admin works on a git checkout, which `ADMIN_REPO_ROOT` can point somewhere else:
 
 ```bash
+git clone --no-hardlinks . /tmp/portfolio-scratch        # from the repository root
 cd Frontend
-cp .env.example .env            # VITE_API_URL=http://localhost:3000/api
-npm install
-npm run dev                     # http://localhost:5173
-npm run lint && npm test && npm run build
+ADMIN_REPO_ROOT=/tmp/portfolio-scratch npm run dev
 ```
 
-`VITE_*` variables are **public**: they are inlined into the JS bundle. Never put
-secrets in them. Used: `VITE_API_URL` (the API) and the optional `VITE_SITE_URL`
-(public URL for canonical/OG tags, `sitemap.xml` and `robots.txt`; defaults to the
-current vercel.app URL).
+Edits, uploads and "publishes" then happen in the scratch clone (its `origin` is your real remote, so
+create a bare repository and point the clone at it if you want to try pushing too).
 
-`npm run build` also runs two scripts automatically:
+## READMEs
 
-- `prebuild` (`scripts/snapshot.mjs`) fetches `/projects`, `/tech-stacks`, `/timeline` and
-  `/achievements` from `VITE_API_URL` into `src/data/snapshot.json` (committed). The app
-  renders from it on first paint and revalidates from the API. If the API is unreachable
-  the committed snapshot is kept (warning); the build only fails if there is none.
-  `npm run snapshot` refreshes it on its own; commit the result when content changed.
-- `postbuild` (`scripts/postbuild.mjs`) writes `sitemap.xml`, `robots.txt` and one HTML file
-  per route (`dist/<route>/index.html`) with that route's title, description, canonical and
-  Open Graph tags. Titles/descriptions live in `src/config/pages.json`.
+Project pages can show their GitHub README. The READMEs are fetched and cleaned at build time and
+committed:
 
-## Migrations
+```bash
+GITHUB_TOKEN=$(gh auth token) npm run readmes     # the token is optional; it only raises the rate limit
+npm run readmes -- --force                        # ignore ETags and re-render everything
+```
 
-Schema changes: edit `schema.prisma`, run `npx prisma migrate dev --name <change>`,
-commit the generated SQL. Production: `npx prisma migrate deploy`.
-The `20251001000000_ordering_and_constraints` migration backfills
-`TimelineItem.startDate` from the year in each label and adds range constraints
-as `NOT VALID` (enforced for new writes without failing on legacy rows).
+It rewrites `src/generated/readmes/<slug>.json`, only where something changed, and never fails because
+GitHub is unreachable (it keeps the old copy and prints a warning). The weekly workflow
+`.github/workflows/readmes.yml` does the same and commits the result to `main`; run it by hand with
+`gh workflow run readmes.yml`, or from the admin's README tab (**Refresh READMEs**). After the workflow
+commits, pull `main` before publishing from the admin again.
+
+## Regenerating the share image
+
+`public/og-image.png` (1200 x 630) is rendered from `scripts/og-card.html`; the instructions are in that
+file's first comment.
+
+## Conventions worth knowing
+
+- Files under `src/content/` that the build scripts import (`schema.ts`, `validate.ts`, `meta.ts`,
+  `sort.ts`, `slug.ts`, `derive.ts`, `readme/render.ts`, `readme/source.ts`) are **erasable TypeScript**
+  (no enums, no parameter properties) and import each other with `.ts` extensions, because Node runs them
+  without a compiler.
+- `src/content/readme/render.ts` must never be imported by code under `src/ui`: it would put the markdown
+  and sanitising libraries in the browser bundle. A test and the bundle budget both guard this.
+- Public code never imports from `src/admin` or `admin-server`; the admin imports public code (for its
+  live preview), never the other way round.

@@ -2,14 +2,12 @@
 
 | Document | What it covers |
 |---|---|
-| [architecture.md](architecture.md) | How the system fits together: request flow, data model, frontend structure |
-| [api.md](api.md) | Every endpoint: auth, request/response shapes, status codes, caching, rate limits |
-| [security.md](security.md) | Threat model, auth design, what was fixed and what remains |
-| [development.md](development.md) | Local setup, environment variables, scripts, migrations, seeding |
-| [local-testing.md](local-testing.md) | Run the full stack locally in a production-like way (built frontend with CSP, fake deploy hook) and a manual test checklist |
-| [deployment.md](deployment.md) | Rotating secrets, deploying API and frontend, CI |
-| [../scripts/](../scripts/) | `smoke-test.sh` (production API checks), `cold-warm.sh` (Render latency), `measure-prod.py` (real-browser performance) |
-| [testing.md](testing.md) | Test strategy and how to run the suites |
-| [performance.md](performance.md) | Before/after Lighthouse and real-browser measurements, with caveats |
-| [audit-report.md](audit-report.md) | The original technical audit, with the status of every backlog item |
-| [decisions/](decisions/) | Architecture decision records (why, not just what) |
+| [architecture.md](architecture.md) | How the system fits together: static site, JSON content, the build, project READMEs, the local admin |
+| [development.md](development.md) | Setup, commands, editing content with the admin, trying the admin safely, refreshing READMEs |
+| [local-testing.md](local-testing.md) | Running the production build locally, what only a real deployment can tell you, a checklist for previews |
+| [deployment.md](deployment.md) | Vercel, CI, how a content change reaches production, the weekly README workflow, rollback |
+| [security.md](security.md) | Threat model, the CSP, how READMEs are made safe, how the admin is kept local, remaining risks |
+| [testing.md](testing.md) | What the tests cover and what they cannot |
+| [performance.md](performance.md) | The bundle budget, current sizes, what keeps them small |
+| [decisions/](decisions/) | Why the system is built this way: [0001](decisions/0001-content-in-git-published-by-a-local-admin.md) (content in git, local admin), [0002](decisions/0002-readmes-at-build-time.md) (READMEs at build time) |
+| [redesign-plan.md](redesign-plan.md) | The plan for the single-page redesign (completed), kept as a record |

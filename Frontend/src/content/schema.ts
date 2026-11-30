@@ -48,7 +48,7 @@ const figure = z.strictObject({ src: imageRef, alt: text(200), caption: optText(
 
 // Key order is the order records are written in. Keys that existed before schema v2 keep
 // their relative order, so the v2 migration only adds lines to the JSON files.
-export const projectSchema = z.strictObject({
+const projectSchema = z.strictObject({
   id,
   slug,
   title: text(200),
@@ -82,7 +82,7 @@ export const projectSchema = z.strictObject({
   sortOrder: z.number().int().min(0).max(10000).optional(),
 });
 
-export const achievementSchema = z.strictObject({
+const achievementSchema = z.strictObject({
   id,
   title: text(200),
   date: isoDate,
@@ -96,7 +96,7 @@ export const achievementSchema = z.strictObject({
   featured: z.boolean().optional(),
 });
 
-export const techStackSchema = z.strictObject({
+const techStackSchema = z.strictObject({
   id,
   name: text(100),
   category: z.enum(TECH_CATEGORIES),
@@ -105,7 +105,7 @@ export const techStackSchema = z.strictObject({
   iconName: text(100),
 });
 
-export const timelineSchema = z.strictObject({
+const timelineSchema = z.strictObject({
   id,
   title: text(200),
   date: text(100), // free-text label shown in the UI, e.g. "2022 - 2026"

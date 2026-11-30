@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ChevronRight, LucideIcon } from 'lucide-react';
 
 interface FeatureCardProps {
@@ -79,7 +79,7 @@ const FeatureCard: React.FC<FeatureCardProps> = ({
     };
 
     return (
-        <motion.div
+        <m.div
             variants={cardVariants}
             whileHover={{ 
                 scale: 1.02,
@@ -142,7 +142,7 @@ const FeatureCard: React.FC<FeatureCardProps> = ({
                     bg-gradient-to-r ${cardColors.bg}
                 `} />
             </div>
-        </motion.div>
+        </m.div>
     );
 };
 

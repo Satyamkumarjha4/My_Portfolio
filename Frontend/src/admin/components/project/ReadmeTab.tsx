@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ExternalLink, RefreshCw } from 'lucide-react';
+import { adminApi, type RefreshReadmesResponse } from '../../api';
+import { getErrorMessage } from '../../hooks';
 import { Field, inputClass } from '../fields';
 import { useReadme } from '../../../ui/hooks/useReadme';
 import { describeCache } from './describeCache';
@@ -23,6 +26,66 @@ const CacheStatus: React.FC<{ slug: string }> = ({ slug }) => {
         <div data-testid="readme-cache-status" role="status" className={`rounded-lg border p-3 text-sm ${TONE[tone]}`}>
             <p className="font-medium text-white">Cached copy</p>
             <p className="mt-1">{text}</p>
+        </div>
+    );
+};
+
+// Starts the "Refresh READMEs" workflow on GitHub through the dev server (gh workflow run), then shows
+// the run's link. Where gh cannot be used it shows the command to run instead.
+const RefreshButton: React.FC = () => {
+    const [busy, setBusy] = useState(false);
+    const [result, setResult] = useState<RefreshReadmesResponse | null>(null);
+    const [error, setError] = useState('');
+
+    const refresh = async () => {
+        setBusy(true);
+        setResult(null);
+        setError('');
+        try {
+            setResult(await adminApi.post<RefreshReadmesResponse>('/refresh-readmes'));
+        } catch (err) {
+            setError(getErrorMessage(err, 'Could not start the workflow.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const link = result?.runUrl ?? result?.workflowUrl ?? null;
+    return (
+        <div className="space-y-2">
+            <button
+                type="button"
+                onClick={refresh}
+                disabled={busy}
+                className="inline-flex items-center gap-2 rounded-lg bg-gray-700 px-3 py-1.5 text-sm text-gray-200 hover:bg-gray-600 disabled:opacity-50"
+            >
+                <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} aria-hidden="true" />
+                {busy ? 'Starting…' : 'Refresh READMEs'}
+            </button>
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+            {result?.started && (
+                <p role="status" className="text-sm text-emerald-300">
+                    Workflow started.{' '}
+                    {link && (
+                        <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
+                            {result.runUrl ? 'View the run' : 'Open the workflow'} <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                    )}{' '}
+                    When it finishes it commits to <code className="text-gray-200">main</code>: pull before publishing again.
+                </p>
+            )}
+            {result && !result.started && (
+                <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">
+                    <p>It was not started{result.reason ? `: ${result.reason}` : '.'}</p>
+                    <p className="mt-1">Run this in a terminal instead:</p>
+                    <code className="mt-1 block rounded bg-gray-900 px-2 py-1 text-gray-100">{result.command}</code>
+                    {result.workflowUrl && (
+                        <a href={result.workflowUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 underline">
+                            Or use Actions → Run workflow <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                    )}
+                </div>
+            )}
         </div>
     );
 };
@@ -53,6 +116,7 @@ const ReadmeTab: React.FC<TabProps> = ({ form, errors, set }) => (
                 <li>The workflow commits to <code className="text-gray-200">main</code>. Pull before publishing here again, or this admin will say your branch is behind.</li>
             </ul>
         </div>
+        <RefreshButton />
         {form.readmeMode === 'custom' && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <Field id="readmeRepo" label="Repository *" error={errors.readmeRepo}>

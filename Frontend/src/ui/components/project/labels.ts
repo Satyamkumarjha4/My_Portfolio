@@ -14,7 +14,7 @@ export const STATUS_STYLE: Record<NonNullable<Project["status"]>, string> = {
   archived: "border-gray-500/40 bg-gray-500/10 text-gray-300",
 }
 
-export const TYPE_LABEL: Record<NonNullable<Project["projectType"]>, string> = {
+const TYPE_LABEL: Record<NonNullable<Project["projectType"]>, string> = {
   personal: "Personal project",
   academic: "Academic project",
   hackathon: "Hackathon",
@@ -25,7 +25,7 @@ export const TYPE_LABEL: Record<NonNullable<Project["projectType"]>, string> = {
 
 export const hasText = (value: string | null | undefined): value is string => typeof value === "string" && value.trim() !== ""
 
-export const teamLabel = (size: number | undefined): string | null =>
+const teamLabel = (size: number | undefined): string | null =>
   size === undefined ? null : size === 1 ? "Solo" : `${size} people`
 
 export interface GlanceRow {

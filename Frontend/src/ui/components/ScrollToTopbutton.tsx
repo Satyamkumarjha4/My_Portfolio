@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { m, AnimatePresence } from "framer-motion"
 import { ChevronUp } from "lucide-react"
 
 export default function ScrollToTopButton() {
@@ -28,7 +28,7 @@ export default function ScrollToTopButton() {
   return (
     <AnimatePresence>
       {isVisible && (
-        <motion.button
+        <m.button
           onClick={scrollToTop}
           className="fixed bottom-8 right-8 p-3 rounded-full bg-indigo-500 text-white shadow-lg z-50"
           initial={{ opacity: 0, scale: 0.5 }}
@@ -39,7 +39,7 @@ export default function ScrollToTopButton() {
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
         >
           <ChevronUp className="h-6 w-6" />
-        </motion.button>
+        </m.button>
       )}
     </AnimatePresence>
   )

@@ -8,7 +8,7 @@ import { loadEnv } from 'vite';
 import { resolveSiteUrl } from './site-url.mjs';
 import { writeSeoFiles } from './seo-files.mjs';
 import { writeRoutePages } from './route-pages.mjs';
-import { checkBundleSize } from './check-bundle-size.mjs';
+import { checkBundleSize, LIMITS, readChunkModules } from './check-bundle-size.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(root, 'dist');
@@ -29,7 +29,9 @@ const written = writeRoutePages({ distDir, siteUrl, pages: routes });
 console.log(`[postbuild] wrote per-route HTML: ${written.join(', ')}`);
 
 // Fail the build if the JavaScript grew past its budget or pulled in README tooling.
-const size = checkBundleSize(distDir);
+const chunkModules = readChunkModules(path.join(root, '.build/chunk-modules.json'));
+const size = checkBundleSize(distDir, LIMITS, { chunkModules });
+if (!chunkModules) size.warnings.push('no .build/chunk-modules.json, so no chunk is treated as README data and every chunk is scanned for libraries');
 for (const line of size.report) console.log(`[postbuild] ${line}`);
 for (const w of size.warnings) console.warn(`[postbuild] warning: ${w}`);
 if (size.errors.length) {

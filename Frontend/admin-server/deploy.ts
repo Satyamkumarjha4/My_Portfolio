@@ -3,7 +3,7 @@
 // the integration is set up, so both are polled and whichever has a Vercel entry wins.
 // State lives on the server (the caller's onUpdate stores it), so a page reload loses nothing.
 
-export type DeployState = 'pushed' | 'building' | 'ready' | 'failed' | 'unknown';
+type DeployState = 'pushed' | 'building' | 'ready' | 'failed' | 'unknown';
 
 export interface DeployInfo {
   state: DeployState;
@@ -11,7 +11,7 @@ export interface DeployInfo {
   updatedAt: string;
 }
 
-export const TERMINAL: ReadonlySet<DeployState> = new Set(['ready', 'failed', 'unknown']);
+const TERMINAL: ReadonlySet<DeployState> = new Set(['ready', 'failed', 'unknown']);
 
 const VERCEL = /vercel/i;
 

@@ -265,3 +265,65 @@ describe('ProjectModal: README tab', () => {
     expect(screen.getByLabelText(/Branch or tag/)).toBeInTheDocument()
   })
 })
+
+describe('ProjectModal: Refresh READMEs button', () => {
+  const post = async () => (await import('../api')).adminApi.post as unknown as ReturnType<typeof vi.fn>
+
+  it('starts the workflow through the dev server and links the run', async () => {
+    const user = userEvent.setup()
+    ;(await post()).mockResolvedValueOnce({ started: true, command: 'gh workflow run readmes.yml', runUrl: 'https://github.com/o/r/actions/runs/9', workflowUrl: 'https://github.com/o/r/actions/workflows/readmes.yml' })
+    renderModal({ existingProject: real[1] })
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    await user.click(screen.getByRole('button', { name: 'Refresh READMEs' }))
+    expect(await screen.findByText(/Workflow started/)).toBeInTheDocument()
+    expect((await post())).toHaveBeenLastCalledWith('/refresh-readmes')
+    const link = screen.getByRole('link', { name: /View the run/ })
+    expect(link).toHaveAttribute('href', 'https://github.com/o/r/actions/runs/9')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByText(/pull before publishing again/)).toBeInTheDocument()
+  })
+
+  it('falls back to the workflow page when the run is not listed yet', async () => {
+    const user = userEvent.setup()
+    ;(await post()).mockResolvedValueOnce({ started: true, command: 'gh workflow run readmes.yml', runUrl: null, workflowUrl: 'https://github.com/o/r/actions/workflows/readmes.yml' })
+    renderModal({ existingProject: real[1] })
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    await user.click(screen.getByRole('button', { name: 'Refresh READMEs' }))
+    expect(await screen.findByRole('link', { name: /Open the workflow/ })).toHaveAttribute('href', 'https://github.com/o/r/actions/workflows/readmes.yml')
+  })
+
+  it('shows the command to run by hand when gh cannot be used', async () => {
+    const user = userEvent.setup()
+    ;(await post()).mockResolvedValueOnce({ started: false, command: 'gh workflow run readmes.yml', reason: 'The GitHub CLI (gh) is not installed or not logged in. Run "gh auth login".' })
+    renderModal({ existingProject: real[1] })
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    await user.click(screen.getByRole('button', { name: 'Refresh READMEs' }))
+    expect(await screen.findByText(/It was not started: The GitHub CLI/)).toBeInTheDocument()
+    const box = screen.getByText(/It was not started/).closest('[role="status"]') as HTMLElement
+    expect(within(box).getByText('gh workflow run readmes.yml')).toBeInTheDocument()
+    expect(screen.queryByText(/Workflow started/)).not.toBeInTheDocument()
+  })
+
+  it('shows an error (for example that another publish is running) and can be pressed again', async () => {
+    const user = userEvent.setup()
+    ;(await post()).mockRejectedValueOnce(Object.assign(new Error('x'), { response: { data: { error: 'Another publish is already running' } } }))
+    renderModal({ existingProject: real[1] })
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    await user.click(screen.getByRole('button', { name: 'Refresh READMEs' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Another publish is already running')
+    expect(screen.getByRole('button', { name: 'Refresh READMEs' })).toBeEnabled()
+  })
+
+  it('is disabled while it is starting, so a double click starts one workflow', async () => {
+    const user = userEvent.setup()
+    let finish: (v: unknown) => void = () => {}
+    ;(await post()).mockImplementationOnce(() => new Promise((r) => (finish = r)))
+    renderModal({ existingProject: real[1] })
+    await user.click(screen.getByRole('tab', { name: 'README' }))
+    await user.click(screen.getByRole('button', { name: 'Refresh READMEs' }))
+    expect(screen.getByRole('button', { name: 'Starting…' })).toBeDisabled()
+    finish({ started: true, command: 'c', runUrl: null, workflowUrl: null })
+    expect(await screen.findByText(/Workflow started/)).toBeInTheDocument()
+  })
+})

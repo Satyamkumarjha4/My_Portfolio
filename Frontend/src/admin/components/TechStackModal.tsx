@@ -1,7 +1,7 @@
 import { useEscapeKey } from '../../ui/hooks/useEscapeKey';
 import { useFocusTrap } from '../../ui/hooks/useFocusTrap';
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { usePublish } from '../publish/context';
 import { getErrorMessage } from '../hooks';
 import type { TechStack } from '../types';
@@ -154,7 +154,7 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
 
     return (
         <AnimatePresence>
-            <motion.div
+            <m.div
                 ref={dialogRef}
                 tabIndex={-1}
                 role="dialog"
@@ -165,13 +165,13 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
                 exit={{ opacity: 0 }}
             >
                 {/* Backdrop */}
-                <motion.div
+                <m.div
                     className="absolute inset-0 bg-black/60"
                     onClick={onClose}
                 />
 
                 {/* Modal */}
-                <motion.div
+                <m.div
                     className="relative w-full max-w-2xl bg-gray-800 rounded-lg shadow-xl"
                     initial={{ scale: 0.95, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
@@ -364,8 +364,8 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
                             </button>
                         </div>
                     </div>
-                </motion.div>
-            </motion.div>
+                </m.div>
+            </m.div>
         </AnimatePresence>
     );
 };

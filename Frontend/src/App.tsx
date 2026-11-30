@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
-import { MotionConfig } from 'framer-motion';
+import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 
 import Home from './ui/features/Home';
 import ProjectPage from './ui/features/ProjectPage';
@@ -81,8 +81,11 @@ const Fallback: React.FC = () => (
 const App: React.FC = () => {
     const { pathname } = useLocation();
     return (
+        // LazyMotion: components use the small `m` element and the animation features are loaded
+        // once, here (strict makes a leftover `motion.*` an error instead of a silent size cost).
         // reducedMotion="user": people who ask their OS for less motion get no movement from the
         // framer-motion animations (fades stay).
+        <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
             <ScrollToTop />
             <ErrorBoundary resetKey={pathname}>
@@ -102,6 +105,7 @@ const App: React.FC = () => {
                 </Suspense>
             </ErrorBoundary>
         </MotionConfig>
+        </LazyMotion>
     );
 };
 
