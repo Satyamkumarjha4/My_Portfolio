@@ -1,0 +1,64 @@
+name: Refresh READMEs
+
+# Fetches the READMEs of the portfolio's projects from GitHub, renders them (cleaned and
+# highlighted) and commits Frontend/src/generated/readmes/ when anything changed. The Vercel
+# build only reads those committed files, so a GitHub outage can never break a deploy.
+#
+# Run it by hand:   gh workflow run readmes.yml        (or Actions -> Refresh READMEs -> Run workflow)
+
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays, 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the refreshed cache to main
+
+concurrency:
+  group: readmes
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci
+
+      # Failures to reach GitHub keep the existing files and only warn; this step still succeeds.
+      - name: Fetch and render the READMEs
+        run: npm run readmes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # A push made with GITHUB_TOKEN does not start the CI workflow, so this job checks the result itself.
+      - name: Validate the content and the README tests
+        run: |
+          npm run validate-content
+          npx vitest run src/content/readme scripts/readmes.test.mjs scripts/readme-isolation.test.mjs src/ui/components/project/ReadmeSection.test.tsx src/ui/features/ProjectPageReadme.test.tsx
+      - name: Build (includes the bundle budget and the admin leak check)
+        run: npm run build
+
+      - name: Commit the refreshed cache
+        if: github.ref == 'refs/heads/main'
+        working-directory: .
+        run: |
+          git add Frontend/src/generated/readmes
+          if git diff --cached --quiet; then
+            echo "READMEs unchanged, nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(readmes): refresh cached READMEs"
+          git pull --rebase origin main
+          git push origin HEAD:main
