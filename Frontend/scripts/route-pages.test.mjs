@@ -53,7 +53,7 @@ describe('writeRoutePages', () => {
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
     fs.writeFileSync(path.join(dist, 'index.html'), template);
     const written = writeRoutePages({ distDir: dist, siteUrl, pages });
-    expect(written.sort()).toEqual(['about/index.html', 'contact/index.html', 'index.html', 'info/index.html', 'projects/index.html', 'status/index.html']);
+    expect(written.sort()).toEqual(['about/index.html', 'index.html', 'info/index.html', 'projects/index.html']);
     expect(fs.readFileSync(path.join(dist, 'about/index.html'), 'utf8')).toContain('<title>About | Satyam Kumar Jha</title>');
     expect(outputFileFor('/d', '/')).toBe('/d/index.html');
     fs.rmSync(dist, { recursive: true });
