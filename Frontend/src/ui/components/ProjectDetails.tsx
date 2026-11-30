@@ -12,7 +12,7 @@ interface ProjectDetailsProps {
   tags: string[]
   imageUrl: string
   githubUrl: string
-  demoUrl: string
+  demoUrl?: string | null
   imageOnRight?: boolean
   caseStudy?: string | null
   priority?: boolean

@@ -4,69 +4,84 @@
     "title": "Web Development Training – Internshala",
     "date": "2025-05-17T00:00:00.000Z",
     "overview": "Completed an 8-week intensive training covering HTML, CSS, Bootstrap, DBMS, PHP, JavaScript, React, AI in Web Development, and a final hands-on project. Strengthened full-stack web development skills.",
-    "certificate": "https://drive.google.com/file/d/1eXh0xAyFlxKaDyLPa-MgDgl-Siz3u52Y/view?usp=sharing"
+    "issuer": "Internshala",
+    "category": "certification",
+    "credentialUrl": "https://drive.google.com/file/d/1eXh0xAyFlxKaDyLPa-MgDgl-Siz3u52Y/view?usp=sharing"
   },
   {
     "id": "55e4cafc-0e19-47f6-883e-eabefdf751f3",
     "title": "Getting Started with Competitive Programming – NPTEL",
     "date": "2025-04-30T00:00:00.000Z",
     "overview": "Completed a 12-week certified course offered by NPTEL, focused on core algorithmic techniques including sorting, searching, greedy algorithms, graph theory, disjoint set union, minimum spanning trees, shortest paths, network flows, and dynamic programming. Strengthened competitive programming skills in preparation for contests like ICPC and tech placements.",
-    "certificate": "https://drive.google.com/file/d/1iqzEnV6_7J-9uQDTTd_ss4simWa1s1b5/view?usp=sharing"
+    "issuer": "NPTEL",
+    "category": "certification",
+    "credentialUrl": "https://drive.google.com/file/d/1iqzEnV6_7J-9uQDTTd_ss4simWa1s1b5/view?usp=sharing"
   },
   {
     "id": "945597ca-733e-4b2b-82fc-550516585fec",
     "title": "Data Analytics with Python – NPTEL (Certified by IIT Faculty)",
     "date": "2025-04-01T00:00:00.000Z",
     "overview": "Completed a 12-week IIT-led course on statistical thinking, hypothesis testing, regression, clustering, and data-driven modeling using Python. Strengthened practical and theoretical foundations for data science roles.",
-    "certificate": "https://drive.google.com/file/d/1GDtmqL86zxJo6xv7fSumU4kDU0R6eiOb/view?usp=sharing"
+    "issuer": "NPTEL",
+    "category": "certification",
+    "credentialUrl": "https://drive.google.com/file/d/1GDtmqL86zxJo6xv7fSumU4kDU0R6eiOb/view?usp=sharing"
   },
   {
     "id": "3f8d84b6-bef4-4e6b-a532-7a2124663656",
     "title": "AI: Search Methods for Problem Solving – NPTEL",
     "date": "2024-11-20T00:00:00.000Z",
     "overview": "Learned fundamental AI concepts, including search techniques and strategies for solving complex problems.",
-    "certificate": "https://drive.google.com/file/d/14dbkGfkSKqVNEIDUztWLbzAeFTMx20Zk/view?usp=drive_link"
+    "issuer": "NPTEL",
+    "category": "certification",
+    "credentialUrl": "https://drive.google.com/file/d/14dbkGfkSKqVNEIDUztWLbzAeFTMx20Zk/view?usp=drive_link"
   },
   {
     "id": "436194f1-c1cb-450f-a0f2-2e1629ba5d36",
     "title": "Python for Data Science – NPTEL (Top 5% Toppers)",
     "date": "2024-11-01T00:00:00.000Z",
     "overview": "Explored data analysis, visualization, and scientific computing using Python. Recognized among top 5% performers.",
-    "certificate": "https://drive.google.com/file/d/1oZlciqTzt16UmPG7JvvR-qhJPWZizb0y/view?usp=drive_link"
+    "issuer": "NPTEL",
+    "category": "certification",
+    "credentialUrl": "https://drive.google.com/file/d/1oZlciqTzt16UmPG7JvvR-qhJPWZizb0y/view?usp=drive_link"
   },
   {
     "id": "59708317-3ed4-4f32-8d4c-659b512b10f3",
     "title": "Machine Learning – Internshala Certification",
     "date": "2024-08-01T00:00:00.000Z",
     "overview": "Completed certified training on supervised and unsupervised learning via Internshala, focusing on introduction to ML world.",
-    "certificate": "https://drive.google.com/file/d/12-ooGdY1TRg4mHjNx_UoGgIxX8iE7C_0/view?usp=drive_link"
+    "issuer": "Internshala",
+    "category": "certification",
+    "credentialUrl": "https://drive.google.com/file/d/12-ooGdY1TRg4mHjNx_UoGgIxX8iE7C_0/view?usp=drive_link"
   },
   {
     "id": "6d13c672-1755-477f-ae68-2721ec808342",
     "title": "Top Performer – Internship & Job Preparation Training",
     "date": "2024-08-01T00:00:00.000Z",
     "overview": "Achieved top performer recognition with 95% score in a 4-week certified course covering resumes, interviews, and job applications.",
-    "certificate": ""
+    "category": "award"
   },
   {
     "id": "a29903cc-92d6-492e-8830-548a985d9a39",
     "title": "Programming with Python – Internshala Certification",
     "date": "2024-07-10T00:00:00.000Z",
     "overview": "Gained hands-on experience in core Python concepts and real-world applications through Internshala's certified program.",
-    "certificate": "https://drive.google.com/file/d/16jUid31uqQuA6RBvcLXuq0YjanL3sOzH/view?usp=drive_link"
+    "issuer": "Internshala",
+    "category": "certification",
+    "credentialUrl": "https://drive.google.com/file/d/16jUid31uqQuA6RBvcLXuq0YjanL3sOzH/view?usp=drive_link"
   },
   {
     "id": "0255e9c5-636d-45bf-918f-349d4d2898b6",
     "title": "Inter-Zonal Captain – Netball (Delhi)",
     "date": "2019-12-01T00:00:00.000Z",
     "overview": "Captained the zone netball team, led training and game strategies, and secured 2nd place out of 10 teams in Delhi's inter-zonal competition.",
-    "certificate": ""
+    "category": "other"
   },
   {
     "id": "8ba6ba88-24b5-45fb-8ab8-df435433ae9a",
     "title": "CBSE State Championship – Badminton (2019)",
     "date": "2019-10-15T00:00:00.000Z",
     "overview": "Represented the North Zone (Delhi) in the CBSE State Championship for Badminton at the school level.",
-    "certificate": ""
+    "issuer": "CBSE",
+    "category": "other"
   }
 ]

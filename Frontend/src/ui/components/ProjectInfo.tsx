@@ -7,7 +7,7 @@ interface ProjectInfoProps {
   description: string
   techStack: string[]
   tags: string[]
-  demoUrl: string
+  demoUrl?: string | null
 }
 
 export function ProjectInfo({ title, description, techStack, tags, demoUrl }: ProjectInfoProps) {

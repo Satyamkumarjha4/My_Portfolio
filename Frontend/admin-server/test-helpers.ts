@@ -11,6 +11,7 @@ export const fixtures = () => ({
   projects: [
     {
       id: 'p1',
+      slug: 'car-price-prediction',
       title: 'Car Price Prediction',
       description: 'Predicts car prices.',
       techStack: ['Python'],
@@ -25,7 +26,7 @@ export const fixtures = () => ({
   ],
   techStacks: [{ id: 't1', name: 'Python', category: 'Languages', proficiency: 90, description: 'd', iconName: 'FaPython' }],
   timeline: [{ id: 'l1', title: 'B.Tech', date: '2022 - 2026', description: 'd', type: 'EDUCATION', remarks: null, startDate: '2022-01-01T00:00:00.000Z' }],
-  achievements: [{ id: 'a1', title: 'Cert', date: '2024-01-01T00:00:00.000Z', overview: 'o', certificate: null }],
+  achievements: [{ id: 'a1', title: 'Cert', date: '2024-01-01T00:00:00.000Z', overview: 'o', category: 'certification' }],
 });
 
 // Isolate every git call (ours and the code under test) from the developer's global config:

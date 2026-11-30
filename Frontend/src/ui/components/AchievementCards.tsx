@@ -10,7 +10,7 @@ export type AchievementType = {
   title: string
   date: string
   overview: string
-  certificate?: string | null
+  credentialUrl?: string | null
 }
 
 // Format date to be more readable
@@ -28,7 +28,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({ achievement }) => {
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   const openModal = () => {
-    if (achievement.certificate) {
+    if (achievement.credentialUrl) {
       setIsModalOpen(true)
     }
   }
@@ -43,7 +43,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({ achievement }) => {
         className={`
           bg-gray-800 rounded-lg overflow-hidden shadow-md flex flex-col h-full 
           border border-transparent hover:border-indigo-500/30
-          ${achievement.certificate ? "cursor-pointer" : ""}
+          ${achievement.credentialUrl ? "cursor-pointer" : ""}
         `}
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -97,7 +97,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({ achievement }) => {
             {achievement.overview}
           </motion.p>
 
-          {achievement.certificate && (
+          {achievement.credentialUrl && (
             <motion.div
               className="mt-4 flex items-center text-indigo-400 text-sm font-medium"
               initial={{ opacity: 0 }}
@@ -115,7 +115,7 @@ const AchievementCard: React.FC<AchievementCardProps> = ({ achievement }) => {
       <CertificateModal
         isOpen={isModalOpen}
         onClose={closeModal}
-        certificateUrl={achievement.certificate || ""}
+        certificateUrl={achievement.credentialUrl || ""}
         title={achievement.title}
       />
     </>

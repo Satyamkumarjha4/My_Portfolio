@@ -102,6 +102,108 @@ describe('publish: happy path', () => {
   });
 });
 
+describe('publish: nested images', () => {
+  it('commits new screenshots and the architecture figure with the project (each file once)', async () => {
+    const admin = await adminFor();
+    for (const f of ['shot1.png', 'shot2.png', 'arch.png']) writeIn(path.join(repos.frontend, 'public/project_images', f), PNG);
+    const { items, baseHash } = await admin.read('projects');
+    const result = await admin.publish('projects', {
+      action: 'update',
+      item: {
+        ...items[0],
+        architecture: { src: '/project_images/arch.png', alt: 'Architecture' },
+        screenshots: [
+          { src: '/project_images/shot1.png', alt: 'One' },
+          { src: '/project_images/shot2.png', alt: 'Two', caption: 'Second' },
+          { src: '/project_images/shot1.png', alt: 'One again' }, // same file twice
+          { src: 'https://cdn.example/remote.png', alt: 'Remote' }, // external: nothing to commit
+        ],
+      },
+      message: 'content(projects): media',
+      baseHash,
+    });
+    expect(result.paths.sort()).toEqual([
+      'Frontend/public/project_images/arch.png',
+      'Frontend/public/project_images/shot1.png',
+      'Frontend/public/project_images/shot2.png',
+      'Frontend/src/content/projects.json',
+    ]);
+    expect(git(repos.work, 'show', '--name-only', '--format=', 'HEAD').split('\n').sort()).toEqual(result.paths.sort());
+    expect(git(repos.work, 'status', '--porcelain')).toBe('');
+    expect(remoteHead()).toBe(result.sha);
+  });
+
+  it('does not re-commit images that are already tracked and unchanged', async () => {
+    const admin = await adminFor();
+    const { items, baseHash } = await admin.read('projects');
+    const result = await admin.publish('projects', {
+      action: 'update',
+      item: { ...items[0], screenshots: [{ src: '/project_images/a.png', alt: 'Existing file' }] },
+      message: 'content(projects): reuse a.png',
+      baseHash,
+    });
+    expect(result.paths).toEqual(['Frontend/src/content/projects.json']);
+  });
+
+  it('refuses a nested image that does not exist, naming the field, and writes nothing', async () => {
+    const admin = await adminFor();
+    const before = fs.readFileSync(repos.contentFile('projects'), 'utf8');
+    const { items, baseHash } = await admin.read('projects');
+    const err = await rejection(
+      admin.publish('projects', {
+        action: 'update',
+        item: { ...items[0], screenshots: [{ src: '/project_images/nope.png', alt: 'x' }] },
+        message: 'content(projects): broken',
+        baseHash,
+      })
+    );
+    expect(err.status).toBe(422);
+    expect(err.message).toContain('[0].screenshots[0].src: "/project_images/nope.png" does not exist in public/');
+    expect(fs.readFileSync(repos.contentFile('projects'), 'utf8')).toBe(before);
+  });
+
+  it('the preview reports a duplicate slug', async () => {
+    const admin = await adminFor();
+    const { baseHash } = await admin.read('projects');
+    await admin.publish('projects', {
+      action: 'create',
+      item: { title: 'Second', slug: 'second', description: 'd', techStack: [], tags: [], imageUrl: '/project_images/a.png', githubUrl: 'https://github.com/x/z' },
+      message: 'content(projects): add Second',
+      baseHash,
+    });
+    const preview = await admin.preview('projects', {
+      action: 'create',
+      item: { title: 'Third', slug: 'second', description: 'd', techStack: [], tags: [], imageUrl: '/project_images/a.png', githubUrl: 'https://github.com/x/z' },
+    });
+    expect(preview.errors).toEqual(['projects.json: [2].slug: duplicate slug "second" (also at [1])']);
+  });
+
+  it('creating without a slug generates one from the title', async () => {
+    const admin = await adminFor();
+    const { baseHash } = await admin.read('projects');
+    await admin.publish('projects', {
+      action: 'create',
+      item: { title: 'Car Price Prediction', description: 'd', techStack: [], tags: [], imageUrl: '/project_images/a.png', githubUrl: 'https://github.com/x/z' },
+      message: 'content(projects): add',
+      baseHash,
+    });
+    expect(readJson('projects').map((p: { slug: string }) => p.slug)).toEqual(['car-price-prediction', 'car-price-prediction-2']);
+  });
+
+  it('commits an achievement thumbnail from achievement_images', async () => {
+    const admin = await adminFor();
+    writeIn(path.join(repos.frontend, 'public/achievement_images/cert.png'), PNG);
+    const { items, baseHash } = await admin.read('achievements');
+    const result = await admin.publish('achievements', {
+      action: 'update',
+      item: { ...items[0], image: '/achievement_images/cert.png', credentialUrl: 'https://drive.google.com/file/d/x/view' },
+      message: 'content(achievements): thumbnail',
+      baseHash,
+    });
+    expect(result.paths.sort()).toEqual(['Frontend/public/achievement_images/cert.png', 'Frontend/src/content/achievements.json']);
+  });
+});
+
 describe('publish: never commits unrelated work', () => {
   it('leaves staged, unstaged and untracked files elsewhere exactly as they were', async () => {
     fs.writeFileSync(path.join(repos.work, 'README.md'), '# staged edit\n');

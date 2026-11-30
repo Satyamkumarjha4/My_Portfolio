@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { ContentName } from '../src/content/schema.ts';
-import { checkContent, IMAGE_FIELDS } from '../src/content/validate.ts';
+import { checkContent, imageRefsOf } from '../src/content/validate.ts';
 import { repoPath, type AdminConfig } from './config.ts';
 import { applyChange, contentFile, readContent, serialize, writeAtomic, type Action, type Item } from './content-store.ts';
 import { checkMessage, defaultMessage, diffItems } from './diff.ts';
@@ -323,12 +323,13 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
           const nextRaw = serialize(change.next);
           if (nextRaw === raw.toString('utf8')) throw stepError('validate', 'Nothing changed.', 422);
 
-          // Images this item points at that are new or modified get committed with it.
+          // Images this item points at (including screenshots and the architecture figure)
+          // that are new or modified get committed with it.
           const images: string[] = [];
-          for (const field of IMAGE_FIELDS[name] ?? []) {
-            const ref = change.after?.[field];
-            if (typeof ref !== 'string' || !ref.startsWith('/')) continue;
+          for (const { ref } of change.after ? imageRefsOf(name, change.after) : []) {
+            if (!ref.startsWith('/')) continue;
             const imgRel = repoPath(cfg, path.join(cfg.publicDir, decodeURIComponent(ref.split(/[?#]/)[0])));
+            if (images.includes(imgRel)) continue;
             if ((await run('preflight', ['status', '--porcelain', '--', imgRel])).stdout.trim()) images.push(imgRel);
           }
           const paths = [rel, ...images];

@@ -22,11 +22,11 @@ const fixture = (overrides = {}) => {
 
   const files = {
     projects: [
-      { id: 'p1', title: 'P', description: 'd', techStack: ['A'], tags: [], imageUrl: '/imgs/a.png', githubUrl: 'https://x.dev', demoUrl: 'https://x.dev', imageOnRight: false, sortOrder: 1, caseStudy: null },
+      { id: 'p1', slug: 'p-one', title: 'P', description: 'd', techStack: ['A'], tags: [], imageUrl: '/imgs/a.png', githubUrl: 'https://x.dev', demoUrl: 'https://x.dev', imageOnRight: false, sortOrder: 1, caseStudy: null },
     ],
     techStacks: [{ id: 't1', name: 'Py', category: 'Languages', proficiency: 90, description: 'd', iconName: 'FaPython' }],
     timeline: [{ id: 'l1', title: 'T', date: '2022', description: 'd', type: 'EDUCATION', remarks: null, startDate: '2022-01-01T00:00:00.000Z' }],
-    achievements: [{ id: 'a1', title: 'A', date: '2024-01-01T00:00:00.000Z', overview: 'o', certificate: null }],
+    achievements: [{ id: 'a1', title: 'A', date: '2024-01-01T00:00:00.000Z', overview: 'o', category: 'certification' }],
     ...overrides,
   };
   for (const [name, data] of Object.entries(files)) {
@@ -67,7 +67,7 @@ describe('validateContent', () => {
   it('reports duplicate ids', async () => {
     const base = fixture();
     const [p] = JSON.parse(fs.readFileSync(path.join(base.contentDir, 'projects.json'), 'utf8'));
-    fs.writeFileSync(path.join(base.contentDir, 'projects.json'), JSON.stringify([p, { ...p, title: 'Other' }]));
+    fs.writeFileSync(path.join(base.contentDir, 'projects.json'), JSON.stringify([p, { ...p, slug: 'p-two', title: 'Other' }]));
     const { errors } = await validateContent(base);
     expect(errors).toEqual(['projects.json: [1]: duplicate id "p1" (also at [0])']);
   });
@@ -77,7 +77,7 @@ describe('validateContent', () => {
     const [p] = JSON.parse(fs.readFileSync(path.join(base.contentDir, 'projects.json'), 'utf8'));
     fs.writeFileSync(
       path.join(base.contentDir, 'projects.json'),
-      JSON.stringify([{ ...p, imageUrl: '/imgs/missing.png' }, { ...p, id: 'p2', imageUrl: 'https://cdn.example/x.png' }])
+      JSON.stringify([{ ...p, imageUrl: '/imgs/missing.png' }, { ...p, id: 'p2', slug: 'p-two', imageUrl: 'https://cdn.example/x.png' }])
     );
     const { errors } = await validateContent(base);
     expect(errors).toEqual(['projects.json: [0].imageUrl: "/imgs/missing.png" does not exist in public/']);
@@ -90,6 +90,89 @@ describe('validateContent', () => {
     fs.writeFileSync(path.join(base.contentDir, 'projects.json'), JSON.stringify([{ ...p, imageUrl: '/../content/secret.txt' }]));
     const { errors } = await validateContent(base);
     expect(errors).toHaveLength(1);
+  });
+
+  describe('schema v2', () => {
+    // Writes `projects`/`achievements` built from the fixture's first record, then validates.
+    const check = async (mutate, file = 'projects') => {
+      const base = fixture();
+      const target = path.join(base.contentDir, `${file}.json`);
+      const records = JSON.parse(fs.readFileSync(target, 'utf8'));
+      fs.writeFileSync(target, JSON.stringify(mutate(records)));
+      return (await validateContent(base)).errors;
+    };
+
+    it('requires a well-formed slug', async () => {
+      expect((await check(([p]) => [{ ...p, slug: undefined }])).join('\n')).toMatch(/projects\.json: \[0\]\.slug/);
+      for (const slug of ['Has Caps', 'a--b', '-lead', 'trail-', 'ab', 'x'.repeat(61)]) {
+        expect((await check(([p]) => [{ ...p, slug }])).join('\n')).toMatch(/\.slug/);
+      }
+      expect(await check(([p]) => [{ ...p, slug: 'tic-tac-toe-ai' }])).toEqual([]);
+    });
+
+    it('reports a duplicate slug like a duplicate id', async () => {
+      const errors = await check(([p]) => [p, { ...p, id: 'p2' }]);
+      expect(errors).toEqual(['projects.json: [1].slug: duplicate slug "p-one" (also at [0])']);
+    });
+
+    it('treats summary, demoUrl, imageOnRight and caseStudy as optional, and limits summary to 160 characters', async () => {
+      expect(await check(([p]) => [{ id: p.id, slug: p.slug, title: p.title, description: p.description, techStack: [], tags: [], imageUrl: p.imageUrl, githubUrl: p.githubUrl }])).toEqual([]);
+      expect(await check(([p]) => [{ ...p, demoUrl: null, summary: 'x'.repeat(160) }])).toEqual([]);
+      expect((await check(([p]) => [{ ...p, summary: 'x'.repeat(161) }])).join('\n')).toMatch(/\.summary/);
+    });
+
+    it('still accepts the deprecated imageOnRight and caseStudy', async () => {
+      expect(await check(([p]) => [{ ...p, imageOnRight: true, caseStudy: '## Problem' }])).toEqual([]);
+    });
+
+    it('checks the readme shape', async () => {
+      expect(await check(([p]) => [{ ...p, readme: false }])).toEqual([]);
+      expect(await check(([p]) => [{ ...p, readme: { repo: 'owner/repo', path: 'apps/web', ref: 'main' } }])).toEqual([]);
+      expect((await check(([p]) => [{ ...p, readme: true }])).length).toBeGreaterThan(0);
+      expect((await check(([p]) => [{ ...p, readme: { repo: 'not a repo' } }])).join('\n')).toMatch(/readme/);
+      expect((await check(([p]) => [{ ...p, readme: { repo: 'a/b', extra: 1 } }])).length).toBeGreaterThan(0);
+    });
+
+    it('checks nested images: screenshots[].src and architecture.src must exist in public/', async () => {
+      expect(
+        await check(([p]) => [{ ...p, architecture: { src: '/imgs/a.png', alt: 'diagram' }, screenshots: [{ src: '/imgs/a.png', alt: 'one' }, { src: 'https://cdn.example/x.png', alt: 'two' }] }])
+      ).toEqual([]);
+      expect(
+        await check(([p]) => [{ ...p, architecture: { src: '/imgs/gone.png', alt: 'd' }, screenshots: [{ src: '/imgs/a.png', alt: 'one' }, { src: '/imgs/missing.png', alt: 'two' }] }])
+      ).toEqual([
+        'projects.json: [0].architecture.src: "/imgs/gone.png" does not exist in public/',
+        'projects.json: [0].screenshots[1].src: "/imgs/missing.png" does not exist in public/',
+      ]);
+    });
+
+    it('requires alt text on screenshots', async () => {
+      expect((await check(([p]) => [{ ...p, screenshots: [{ src: '/imgs/a.png' }] }])).join('\n')).toMatch(/screenshots\[0\]\.alt/);
+    });
+
+    it('limits the list fields', async () => {
+      const nine = Array.from({ length: 9 }, (_, i) => `feature ${i}`);
+      expect((await check(([p]) => [{ ...p, highlights: nine }])).join('\n')).toMatch(/highlights/);
+      const seven = Array.from({ length: 7 }, (_, i) => ({ value: `${i}`, label: 'l' }));
+      expect((await check(([p]) => [{ ...p, metrics: seven }])).join('\n')).toMatch(/metrics/);
+    });
+
+    it('validates the status and type enums', async () => {
+      expect(await check(([p]) => [{ ...p, status: 'live', projectType: 'hackathon' }])).toEqual([]);
+      expect((await check(([p]) => [{ ...p, status: 'done' }])).join('\n')).toMatch(/status/);
+    });
+
+    it('achievements: requires a category, renames certificate to credentialUrl, checks /path files', async () => {
+      const ok = { id: 'a1', title: 'A', date: '2024-01-01T00:00:00.000Z', overview: 'o', category: 'award' };
+      expect(await check(() => [{ ...ok, issuer: 'NPTEL', credentialUrl: 'https://drive.google.com/x', credentialId: '123', featured: true, image: '/imgs/a.png' }], 'achievements')).toEqual([]);
+      expect((await check(() => [{ ...ok, category: undefined }], 'achievements')).join('\n')).toMatch(/category/);
+      expect((await check(() => [{ ...ok, category: 'sport' }], 'achievements')).join('\n')).toMatch(/category/);
+      expect((await check(() => [{ ...ok, certificate: 'https://x.dev' }], 'achievements')).join('\n')).toMatch(/certificate/);
+      expect(await check(() => [{ ...ok, credentialUrl: '' }], 'achievements')).not.toEqual([]); // blank values are dropped, not stored
+      expect(await check(() => [{ ...ok, credentialUrl: '/imgs/gone.pdf', image: '/imgs/gone.webp' }], 'achievements')).toEqual([
+        'achievements.json: [0].image: "/imgs/gone.webp" does not exist in public/',
+        'achievements.json: [0].credentialUrl: "/imgs/gone.pdf" does not exist in public/',
+      ]);
+    });
   });
 
   it('reports missing files and invalid JSON', async () => {
