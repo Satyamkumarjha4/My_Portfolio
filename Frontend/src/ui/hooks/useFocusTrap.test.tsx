@@ -2,9 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import DeleteConfirmModal from '../../admin/components/DeleteConfirmModal'
+import { useEscapeKey } from './useEscapeKey'
+import { useFocusTrap } from './useFocusTrap'
 
-// Exercises the real admin dialog: open from a button, keyboard-only.
+// A dialog built the way the admin modals are (useFocusTrap + useEscapeKey), driven keyboard-only.
+const TestDialog = ({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) => {
+  useEscapeKey(onCancel)
+  const ref = useFocusTrap<HTMLDivElement>()
+  return (
+    <div ref={ref} role="dialog" aria-modal="true" tabIndex={-1}>
+      <button onClick={onCancel}>Cancel</button>
+      <button onClick={onConfirm}>Confirm</button>
+    </div>
+  )
+}
 const Harness = () => {
   const [open, setOpen] = useState(false)
   return (
@@ -12,7 +23,7 @@ const Harness = () => {
       <button>before</button>
       <button onClick={() => setOpen(true)}>Delete selected</button>
       <button>after</button>
-      {open && <DeleteConfirmModal count={2} onCancel={() => setOpen(false)} onConfirm={() => setOpen(false)} />}
+      {open && <TestDialog onCancel={() => setOpen(false)} onConfirm={() => setOpen(false)} />}
     </>
   )
 }
@@ -56,17 +67,18 @@ describe('modal focus management', () => {
 // must stay mounted or focus cannot return to the opener.
 import { vi } from 'vitest'
 import { waitFor } from '@testing-library/react'
-vi.mock('../utils/http', () => ({ adminApi: { get: async () => ({ data: [] }), delete: async () => ({}) } }))
+vi.mock('../../admin/api', () => ({ adminApi: { get: async () => ({ items: [] }), post: async () => ({}) } }))
 import { useAdminResource } from '../../admin/hooks'
+import { PublishContext } from '../../admin/publish/context'
 
 const TableHarness = () => {
-  const { loading, fetchItems } = useAdminResource<{ id: string }>('/projects')
+  const { loading, fetchItems } = useAdminResource<{ id: string }>('projects')
   const [open, setOpen] = useState(false)
   if (loading) return <p>loading</p>
   return (
     <>
       <button onClick={() => setOpen(true)}>Add Project</button>
-      {open && <DeleteConfirmModal count={1} onCancel={() => { setOpen(false); fetchItems() }} onConfirm={() => setOpen(false)} />}
+      {open && <TestDialog onCancel={() => { setOpen(false); fetchItems() }} onConfirm={() => setOpen(false)} />}
     </>
   )
 }
@@ -74,7 +86,11 @@ const TableHarness = () => {
 describe('focus return with re-fetch on close', () => {
   it('returns focus to the opener even though closing re-fetches data', async () => {
     const user = userEvent.setup()
-    render(<TableHarness />)
+    render(
+      <PublishContext.Provider value={async () => true}>
+        <TableHarness />
+      </PublishContext.Provider>
+    )
     const opener = await screen.findByRole('button', { name: 'Add Project' })
     await user.click(opener)
     await user.keyboard('{Escape}')

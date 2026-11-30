@@ -3,15 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAdminResource } from '../hooks';
 import type { Project } from '../types';
 import ProjectModal from './ProjectModal';
-import DeleteConfirmModal from './DeleteConfirmModal';
 import AdminErrorBanner from './AdminErrorBanner';
-import AdminNoticeBanner from './AdminNoticeBanner';
 import { Plus, Edit3, Trash2, ExternalLink, Github, Search, RefreshCw, Eye, EyeOff } from 'lucide-react';
 
 const ProjectsTable: React.FC = () => {
-    const { items: projects, selected, loading, isRefreshing, error, clearError, fetchItems: fetchProjects, refreshData, handleCheckbox, toggleAll, handleDelete, notice, clearNotice, announceSaved } = useAdminResource<Project>('/projects');
+    const { items: projects, selected, loading, isRefreshing, error, clearError, fetchItems: fetchProjects, refreshData, handleCheckbox, toggleAll, handleDelete } = useAdminResource<Project>('projects');
     const [showFormModal, setShowFormModal] = useState(false);
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [editProject, setEditProject] = useState<Project | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
@@ -44,7 +41,6 @@ const ProjectsTable: React.FC = () => {
     return (
         <div className="min-h-screen bg-gray-900">
             <AdminErrorBanner message={error} onDismiss={clearError} />
-            <AdminNoticeBanner message={notice} onDismiss={clearNotice} />
             {/* Background Elements */}
             <div className="absolute inset-0 bg-gradient-to-b from-gray-900 via-gray-900 to-indigo-900/10" />
             
@@ -109,9 +105,9 @@ const ProjectsTable: React.FC = () => {
                             </motion.button>
                         )}
 
-                        {selected.length > 0 && (
+                        {selected.length === 1 && (
                             <motion.button
-                                onClick={() => setShowDeleteModal(true)}
+                                onClick={handleDelete}
                                 className="flex items-center gap-2 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all duration-200"
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
@@ -119,7 +115,7 @@ const ProjectsTable: React.FC = () => {
                                 animate={{ opacity: 1, scale: 1 }}
                             >
                                 <Trash2 className="h-4 w-4" />
-                                Delete {selected.length > 1 ? `(${selected.length})` : ''}
+                                Delete
                             </motion.button>
                         )}
                     </div>
@@ -183,6 +179,7 @@ const ProjectsTable: React.FC = () => {
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Tags</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Links</th>
                                     <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Layout</th>
+                                    <th className="px-6 py-4 text-left text-sm font-medium text-gray-300 uppercase tracking-wider">Order</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-700/50">
@@ -282,6 +279,7 @@ const ProjectsTable: React.FC = () => {
                                                     </span>
                                                 </div>
                                             </td>
+                                            <td className="px-6 py-4 text-sm text-gray-300" data-testid="sort-order">{project.sortOrder ?? 0}</td>
                                         </motion.tr>
                                     ))}
                                 </AnimatePresence>
@@ -310,18 +308,7 @@ const ProjectsTable: React.FC = () => {
                             fetchProjects();
                         }}
                         existingProject={editProject}
-                        onSuccess={announceSaved}
-                    />
-                )}
-
-                {showDeleteModal && (
-                    <DeleteConfirmModal
-                        onCancel={() => setShowDeleteModal(false)}
-                        onConfirm={() => {
-                            handleDelete();
-                            setShowDeleteModal(false);
-                        }}
-                        count={selected.length}
+                        nextSortOrder={Math.max(0, ...projects.map(p => p.sortOrder ?? 0)) + 1}
                     />
                 )}
             </AnimatePresence>

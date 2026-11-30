@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolveSiteUrl } from './scripts/site-url.mjs'
+import { adminPlugin } from './admin-server/plugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -12,6 +13,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      // Dev-only local admin API (apply: 'serve'); never part of `vite build`.
+      adminPlugin(),
       {
         name: 'site-url-in-html',
         transformIndexHtml: (html: string) => html.replaceAll('__SITE_URL__', siteUrl),

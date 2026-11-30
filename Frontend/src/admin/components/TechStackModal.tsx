@@ -2,7 +2,7 @@ import { useEscapeKey } from '../../ui/hooks/useEscapeKey';
 import { useFocusTrap } from '../../ui/hooks/useFocusTrap';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { adminApi } from '../../ui/utils/http';
+import { usePublish } from '../publish/context';
 import { getErrorMessage } from '../hooks';
 import type { TechStack } from '../types';
 import { X, Save, Plus, Code, Layers } from 'lucide-react';
@@ -15,6 +15,7 @@ interface Props {
 
 const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess }) => {
     useEscapeKey(onClose);
+    const publish = usePublish();
     const dialogRef = useFocusTrap<HTMLDivElement>();
     const [form, setForm] = useState({
         name: '',
@@ -111,18 +112,15 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
         };
 
         try {
-            if (existingTechStack && existingTechStack.id) {
-                await adminApi.put(`/tech-stacks/${existingTechStack.id}`, payload);
-            } else {
-                await adminApi.post('/tech-stacks', payload);
+            const published = await publish(
+                existingTechStack?.id
+                    ? { name: 'techStacks', action: 'update', item: { id: existingTechStack.id, ...payload } }
+                    : { name: 'techStacks', action: 'create', item: payload }
+            );
+            if (published) {
+                onSuccess?.();
+                onClose();
             }
-            
-            // Call success callback to refresh data
-            if (onSuccess) {
-                onSuccess();
-            }
-            
-            onClose();
         } catch (err) {
             console.error('Submit error:', err);
             setErrors({ submit: getErrorMessage(err, 'Failed to save tech stack. Please try again.') });
