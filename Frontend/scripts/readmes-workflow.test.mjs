@@ -55,8 +55,10 @@ describe('.github/workflows/readmes.yml', () => {
     expect(yml).toContain('github-actions[bot]');
   });
 
-  it('uses pinned major versions of the official actions only', () => {
+  it('uses only the official checkout and setup-node actions, pinned to a major version (Dependabot moves the number)', () => {
     const uses = [...yml.matchAll(/uses:\s*(\S+)/g)].map((m) => m[1]);
-    expect(uses).toEqual(['actions/checkout@v4', 'actions/setup-node@v4']);
+    expect(uses).toHaveLength(2);
+    expect(uses[0]).toMatch(/^actions\/checkout@v\d+$/);
+    expect(uses[1]).toMatch(/^actions\/setup-node@v\d+$/);
   });
 });
