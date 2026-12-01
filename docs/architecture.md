@@ -30,7 +30,6 @@ GitHub or to any API (the CSP allows `connect-src 'self'` only).
 | `Frontend/scripts/` | Build steps and checks (`.mjs`, run by Node directly) |
 | `.github/workflows/` | `ci.yml` (lint, test, build, audit) and `readmes.yml` (weekly README refresh) |
 | `docs/` | This documentation |
-| `Backend/`, `scripts/` | The retired Express/Prisma API and its smoke-test scripts. **Not used by the site** and not built or tested by CI; kept only for reference |
 
 ## Content
 

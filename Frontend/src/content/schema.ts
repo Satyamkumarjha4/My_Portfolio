@@ -1,4 +1,5 @@
-// Schemas for the content JSON files (moved from Backend/src/utils/schemas.js).
+// Schemas for the content JSON files (they began as the retired Express API's schemas; see the
+// v1-fullstack tag).
 // Used at build time by scripts/validate-content.mjs, which Node runs directly, so keep
 // this file to erasable TypeScript (no enums, no parameter properties) and use explicit
 // ".ts" extensions on relative imports.

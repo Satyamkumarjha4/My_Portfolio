@@ -1,4 +1,4 @@
-// Sort rules carried over from the backend controllers (Backend/src/controllers/*).
+// Sort rules carried over from the retired backend's controllers (see the v1-fullstack tag).
 // Pure functions: they return a new array and never mutate their input.
 import { TECH_CATEGORIES } from './enums.ts';
 import type { Achievement, Project, TechStack, TimelineItem } from './schema.ts';

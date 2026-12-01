@@ -24,5 +24,5 @@ making a git commit and pushing to `main`; the push redeploys the site.
 - `main` is pushed to directly, so the admin's guard rules (only from `main`, not behind or ahead, only
   the changed file and its images) are what keep it safe.
 
-**Consequences.** The old API (`Backend/`) is no longer used. See [../security.md](../security.md) and
+**Consequences.** The old API is gone from the repository: its last version is the git tag `v1-fullstack` (`git checkout v1-fullstack`). See [../security.md](../security.md) and
 [../architecture.md](../architecture.md).
