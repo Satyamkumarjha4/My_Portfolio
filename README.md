@@ -8,7 +8,6 @@ repository, edited through a local-only admin that publishes with git.
 
 - `Frontend/` the site, its content, the local admin and the build scripts
 - `docs/` how it works: [architecture](docs/architecture.md), [development](docs/development.md), [deployment](docs/deployment.md), [security](docs/security.md), [testing](docs/testing.md), [performance](docs/performance.md)
-- `Backend/`, `scripts/` the retired Express/Prisma API and its smoke-test scripts. **Not used by the site** and not built or tested by CI; kept for reference
 
 ## Running it
 
