@@ -50,7 +50,8 @@ describe('Home', () => {
     )
     const footer = document.getElementById('contact') as HTMLElement
     expect(within(footer).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Quick Links', 'About this site'])
-    expect(screen.getByText(/I'm not just a/).tagName).toBe('P') // the typed line, now a paragraph
+    expect(screen.getByText('I build agentic AI and automation systems that hold up in production.').tagName).toBe('P')
+    expect(screen.queryByText(/I'm not just a/)).not.toBeInTheDocument()
   })
 
   it('names each section region by its heading, and the heading can take focus', () => {

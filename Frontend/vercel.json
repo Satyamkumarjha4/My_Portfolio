@@ -1,6 +1,56 @@
 {
   "redirects": [
     {
+      "source": "/projects/binge-plus",
+      "destination": "/projects/binge",
+      "permanent": true
+    },
+    {
+      "source": "/projects/binge-plus/",
+      "destination": "/projects/binge",
+      "permanent": true
+    },
+    {
+      "source": "/projects/car-price-predictor",
+      "destination": "/projects/car",
+      "permanent": true
+    },
+    {
+      "source": "/projects/car-price-predictor/",
+      "destination": "/projects/car",
+      "permanent": true
+    },
+    {
+      "source": "/projects/contact-manager",
+      "destination": "/projects/contact",
+      "permanent": true
+    },
+    {
+      "source": "/projects/contact-manager/",
+      "destination": "/projects/contact",
+      "permanent": true
+    },
+    {
+      "source": "/projects/movie-buddy",
+      "destination": "/projects/movie",
+      "permanent": true
+    },
+    {
+      "source": "/projects/movie-buddy/",
+      "destination": "/projects/movie",
+      "permanent": true
+    },
+    {
+      "source": "/projects/tic-tac-toe-ai",
+      "destination": "/projects/ttt",
+      "permanent": true
+    },
+    {
+      "source": "/projects/tic-tac-toe-ai/",
+      "destination": "/projects/ttt",
+      "permanent": true
+    },
+    {
       "source": "/contact",
       "destination": "/#contact",
       "permanent": true

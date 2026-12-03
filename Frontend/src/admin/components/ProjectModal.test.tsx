@@ -256,7 +256,7 @@ describe('ProjectModal: README tab', () => {
 
   it('keeps the three choices: Auto, Custom repository (with path and ref), Off', async () => {
     const user = userEvent.setup()
-    renderModal({ existingProject: real[1] })
+    renderModal({ existingProject: real[2] })
     await user.click(screen.getByRole('tab', { name: 'README' }))
     expect(screen.getByRole('radio', { name: /Auto/ })).toBeChecked()
     await user.click(screen.getByRole('radio', { name: /Custom repository/ }))

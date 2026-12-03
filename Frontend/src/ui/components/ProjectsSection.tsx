@@ -11,7 +11,7 @@ const ProjectsSection: React.FC = () => {
     <Section
       id="projects"
       title="Projects"
-      subtitle="A collection of my most significant work showcasing best of my skills and experience in software development."
+      subtitle="Projects I have built, each with a case study."
     >
       <div className="mx-auto max-w-6xl px-6 pb-16 pt-12">
         {projects.length === 0 ? (

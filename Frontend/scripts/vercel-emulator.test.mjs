@@ -18,7 +18,7 @@ beforeAll(async () => {
     fs.writeFileSync(path.join(dist, rel), body);
   };
   put('index.html', 'HOME');
-  put('projects/car-price-predictor/index.html', 'PROJECT car-price-predictor');
+  put('projects/car/index.html', 'PROJECT car');
   put('404.html', 'NOT FOUND PAGE');
   put('assets/app-abc.js', 'console.log(1)');
   put('og-image.png', 'png');
@@ -36,14 +36,14 @@ const get = (p, init) => fetch(base + p, init);
 describe('routing like vercel.json', () => {
   it('serves the home page and every project page directly (deep links)', async () => {
     expect(await (await get('/')).text()).toBe('HOME');
-    expect(await (await get('/projects/car-price-predictor')).text()).toBe('PROJECT car-price-predictor');
+    expect(await (await get('/projects/car')).text()).toBe('PROJECT car');
   });
 
   it('serves a project page at /projects/<slug>, with and without a trailing slash', async () => {
-    for (const p of ['/projects/car-price-predictor', '/projects/car-price-predictor/']) {
+    for (const p of ['/projects/car', '/projects/car/']) {
       const res = await get(p);
       expect(res.status, p).toBe(200);
-      expect(await res.text()).toBe('PROJECT car-price-predictor');
+      expect(await res.text()).toBe('PROJECT car');
     }
   });
 
@@ -58,6 +58,23 @@ describe('routing like vercel.json', () => {
       const res = await get(p, { redirect: 'manual' });
       expect(res.status, p).toBe(308);
       expect(res.headers.get('location'), p).toBe(to);
+    }
+  });
+
+  it.each([
+    ['binge-plus', 'binge'],
+    ['car-price-predictor', 'car'],
+    ['contact-manager', 'contact'],
+    ['movie-buddy', 'movie'],
+    ['tic-tac-toe-ai', 'ttt'],
+  ])('redirects the old project URL %s to %s (308) before the page rewrite can take it', async (from, to) => {
+    const slugs = JSON.parse(fs.readFileSync(path.join(root, 'src/content/projects.json'), 'utf8')).map((p) => p.slug);
+    expect(slugs).toContain(to);
+    expect(slugs).not.toContain(from);
+    for (const p of [`/projects/${from}`, `/projects/${from}/`]) {
+      const res = await get(p, { redirect: 'manual' });
+      expect(res.status, p).toBe(308);
+      expect(res.headers.get('location'), p).toBe(`/projects/${to}`);
     }
   });
 
@@ -145,7 +162,7 @@ describe('the /projects/:slug rewrite in vercel.json', () => {
   it('matches exactly one path segment, so /projects and deeper paths are left alone', () => {
     const { regex, names } = compileSource(rule.source);
     expect(names).toEqual(['slug']);
-    expect(regex.test('/projects/car-price-predictor')).toBe(true);
+    expect(regex.test('/projects/car')).toBe(true);
     expect(regex.test('/projects')).toBe(false);
     expect(regex.test('/projects/a/b')).toBe(false);
   });

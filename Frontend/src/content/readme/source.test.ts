@@ -86,16 +86,14 @@ describe('the real projects', () => {
   const repo = (name: string) => ({ kind: 'source', source: { owner: 'Satyamkumarjha4', repo: name, ref: undefined, path: undefined } })
 
   it('only the projects with a public repository of their own get a README', () => {
-    expect(bySlug.med).toEqual(repo('Med_Predict'))
     expect(bySlug.dbllm).toEqual(repo('DBLLM'))
     expect(bySlug.movie).toEqual(repo('Movie_Recomendation_System'))
-    expect(bySlug.food).toEqual(repo('FoodDetection'))
     expect(bySlug.car).toEqual(repo('Car_Price_Predictor'))
-    expect(Object.values(bySlug).filter((r) => r.kind === 'source')).toHaveLength(5)
+    expect(Object.values(bySlug).filter((r) => r.kind === 'source')).toHaveLength(3)
   })
 
   it('the others are switched off by their readme setting', () => {
-    for (const slug of ['socra', 'lab', 'ttt', 'binge', 'contact']) expect(bySlug[slug], slug).toEqual({ kind: 'skipped', reason: 'disabled' })
+    for (const slug of ['socra', 'med', 'food', 'lab', 'ttt', 'binge', 'contact']) expect(bySlug[slug], slug).toEqual({ kind: 'skipped', reason: 'disabled' })
   })
 
   it('Socra, Lab booking software and Contact Manager carry no repository link at all', () => {

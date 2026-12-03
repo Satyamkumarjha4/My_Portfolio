@@ -48,7 +48,7 @@ describe('the README on a project page', () => {
     expect(new Set([...inside, ...outside]).size).toBe(inside.length + outside.length)
   })
 
-  it.each(['socra', 'binge', 'contact', 'ttt'])('%s has readme: false, so there is no README section and no heading', async (slug) => {
+  it.each(['socra', 'med', 'food', 'binge', 'contact', 'ttt'])('%s has readme: false, so there is no README section and no heading', async (slug) => {
     renderAt(`/projects/${slug}`)
     await screen.findByRole('heading', { level: 1 })
     await waitFor(() => expect(screen.queryByRole('region', { name: 'From the repository' })).not.toBeInTheDocument())

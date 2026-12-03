@@ -66,6 +66,13 @@ describe('Timeline', () => {
     expect(now[0].closest('article')).toHaveTextContent('Entry a')
   })
 
+  it('marks the B.Tech entry, and only it, as "Now" in the real content', () => {
+    render(<Timeline />)
+    const now = screen.getAllByText('Now')
+    expect(now).toHaveLength(1)
+    expect(now[0].closest('article')).toHaveTextContent('B.Tech CSE · MAIT')
+  })
+
   it('shows the remarks of an entry as a badge', () => {
     render(<Timeline />)
     const article = screen.getByRole('heading', { level: 4, name: /Smart India Hackathon 2024/ }).closest('article') as HTMLElement

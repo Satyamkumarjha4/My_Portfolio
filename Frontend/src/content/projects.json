@@ -163,6 +163,7 @@
       }
     ],
     "learnings": "- High recall can hide poor precision\n- Always compare against a simple baseline before crediting the model\n- The data split decides what a score means",
+    "readme": false,
     "sortOrder": 1
   },
   {
@@ -349,6 +350,7 @@
       }
     ],
     "learnings": "- Preparing data in a detector’s format\n- Reading precision, recall and mAP across epochs\n- Spotting overfitting from the loss curves",
+    "readme": false,
     "sortOrder": 4
   },
   {

@@ -57,7 +57,7 @@ JEE preparation carries no details, as requested.
 
 Used: `name`, `shortTitle`, `bio`, `email`, `github`, `linkedin`.
 
-Not held: `roleLine`, `statusLine`, `location`, `terminus`, and `photos`
+Not held in a field: `roleLine`, `statusLine`, `location`, `terminus`, and `photos`
 (`public/photos/satyam-1..3.jpg` are not in the repository yet).
 `resumeUrl` is marked PENDING, so the current link is kept.
 
@@ -75,7 +75,14 @@ because the icon set has none for them.
 
 - Certificates are dated from their `label`. One (`dsb`) has `date` 2026-11 but `label` Dec 2026; Dec 2026 is used.
 - Smart India Hackathon 2024 and 2025 and Code Nakshatra 2026 have no day, so they start on the 1st of the month.
-- Slugs follow the source (`binge`, `car`, `contact`, `movie`, `ttt`), so the old `/projects/...` URLs return 404 on v3.
-  Add redirects in `vercel.json` before v3 replaces the live site.
-- The timeline "Now" marker only appears for date text containing "Present", "Expected" or "Current".
-  The new B.Tech text ("2023 → 2027") has none, so nothing is marked.
+- Slugs follow the source (`binge`, `car`, `contact`, `movie`, `ttt`), so the old `/projects/...` URLs changed.
+
+## Changes made after phase 1 (not in `content-v3.json`)
+
+Carry these over if content is generated from the source file again.
+
+- MedPredict AI and Food item detection have `readme: false`.
+- The B.Tech date text is "2023 – 2027 (expected)", so the "Now" marker shows.
+- The data science bootcamp certificate is dated 2026-12-03.
+- The five old project slugs redirect to the new ones (`Frontend/vercel.json`).
+- The hero shows `identity.roleLine` as a static line; the footer shows `identity.terminus.line`.

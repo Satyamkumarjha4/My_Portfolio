@@ -378,7 +378,7 @@ describe('the committed cache', () => {
 
   it('the projects switched off have skipped files; the public repositories have a README', () => {
     const status = Object.fromEntries(projects.map((p) => [p.slug, JSON.parse(fs.readFileSync(path.join(cacheDir, `${p.slug}.json`), 'utf8')).status]));
-    expect(status).toEqual({ socra: 'skipped', med: 'ok', dbllm: 'ok', movie: 'ok', food: 'ok', lab: 'skipped', car: 'ok', ttt: 'skipped', binge: 'skipped', contact: 'skipped' });
+    expect(status).toEqual({ socra: 'skipped', med: 'skipped', dbllm: 'ok', movie: 'ok', food: 'skipped', lab: 'skipped', car: 'ok', ttt: 'skipped', binge: 'skipped', contact: 'skipped' });
   });
 
   it('the stored HTML passes the same safety rules as freshly rendered HTML (no scripts, handlers, style, frames)', () => {

@@ -28,7 +28,7 @@ describe('ProjectsTable', () => {
       ['socra', 'med', 'dbllm', 'movie', 'food', 'lab', 'car', 'ttt', 'binge', 'contact'].map((s) => `/projects/${s}`),
     )
     expect(screen.getAllByTestId('status').map((el) => el.textContent)).toEqual(['in-progress', 'in-progress', ...Array(8).fill('completed')])
-    expect(screen.getAllByTestId('readme').map((el) => el.textContent)).toEqual(['off', 'auto', 'auto', 'auto', 'auto', 'off', 'auto', 'off', 'off', 'off'])
+    expect(screen.getAllByTestId('readme').map((el) => el.textContent)).toEqual(['off', 'off', 'auto', 'auto', 'off', 'off', 'auto', 'off', 'off', 'off'])
     expect(screen.getAllByTestId('sort-order')).toHaveLength(10)
     expect(screen.queryByRole('columnheader', { name: 'Layout' })).not.toBeInTheDocument()
     for (const h of ['Title / slug', 'Status', 'README', 'Order']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
