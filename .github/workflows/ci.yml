@@ -23,6 +23,4 @@ jobs:
       - run: npm test
       # The build runs the content guard before (content, public/) and after (dist/).
       - run: npm run build
-        env:
-          CONTENT_FORBIDDEN_TERMS: ${{ secrets.CONTENT_FORBIDDEN_TERMS }}
       - run: npm audit --omit=dev --audit-level=high

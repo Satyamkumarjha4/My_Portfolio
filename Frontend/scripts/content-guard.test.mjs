@@ -1,13 +1,13 @@
 // @vitest-environment node
-// Everything here is made up: the terms and the numbers.
+// The terms and numbers used here are made up. The real list is only counted and looped over.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CONTENT_TARGETS, TERMS_VARIABLE, checkGuard, findForbidden, findPhones, parseTerms, runGuard } from './content-guard.mjs'
+import { CONTENT_TARGETS, FORBIDDEN_TERMS, checkGuard, findForbidden, findPhones, runGuard, termSet } from './content-guard.mjs'
 
-const terms = parseTerms('Zorblat\nQuux Widgets\n')
+const terms = termSet(['Zorblat', 'Quux Widgets'])
 // Put together at run time, so this file holds no long digit run itself.
 const digits = (...parts) => parts.join('')
 const PHONE_LIKE = digits('98765', '43210')
@@ -29,14 +29,12 @@ describe('forbidden terms', () => {
     expect(findForbidden('zorblat quux widgets', new Set())).toEqual([])
   })
 
-  it('reads one term per line, whatever the case, spacing, punctuation or line ending', () => {
-    expect([...parseTerms('  Zorblat \r\n\r\nQUUX   Widgets\nfoo-bar\n \n---\n')]).toEqual(['zorblat', 'quux widgets', 'foo bar'])
-    expect(parseTerms(undefined).size).toBe(0)
-    expect(parseTerms('').size).toBe(0)
+  it('treats a term the same whatever its case, spacing or punctuation', () => {
+    expect([...termSet(['  Zorblat ', 'QUUX   Widgets', 'foo-bar', 'Foo Bar', '', ' ', '---'])]).toEqual(['zorblat', 'quux widgets', 'foo bar'])
   })
 
   it('matches a three-word term only as a whole', () => {
-    const long = parseTerms('one two three')
+    const long = termSet(['one two three'])
     expect(findForbidden('so: one-two three!', long)).toHaveLength(1)
     expect(findForbidden('one two, and three', long)).toEqual([])
   })
@@ -131,23 +129,31 @@ describe('runGuard', () => {
     expect(checkGuard({ root, targets: ['content'], terms }, log)).toBe(false)
     expect(JSON.stringify(log.error.mock.calls)).not.toMatch(/quux/)
     expect(log.warn).not.toHaveBeenCalled()
+    expect(log.log.mock.calls.join()).toMatch(/phone numbers and 2 forbidden term/)
   })
 
-  it(`reads the terms from ${TERMS_VARIABLE}`, () => {
-    write('content/a.txt', 'a Zorblat here')
-    vi.stubEnv(TERMS_VARIABLE, 'zorblat')
-    expect(runGuard({ root, targets: ['content'] }).problems).toEqual(['content/a.txt:1: forbidden term'])
+  it('uses its own list unless given another, whatever the environment says', () => {
+    vi.stubEnv('CONTENT_FORBIDDEN_TERMS', 'zorblat')
+    write('content/a.txt', 'a zorblat here')
+    expect(runGuard({ root, targets: ['content'] }).problems).toEqual([])
+    write('content/b.txt', [...FORBIDDEN_TERMS].map((t) => `x ${t.toUpperCase().replaceAll(' ', '-')} y`).join('\n'))
+    const { problems, terms: count } = runGuard({ root, targets: ['content'] })
+    expect(count).toBe(FORBIDDEN_TERMS.size)
+    expect(problems).toEqual([...FORBIDDEN_TERMS].map((_, i) => `content/b.txt:${i + 1}: forbidden term`))
   })
 
-  it.each([undefined, '', ' \n '])('without terms (%j) warns, skips the term scan and still checks phone numbers', (value) => {
-    vi.stubEnv(TERMS_VARIABLE, value)
-    const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
-    write('content/a.txt', 'zorblat')
-    expect(checkGuard({ root, targets: ['content'] }, log)).toBe(true)
-    expect(log.warn.mock.calls.join()).toMatch(/CONTENT_FORBIDDEN_TERMS is not set.*SKIPPED/)
-    expect(log.log.mock.calls.join()).toMatch(/phone numbers only/)
-    write('content/b.txt', PHONE_LIKE)
-    expect(checkGuard({ root, targets: ['content'] }, log)).toBe(false)
+  it('has a list to check', () => {
+    expect(FORBIDDEN_TERMS.size).toBeGreaterThanOrEqual(10)
+  })
+
+  it('does not scan the two files that name the terms, wherever the root is', () => {
+    const named = [...FORBIDDEN_TERMS].join('\n')
+    write('scripts/content-guard.mjs', named)
+    write('app/scripts/content-guard.test.mjs', named)
+    write('app/scripts/content-guard.mjs', named)
+    expect(runGuard({ root, targets: ['scripts', 'app'] })).toMatchObject({ problems: [], files: 0 })
+    write('scripts/other.mjs', named)
+    expect(runGuard({ root, targets: ['scripts'] }).problems.length).toBe(FORBIDDEN_TERMS.size)
   })
 })
 

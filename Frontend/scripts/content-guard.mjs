@@ -1,23 +1,37 @@
 // Fails the build if something that must never be published is in the content, public/ or dist/:
 // a forbidden term, or a phone number. Runs with validate-content (content and public/) and in
-// postbuild (dist/).
+// postbuild (dist/), so it runs locally, in CI and on Vercel builds.
 //
-// The forbidden terms are not in the repository. They come from the environment variable
-// CONTENT_FORBIDDEN_TERMS, one term per line (a CI secret). Whole words and phrases are matched,
-// in any case: "Foo Bar" also matches "foo-bar" and "FOO_BAR", but not "foobar" or "foo barn".
-// Without the variable the term scan is skipped with a warning; the phone-number scan always runs.
+// The forbidden terms are listed below. This file and its test are not scanned, since they have to
+// name them. Whole words and phrases are matched, in any case: "Foo Bar" also matches "foo-bar" and
+// "FOO_BAR", but not "foobar" or "foo barn".
 // A report names the file and line, never the term or the number.
 import fs from 'node:fs';
 import path from 'node:path';
-
-export const TERMS_VARIABLE = 'CONTENT_FORBIDDEN_TERMS';
 
 // Words are runs of letters and digits; everything else separates them.
 const WORD = /[\p{L}\p{N}]+/gu;
 const normalise = (term) => (term.toLowerCase().match(WORD) ?? []).join(' ');
 
-// The terms of a multi-line string, each as its lowercased words joined by single spaces.
-export const parseTerms = (value = '') => new Set(value.split(/\r?\n/).map(normalise).filter(Boolean));
+// Each term as its lowercased words joined by single spaces.
+export const termSet = (terms) => new Set(terms.map(normalise).filter(Boolean));
+
+export const FORBIDDEN_TERMS = termSet([
+  'codsoft',
+  'lessoncrafter',
+  'lesson crafter',
+  'lesson-crafter',
+  'girish',
+  'khanna',
+  'girishkhanna1105',
+  'intelilearn',
+  'paper accepted',
+  '76830',
+  'eve',
+]);
+
+// The two files that name the terms.
+const OWN_FILES = /(^|\/)scripts\/content-guard(\.test)?\.mjs$/;
 
 export const CONTENT_TARGETS = ['src/content', 'src/config', 'src/generated', 'index.html', 'public'];
 export const DIST_TARGETS = ['dist'];
@@ -77,14 +91,14 @@ const walk = (abs) => {
 const masked = (file, terms) =>
   findForbidden(file, terms).reduce((out, { index, length }) => out.slice(0, index) + '*'.repeat(length) + out.slice(index + length), file);
 
-export const runGuard = ({ root, targets, terms = parseTerms(process.env[TERMS_VARIABLE]) }) => {
+export const runGuard = ({ root, targets, terms = FORBIDDEN_TERMS }) => {
   const problems = [];
   const unchecked = [];
   let files = 0;
   for (const target of targets) {
     for (const abs of walk(path.join(root, target))) {
       const file = path.relative(root, abs).split(path.sep).join('/');
-      if (TEST_FILE.test(file)) continue;
+      if (TEST_FILE.test(file) || OWN_FILES.test(file)) continue;
       const shown = masked(file, terms);
       if (shown !== file) problems.push(`${shown}: forbidden term in the file name`);
       if (BINARY.test(file)) {
@@ -106,16 +120,12 @@ export const runGuard = ({ root, targets, terms = parseTerms(process.env[TERMS_V
 // For the build scripts: prints the result and says whether it passed.
 export const checkGuard = (options, log = console) => {
   const { problems, unchecked, files, terms } = runGuard(options);
-  if (!terms) {
-    log.warn(`[content-guard] WARNING: ${TERMS_VARIABLE} is not set, so the forbidden-term scan is SKIPPED. Only phone numbers are checked.`);
-  }
   for (const file of unchecked) log.warn(`[content-guard] not checked, read it yourself: ${file}`);
   if (problems.length) {
     log.error(`[content-guard] ${problems.length} problem(s):`);
     for (const p of problems) log.error(`  - ${p}`);
     return false;
   }
-  const checked = terms ? `phone numbers and ${terms} forbidden term(s)` : 'phone numbers only';
-  log.log(`[content-guard] ok: ${files} files in ${options.targets.join(', ')} (${checked})`);
+  log.log(`[content-guard] ok: ${files} files in ${options.targets.join(', ')} (phone numbers and ${terms} forbidden term(s))`);
   return true;
 };
