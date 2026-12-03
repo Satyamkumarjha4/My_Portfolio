@@ -6,8 +6,9 @@ import { NAV_SECTIONS } from "../../../config/sections"
 import SectionLink from "../SectionLink"
 import ThemeToggle from "./ThemeToggle"
 import { initials } from "../../utils/names"
+import { PAGE } from "./page"
 
-// The ↗ of an external link. Drawn, because the subset fonts have no arrow glyphs.
+// The ↗ of an external link. Drawn, because Archivo has no ↗ glyph.
 const OutArrow: React.FC = () => (
   <svg aria-hidden="true" viewBox="0 0 12 12" className="ml-1 inline size-[0.7em] align-baseline" fill="none" stroke="currentColor" strokeWidth="1.6">
     <path d="M3 9 9 3M4 3h5v5" />
@@ -61,7 +62,7 @@ const TopBar: React.FC = () => {
 
   return (
     <header className="border-b border-rule">
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 md:py-4">
+      <div className={`${PAGE} flex items-center justify-between gap-3 py-2.5 md:py-4`}>
         <SectionLink id="top" className="inline-flex min-h-11 items-center gap-2.5 rounded-sm text-ink no-underline">
           <span
             aria-hidden="true"
@@ -93,7 +94,8 @@ const TopBar: React.FC = () => {
       </div>
       {/* The small-screen menu. Hidden (not just invisible) when closed, so it is out of the tab order. */}
       <nav id={menuId} aria-label="Main" hidden={!open} className="border-t border-rule md:hidden">
-        <NavLinks onNavigate={close} className="mx-auto flex max-w-[1200px] flex-col px-2 py-2" itemClass="w-full" />
+        {/* The links' own padding lines their text up with the page edge. */}
+        <NavLinks onNavigate={close} className={`${PAGE} flex flex-col py-2`} itemClass="-mx-3 w-[calc(100%+1.5rem)]" />
       </nav>
     </header>
   )

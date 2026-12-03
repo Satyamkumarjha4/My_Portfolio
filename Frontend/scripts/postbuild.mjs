@@ -18,10 +18,22 @@ const siteUrl = resolveSiteUrl(process.env.VITE_SITE_URL ?? env.VITE_SITE_URL);
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
 const pages = readJson('src/config/pages.json');
 const projects = readJson('src/content/projects.json');
+const placeholderContent = {
+  work: readJson('src/content/work.json'),
+  timeline: readJson('src/content/timeline.json'),
+  achievements: readJson('src/content/achievements.json'),
+};
 
 // The same module the browser uses (usePageMeta) decides every route's title, description and image.
-const [{ routeMeta }, { sortProjects }] = await Promise.all([import('../src/content/meta.ts'), import('../src/content/sort.ts')]);
+const [{ routeMeta }, { sortProjects }, { placeholderRoutes, placeholderMeta }] = await Promise.all([
+  import('../src/content/meta.ts'),
+  import('../src/content/sort.ts'),
+  import('../src/content/routes.ts'),
+]);
 const routes = routeMeta(pages, sortProjects(projects));
+// The /work and /file pages the line links to (placeholders until v3 stage 3): written, but
+// marked noindex and left out of the sitemap.
+const placeholders = placeholderRoutes(placeholderContent).map(placeholderMeta);
 
 writeSeoFiles({ distDir, siteUrl, paths: routes.map((r) => r.path) });
 console.log(`[postbuild] site URL ${siteUrl}: wrote robots.txt and sitemap.xml (${routes.length} URLs)`);
@@ -31,8 +43,8 @@ const chunkModules = readChunkModules(path.join(root, '.build/chunk-modules.json
 const projectChunk = Object.entries(chunkModules ?? {}).find(([, modules]) => modules.includes(PROJECT_PAGE_MODULE))?.[0];
 if (!projectChunk) console.warn(`[postbuild] warning: no chunk holds ${PROJECT_PAGE_MODULE}, so project pages preload nothing`);
 const preloadFor = (page) => (projectChunk && page.path.startsWith('/projects/') ? [`/${projectChunk}`] : []);
-const written = writeRoutePages({ distDir, siteUrl, pages: routes, preloadFor });
-console.log(`[postbuild] wrote per-route HTML: ${written.join(', ')}`);
+const written = writeRoutePages({ distDir, siteUrl, pages: [...routes, ...placeholders], preloadFor });
+console.log(`[postbuild] wrote per-route HTML: ${written.length} pages (${placeholders.length} placeholders)`);
 
 // Fail the build if a page has an inline script the CSP would block (the theme script, see scripts/csp.mjs).
 const { cspOf, missingScriptHashes } = await import('./csp.mjs');

@@ -76,8 +76,8 @@ describe('PhotoStack', () => {
     render(<PhotoStack photos={photos} present={[]} />)
     expect(document.querySelectorAll('img')).toHaveLength(0)
     const button = screen.getByRole('button', { name: 'Show the next photo' })
-    expect(button.className).toContain('h-[320px]')
-    expect(button.className).toContain('w-[260px]')
+    // 240x300 on phones (4:5), 260x320 from sm up.
+    expect(button.className.split(' ')).toEqual(expect.arrayContaining(['h-[300px]', 'w-[240px]', 'sm:h-[320px]', 'sm:w-[260px]']))
     expect(top()).toHaveAttribute('data-photo', '1')
     // No text inside the button besides its label (its accessible name must match what it shows).
     expect(button).toHaveTextContent(/^$/)

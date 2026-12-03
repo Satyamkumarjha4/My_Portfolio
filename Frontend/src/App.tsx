@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 
 import Home from './ui/features/Home';
+import FilePlaceholder from './ui/features/FilePlaceholder';
 import NotFound from './ui/components/NotFound';
 import ErrorBoundary from './ui/components/ErrorBoundary';
 
@@ -34,7 +35,9 @@ const persistPositions = () => {
 };
 
 export const ScrollToTop: React.FC = () => {
-    const { pathname, hash, key } = useLocation();
+    const { pathname, hash, key, state } = useLocation();
+    // A change that asks to stay put (a filter of the line, see components/line/query.ts).
+    const keepScroll = (state as { keepScroll?: boolean } | null)?.keepScroll === true;
     const navigationType = useNavigationType();
     // The history entry whose scroll position the scroll listener is recording.
     const current = useRef(key);
@@ -62,13 +65,17 @@ export const ScrollToTop: React.FC = () => {
         // Point the recorder at the new entry before the browser reports any scroll caused by the new page.
         current.current = key;
         const saved = positions[key];
+        if (keepScroll && navigationType !== 'POP') {
+            positions[key] = window.scrollY;
+            return;
+        }
         const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
         if (navigationType === 'POP' && saved !== undefined) window.scrollTo(0, saved);
         // A #fragment (e.g. /#terminus) scrolls to that element (the header's height is
         // scroll-padding on <html>); otherwise start at the top.
         else if (target) target.scrollIntoView();
         else window.scrollTo(0, 0);
-    }, [pathname, hash, key, navigationType]);
+    }, [pathname, hash, key, navigationType, keepScroll]);
     return null;
 };
 
@@ -88,6 +95,10 @@ const App: React.FC = () => {
                     <Routes>
                         <Route path="/" element={<Home />} />
                         <Route path="/projects/:slug" element={<ProjectPage />} />
+                        {/* The pages of the line's other entries: placeholders until v3 stage 3. */}
+                        <Route path="/work/:company" element={<FilePlaceholder />} />
+                        <Route path="/work/:company/:file" element={<FilePlaceholder />} />
+                        <Route path="/file/:slug" element={<FilePlaceholder />} />
                         {/* Production redirects live in vercel.json; these keep dev and in-app links working. */}
                         <Route path="/about" element={<Navigate to="/#line" replace />} />
                         <Route path="/projects" element={<Navigate to="/#line" replace />} />

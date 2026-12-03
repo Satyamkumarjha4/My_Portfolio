@@ -105,6 +105,18 @@
     {
       "source": "/projects/:slug",
       "destination": "/projects/:slug/index.html"
+    },
+    {
+      "source": "/work/:company",
+      "destination": "/work/:company/index.html"
+    },
+    {
+      "source": "/work/:company/:file",
+      "destination": "/work/:company/:file/index.html"
+    },
+    {
+      "source": "/file/:slug",
+      "destination": "/file/:slug/index.html"
     }
   ],
   "headers": [

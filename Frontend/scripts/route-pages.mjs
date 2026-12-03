@@ -75,7 +75,7 @@ export const writeRoutePages = ({ distDir, siteUrl, pages, notFound = true, prel
     const file = outputFileFor(distDir, page.path);
     if (seen.has(file)) throw new Error(`[route-pages] two routes write ${path.relative(distDir, file)} (path ${page.path})`);
     seen.add(file);
-    const html = renderRoutePage(template, { siteUrl, page, preload: preloadFor(page) });
+    const html = renderRoutePage(template, { siteUrl, page, noindex: page.noindex === true, preload: preloadFor(page) });
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, html);
     written.push(path.relative(distDir, file));

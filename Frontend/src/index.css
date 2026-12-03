@@ -99,6 +99,17 @@
   }
 }
 
+/* The line (components/line): once the list is ready to animate (data-draw), the branch pieces
+   of a row are clipped away until the row has been seen (data-drawn), then grow upwards from the
+   point where the branch starts. Only clip-path changes, so nothing moves. The reduced-motion rule
+   above shortens the transition to nothing, and LineGraph does not set data-draw at all then. */
+.line-draw {
+  transition: clip-path 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-draw] > li:not([data-drawn]) .line-draw {
+  clip-path: inset(100% 0 0 0);
+}
+
 /* Visible keyboard focus everywhere, in the colour of the current theme */
 :focus-visible {
   outline: 3px solid var(--focus);

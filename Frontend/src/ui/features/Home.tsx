@@ -4,6 +4,8 @@ import { usePageMeta } from "../hooks/usePageMeta"
 import SkipLink from "../components/shell/SkipLink"
 import TopBar from "../components/shell/TopBar"
 import Hero from "../components/hero/Hero"
+import LineSection from "../components/line/LineSection"
+import { PAGE } from "../components/shell/page"
 
 // PLACEHOLDER (v3 stage 1): marks a section a later stage fills in. Remove with the last one.
 const Pending: React.FC<{ what: string }> = ({ what }) => (
@@ -25,15 +27,10 @@ const Home: React.FC = () => {
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <Hero />
 
-        <section id="line" aria-labelledby="line-heading" className="mx-auto max-w-[1000px] px-4 pt-10 pb-14 sm:px-6">
-          <h2 id="line-heading" tabIndex={-1} data-section-heading className={`text-[44px] leading-none ${headingClass}`}>
-            The line
-          </h2>
-          <Pending what="the line (education, work, projects and milestones, with their case files)" />
-        </section>
+        <LineSection />
 
-        <section id="toolkit" aria-labelledby="toolkit-heading" className="mx-auto max-w-[1000px] border-t-2 border-ink px-4 pt-6 pb-16 sm:px-6">
-          <h2 id="toolkit-heading" tabIndex={-1} data-section-heading className={`text-[44px] leading-none ${headingClass}`}>
+        <section id="toolkit" aria-labelledby="toolkit-heading" className={`${PAGE} pt-6 pb-16`}>
+          <h2 id="toolkit-heading" tabIndex={-1} data-section-heading className={`border-t-2 border-ink pt-[18px] text-[44px] leading-none ${headingClass}`}>
             Toolkit
           </h2>
           <Pending what="the toolkit" />
@@ -41,7 +38,7 @@ const Home: React.FC = () => {
       </main>
 
       <footer id="terminus" aria-labelledby="terminus-heading" className="border-t border-rule">
-        <div className="mx-auto max-w-[1200px] px-4 pt-14 pb-[72px] sm:px-6">
+        <div className={`${PAGE} pt-14 pb-[72px]`}>
           <p className="flex items-center gap-3 font-mono text-[13px] text-muted">
             <span aria-hidden="true" className="inline-block size-[30px] rounded-full border-[6px] border-work" />
             Terminus

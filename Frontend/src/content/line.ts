@@ -34,7 +34,9 @@ export interface Card {
   line: LineKey;
   category: LineCategory | 'always';
   status: 'active' | 'solved' | 'learning' | 'restricted' | 'record' | 'future';
-  title: string;
+  title: string; // as the line shows it (a major project adds its status)
+  name: string; // the record's own name
+  tag: string; // the small line above the title, e.g. "PROJECT · ACTIVE"
   subtitle: string;
   when: string;
   major: boolean; // a highlight
@@ -51,7 +53,8 @@ export type Row = { segments: Segment[] } & (
   | { type: 'year'; year: number }
   // `branch` is the row where a branch starts; it carries the branch's card.
   | { type: 'stop' | 'branch' | 'promotion'; lane: number; card: Card }
-  | { type: 'merge'; lane: number; ref: string; title: string; month: string }
+  // `title` is the branch's own name ("DBLLM", not "DBLLM · solved").
+  | { type: 'merge'; lane: number; ref: string; source: Card['source']; title: string; month: string }
 );
 
 export interface Line {
@@ -90,6 +93,15 @@ const START = 0.1;
 const SHORT_END = 0.7;
 const NOW = 0.99;
 
+// The tag line of a card: what kind of entry it is and, for branches, its status. As in the prototype.
+const STATUS_TAG: Record<Card['status'], string> = {
+  active: 'ACTIVE', solved: 'SOLVED', learning: 'LEARNING', restricted: 'RESTRICTED FILE', record: '', future: 'UNDER CONSTRUCTION',
+};
+const LINE_TAG: Record<Exclude<LineKey, 'main'>, string> = { edu: 'EDUCATION', work: 'WORK', proj: 'PROJECT' };
+const SHAPE_TAG: Record<StopShape, string> = { milestone: 'MILESTONE', hackathon: 'HACKATHON', certificate: 'CERTIFICATE' };
+const branchTag = (line: Exclude<LineKey, 'main'>, status: Card['status']) => [LINE_TAG[line], STATUS_TAG[status]].filter(Boolean).join(' · ');
+const stopTag = (shape: StopShape, future: boolean | undefined) => (future ? 'NEXT STATION · UNDER CONSTRUCTION' : SHAPE_TAG[shape]);
+
 const normalise = (skill: string) => skill.toLowerCase().replace(/[^a-z0-9]/g, '');
 const skillSet = (...lists: (readonly string[] | undefined)[]) => new Set(lists.flatMap((l) => l ?? []).map(normalise));
 
@@ -107,7 +119,7 @@ const projectItems = (projects: readonly Project[]): Span[] =>
       tie: p.code ?? p.slug,
       card: {
         ref: p.slug, source: 'project' as const, line: 'proj' as const, category: 'proj' as const, status: p.caseStatus,
-        title: major ? `${p.title} · ${p.caseStatus}` : p.title,
+        title: major ? `${p.title} · ${p.caseStatus}` : p.title, name: p.title, tag: branchTag('proj', p.caseStatus),
         subtitle: summaryOf(p), when: periodText(p), major,
       },
     }];
@@ -122,10 +134,10 @@ const workItems = (work: readonly Work[]): Span[] =>
       end: w.period.end === null ? null : monthIndex(w.period.end),
       skills: skillSet(...w.caseFiles.flatMap((c) => [c.skills, c.stack])),
       tie: w.slug,
-      card: { ...base, title: w.lineTitle ?? w.company, subtitle: w.tagline, when: formatPeriod(w.period) },
+      card: { ...base, title: w.lineTitle ?? w.company, name: w.company, tag: branchTag('work', 'restricted'), subtitle: w.tagline, when: formatPeriod(w.period) },
       promotion: w.promotion && {
         month: monthIndex(w.promotion.date),
-        card: { ...base, title: w.promotion.title, subtitle: `${w.role} at ${w.company}.`, when: formatMonth(w.promotion.date) },
+        card: { ...base, title: w.promotion.title, name: w.company, tag: 'WORK · PROMOTION', subtitle: `${w.role} at ${w.company}.`, when: formatMonth(w.promotion.date) },
       },
     };
   });
@@ -138,30 +150,32 @@ const timelineItems = (timeline: readonly TimelineItem[], work: readonly Work[])
     const span = t.start !== undefined && !t.future && t.type !== 'HACKATHON';
     const line: LineKey = !span ? 'main' : t.type === 'WORK' ? 'work' : 'edu';
     const ref = t.slug ?? t.id;
+    const shape: StopShape = t.type === 'HACKATHON' ? 'hackathon' : 'milestone';
     const card: Card = {
       ref, source: 'timeline', line, category, status: t.future ? 'future' : 'record',
-      title: t.lineTitle ?? t.title, subtitle: t.tagline ?? t.description, when: t.date, major: t.highlight === true,
+      title: t.lineTitle ?? t.title, name: t.title, tag: line === 'main' ? stopTag(shape, t.future) : branchTag(line, 'record'), subtitle: t.tagline ?? t.description, when: t.date, major: t.highlight === true,
     };
     const base = { card, skills: skillSet(t.skills), tie: ref };
     if (span) return [{ ...base, type: 'span', start: monthIndex(t.start as string), end: t.end ? monthIndex(t.end) : null }];
     if (!t.startDate) return []; // no date, no place on the line
-    return [{ ...base, type: 'stop', t: stopTime(t.startDate), shape: t.type === 'HACKATHON' ? 'hackathon' : 'milestone', large: false }];
+    return [{ ...base, type: 'stop', t: stopTime(t.startDate), shape, large: false }];
   });
 
 const achievementItems = (achievements: readonly Achievement[]): Stop[] =>
   achievements.map((a) => {
     const category: LineCategory = a.category === 'certification' ? 'cert' : a.category === 'hackathon' ? 'hack' : 'edu';
     const ref = a.slug ?? a.id;
+    const shape: StopShape = category === 'cert' ? 'certificate' : category === 'hack' ? 'hackathon' : 'milestone';
     return {
       type: 'stop',
       t: stopTime(a.date),
-      shape: category === 'cert' ? 'certificate' : category === 'hack' ? 'hackathon' : 'milestone',
+      shape,
       large: false,
       skills: skillSet(),
       tie: ref,
       card: {
         ref, source: 'achievement', line: 'main', category, status: a.future ? 'future' : 'record',
-        title: a.title, subtitle: a.tagline ?? [a.issuer, a.overview].filter(Boolean).join('. '),
+        title: a.title, name: a.title, tag: stopTag(shape, a.future), subtitle: a.tagline ?? [a.issuer, a.overview].filter(Boolean).join('. '),
         when: formatMonth(a.date), major: a.highlight === true,
       },
     };
@@ -176,7 +190,7 @@ const nowItem = (site: LineContent['site'], now: string): Stop => ({
   tie: '',
   card: {
     ref: 'now', source: 'now', line: 'main', category: 'always', status: 'record',
-    title: site.statusLine, subtitle: site.now.tagline, when: formatMonth(now), major: true,
+    title: site.statusLine, name: 'Now', tag: SHAPE_TAG.milestone, subtitle: site.now.tagline, when: formatMonth(now), major: true,
   },
 });
 
@@ -278,7 +292,7 @@ export const buildLine = (content: LineContent, { now, filter, skill, detail = '
       const { card, end, start } = e.placed.item;
       const month = Math.max(start, end as number);
       const iso = `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`;
-      rows.push({ type: 'merge', lane: e.placed.lane, ref: card.ref, title: card.title, month: formatMonth(iso), segments: [] });
+      rows.push({ type: 'merge', lane: e.placed.lane, ref: card.ref, source: card.source, title: card.name, month: formatMonth(iso), segments: [] });
     }
   }
 

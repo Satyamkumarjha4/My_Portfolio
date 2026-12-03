@@ -6,6 +6,7 @@ import App from '../../App'
 import Home from './Home'
 import { SECTIONS } from '../../config/sections'
 import { site } from '../../config/site'
+import { PAGE } from '../components/shell/page'
 
 const scrollIntoView = () => vi.mocked(Element.prototype.scrollIntoView)
 const renderHome = () =>
@@ -56,9 +57,24 @@ describe('Home', () => {
     }
   })
 
+  it('gives every section and the top bar the same page width, so their left edges line up', () => {
+    renderHome()
+    const boxes = [
+      screen.getByRole('banner').firstElementChild,
+      document.getElementById('top'),
+      document.getElementById('line'),
+      document.getElementById('toolkit'),
+      document.getElementById('terminus')!.firstElementChild,
+    ] as HTMLElement[]
+    for (const box of boxes) {
+      expect(box.className.split(' '), box.id || box.tagName).toEqual(expect.arrayContaining(PAGE.split(' ')))
+      expect(box.className, box.id).not.toMatch(/max-w-\[(?!1200px)/)
+    }
+  })
+
   it('marks the sections later stages build as placeholders', () => {
     renderHome()
-    for (const id of ['line', 'toolkit', 'terminus']) {
+    for (const id of ['toolkit', 'terminus']) {
       expect(within(document.getElementById(id) as HTMLElement).getByText(/^Placeholder:/)).toBeInTheDocument()
     }
   })
@@ -89,7 +105,7 @@ describe('the top bar', () => {
       ['Résumé (opens in a new tab)', site.resumeUrl],
     ])
     expect(links[3]).toHaveAttribute('target', '_blank')
-    expect(within(banner).getByRole('button', { name: /Switch to (Dark|Light) theme/ })).toBeInTheDocument()
+    expect(within(banner).getByRole('button', { name: /^Switch to (dark|light) theme$/ })).toBeInTheDocument()
   })
 
   it('folds the links into a menu on small screens: it opens, and Escape or a link closes it', async () => {

@@ -11,7 +11,7 @@ interface Props {
 }
 
 // A stack of photo frames; tapping it brings the next one to the top. The frames have a fixed
-// size, so nothing moves when an image arrives. They hold no text: the button's name is its
+// size (260x320, and 240x300 on phones: 4:5, centred), so nothing moves when an image arrives. They hold no text: the button's name is its
 // label, and the caption under it says which photo is on top. Movement is a CSS transition, which index.css
 // turns off for people who ask for less motion.
 const PhotoStack: React.FC<Props> = ({ photos, present = __PHOTOS_PRESENT__ }) => {
@@ -26,7 +26,7 @@ const PhotoStack: React.FC<Props> = ({ photos, present = __PHOTOS_PRESENT__ }) =
         type="button"
         aria-label="Show the next photo"
         onClick={() => setTop((t) => (t + 1) % count)}
-        className="relative h-[320px] w-[260px] cursor-pointer rounded-sm"
+        className="relative h-[300px] w-[240px] cursor-pointer rounded-sm sm:h-[320px] sm:w-[260px]"
       >
         {photos.map((src, i) => {
           // 0 = on top.
@@ -53,10 +53,10 @@ const PhotoStack: React.FC<Props> = ({ photos, present = __PHOTOS_PRESENT__ }) =
                   height={256}
                   decoding="async"
                   loading={pos === 0 ? "eager" : "lazy"}
-                  className="absolute inset-x-[10px] top-[10px] h-[256px] w-[238px] rounded-[2px] object-cover"
+                  className="absolute inset-x-[10px] top-[10px] bottom-[54px] h-[calc(100%-64px)] w-[calc(100%-20px)] rounded-[2px] object-cover"
                 />
               ) : (
-                <span className="absolute inset-x-[10px] top-[10px] h-[256px] rounded-[2px] bg-bg" />
+                <span className="absolute inset-x-[10px] top-[10px] bottom-[54px] rounded-[2px] bg-bg" />
               )}
             </span>
           )

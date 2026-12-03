@@ -4,6 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderRoutePage, outputFileFor, writeRoutePages } from './route-pages.mjs';
 import { notFoundMeta, projectMeta, routeMeta, routeJsonLd } from '../src/content/meta.ts';
+import { placeholderMeta } from '../src/content/routes.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const template = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll('__SITE_URL__', 'https://example.dev');
@@ -134,6 +135,24 @@ describe('writeRoutePages with projects', () => {
     expect(written).toContain('404.html');
     // the home page must not be the rewritten template of another route
     expect(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).toContain('GenAI, multi-agent systems &amp; automation</title>');
+    fs.rmSync(dist, { recursive: true });
+  });
+
+  it('writes the placeholder pages of the line (/work, /file) with noindex', () => {
+    const dist = setup();
+    const placeholders = [
+      { path: '/work/acme', title: 'Acme' },
+      { path: '/work/acme/billing', title: 'Billing' },
+      { path: '/file/c10', title: 'Class X' },
+    ].map(placeholderMeta);
+    const written = writeRoutePages({ distDir: dist, siteUrl, pages: [...routeMeta(pages, projects), ...placeholders] });
+    for (const rel of ['work/acme/index.html', 'work/acme/billing/index.html', 'file/c10/index.html']) {
+      expect(written).toContain(rel);
+      const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+      expect(html, rel).toContain('<meta name="robots" content="noindex" />');
+      expect(html, rel).toContain('This file opens in the next update.');
+    }
+    expect(fs.readFileSync(path.join(dist, 'file/c10/index.html'), 'utf8')).toContain('<title>Class X | Satyam Kumar Jha</title>');
     fs.rmSync(dist, { recursive: true });
   });
 

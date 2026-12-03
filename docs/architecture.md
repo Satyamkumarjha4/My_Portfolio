@@ -59,7 +59,19 @@ beside it, and the pages offer both (`src/content/images.ts`).
 
 - **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line, the toolkit
   and the terminus (the footer, with the contact details). The same list builds the top bar's links.
-  v3 is being built in stages: in stage 1 the line, the toolkit and the terminus are marked placeholders.
+  All sections share one page width (`components/shell/page.ts`). v3 is being built in stages: after
+  stage 2 the toolkit and the terminus are still marked placeholders.
+- **The line** (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
+  else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px, curves of radius 12,
+  lanes 20px apart, 12px below `sm` so six or more lanes fit on a 360px screen) and are aria-hidden.
+  The filters live in the URL (`?show=projects,hackathons&skill=LangGraph&view=all`, see
+  `line/query.ts`): each change is a history entry that keeps the scroll position (router state
+  `keepScroll`), so a filtered line can be shared and Back undoes a filter. Branches draw in as their
+  rows scroll into view (clip-path only, off for reduced motion). "Now" is the visitor's current month.
+- **Where entries open** (`src/content/routes.ts`): projects `/projects/:slug`, companies
+  `/work/:company`, their case files `/work/:company/:file`, everything else `/file/:slug`. Until
+  stage 3 the /work and /file paths show a placeholder page; the build writes their HTML with
+  `noindex` and leaves them out of the sitemap.
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the name mark, the section links, the
   résumé and the theme toggle. It scrolls away with the page. Below `md` the links fold into a menu.
   A link click scrolls, writes `#section` to the URL without a history entry, and focuses the
@@ -69,8 +81,9 @@ beside it, and the pages offer both (`src/content/images.ts`).
   Light or dark follows the system until someone picks one; the choice is kept in localStorage. An
   inline script in `index.html` sets the theme before the first paint; the CSP allows it by its hash,
   and the build fails if the hash is out of date (`scripts/csp.mjs`).
-- **Fonts**: Archivo (variable, with a width axis) and JetBrains Mono, self-hosted Latin subsets made
-  by `scripts/subset-fonts.sh`, preloaded, with metric-matched local fallbacks.
+- **Fonts**: Archivo (variable, with a width axis) and JetBrains Mono, self-hosted Latin subsets (with
+  the arrows the content uses) made by `scripts/subset-fonts.sh` from the Google Fonts repository at a
+  pinned commit, preloaded, with metric-matched local fallbacks.
 - **Project pages** (`/projects/:slug`): `ProjectView` is built from one list of sections, each
   included only when its data is not empty, and "On this page" is built from the same list. A project
   with only the required fields shows a hero, its stack, the overview and links to the neighbouring
@@ -78,7 +91,8 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **Old URLs**: `/about`, `/projects`, `/info`, `/status` and `/contact` redirect (308) to the matching
   place on the home page (`vercel.json`; `App.tsx` repeats them for the dev server).
 - **Scroll**: `ScrollToTop` (in `App.tsx`) scrolls to a `#fragment`, restores the position on
-  Back/Forward (kept in `sessionStorage`), and otherwise starts at the top.
+  Back/Forward (kept in `sessionStorage`), stays put for a navigation with `keepScroll` state (the
+  line's filters), and otherwise starts at the top.
 - **Motion**: the home page uses CSS transitions only, so framer-motion stays out of the main
   bundle. The project pages and the admin load it in their own chunks: components use the small `m`
   element inside `MotionProvider` (`<LazyMotion>` and `<MotionConfig reducedMotion="user">`).
@@ -99,7 +113,8 @@ beside it, and the pages offer both (`src/content/images.ts`).
 3. `postbuild` (`scripts/postbuild.mjs`):
    - `robots.txt` and `sitemap.xml` (the home page plus one URL per project);
    - one static HTML file per route (`dist/projects/<slug>/index.html`) with that route's title,
-     description, canonical URL, share image and JSON-LD, plus `dist/404.html` (`noindex`);
+     description, canonical URL, share image and JSON-LD, plus `dist/404.html` (`noindex`), and the
+     placeholder pages of the line (`dist/work/...`, `dist/file/...`, `noindex`);
    - the bundle budget (`check-bundle-size.mjs`);
    - the admin leak check (`check-no-admin.mjs`).
 

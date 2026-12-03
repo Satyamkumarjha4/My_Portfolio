@@ -27,6 +27,8 @@ export interface RouteMeta extends PageConfig {
   // address of its code, for the SoftwareSourceCode structured data.
   name?: string;
   codeRepository?: string;
+  // Kept out of search results and the sitemap (the placeholder pages of src/content/routes.ts).
+  noindex?: boolean;
 }
 
 // "<title> | Satyam Kumar Jha". A long project title is cut at a word (with an ellipsis) so the

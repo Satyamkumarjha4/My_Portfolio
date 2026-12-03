@@ -6,6 +6,7 @@ import { useContent } from "../../hooks/useContent"
 import SectionLink from "../SectionLink"
 import PhotoStack from "./PhotoStack"
 import { splitName } from "../../utils/names"
+import { PAGE } from "../shell/page"
 
 const button = "inline-flex h-12 items-center rounded-full px-5 text-base font-semibold no-underline"
 
@@ -15,7 +16,7 @@ const Hero: React.FC = () => {
   const [first, rest] = splitName(site.name)
 
   return (
-    <section id="top" aria-labelledby="hero-name" className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 pt-10 pb-10 sm:px-6 sm:pt-16">
+    <section id="top" aria-labelledby="hero-name" className={`${PAGE} flex flex-wrap items-center gap-12 pt-10 pb-10 sm:pt-16`}>
       <div className="min-w-0 flex-[999_1_560px]">
         <p className="mb-[18px] flex items-center gap-2.5 font-mono text-[13px] text-muted">
           <span aria-hidden="true" className="inline-block size-3.5 shrink-0 rounded-full border-4 border-work bg-bg" />

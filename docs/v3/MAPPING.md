@@ -35,11 +35,12 @@ All stops and both education records are stored, with `slug`, `highlight`, `futu
 `tagline`, `overview`, `role`, `skills`, `facts` and `lineTitle` where they apply.
 
 - `now` is `site.now` plus `site.statusLine`. The "Now" stop is generated (`src/content/line.ts`).
+- Each line card's tag line ("PROJECT · ACTIVE") and plain name are derived in `buildLine`, not stored.
 - A certificate's tagline ("issuer. overview") and its issuer and month facts are derived, not stored.
 
 ## Identity (`site.ts`)
 
-`roleLine`, `statusLine`, `bio` (the hero's paragraph), `location`, `terminus`, `now`, `photos`.
+`roleLine`, `statusLine`, `bio` (the hero's paragraph), `lineIntro` (under "The line"), `location`, `terminus`, `now`, `photos`.
 `shortTitle` is still written where it is shown (`index.html`, `pages.json`).
 
 ## Toolkit (`techStacks.json`)

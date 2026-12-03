@@ -203,6 +203,29 @@ describe('buildLine: filters', () => {
     expect(shown({ filter: [], detail: 'highlights' })).toEqual(['acme', 'ml', 'next', 'now']) // an empty filter is no filter
   })
 
+  it('gives each card its tag line and its own name, as the prototype words them', () => {
+    const tagged = build(c)
+    const byRef = Object.fromEntries(cards(tagged.rows).map((r) => [`${r.type}:${r.card.ref}`, r.card]))
+    expect(byRef['branch:ml']).toMatchObject({ tag: 'PROJECT · SOLVED', name: 'ML', title: 'ML · solved' })
+    expect(byRef['branch:web']).toMatchObject({ tag: 'PROJECT · LEARNING', name: 'WEB' })
+    expect(byRef['branch:acme']).toMatchObject({ tag: 'WORK · RESTRICTED FILE', name: 'acme' })
+    expect(byRef['stop:hack'].tag).toBe('HACKATHON')
+    expect(byRef['stop:school'].tag).toBe('MILESTONE')
+    expect(byRef['stop:next'].tag).toBe('NEXT STATION · UNDER CONSTRUCTION')
+    expect(byRef['stop:cert'].tag).toBe('CERTIFICATE')
+    expect(byRef['stop:sport'].tag).toBe('MILESTONE')
+    expect(byRef['stop:now']).toMatchObject({ tag: 'MILESTONE', name: 'Now' })
+    const promoted = build(content({ work: [job('acme', '2025-11', '2026-10', { promotion: { date: '2026-06', title: 'P' } })] }))
+    expect(cards(promoted.rows).find((r) => r.type === 'promotion')!.card.tag).toBe('WORK · PROMOTION')
+    const degree = build(content({ timeline: [entry('school', 'EDUCATION', '2020-06-01', { start: '2020-06', end: '2022-05' })] }))
+    expect(cards(degree.rows)[1].card.tag).toBe('EDUCATION')
+  })
+
+  it("names a merge by the branch's own name, not its title on the line", () => {
+    const { rows } = build(c)
+    expect(rows[indexOf(rows, 'merge', 'ml')]).toMatchObject({ title: 'ML', source: 'project' })
+  })
+
   it('titles a major project with its status', () => {
     const titles = Object.fromEntries(cards(build(c).rows).map((r) => [r.card.ref, r.card.title]))
     expect(titles.ml).toBe('ML · solved')

@@ -26,7 +26,7 @@ const mockSystem = (dark: boolean) => {
 }
 
 const isDark = () => document.documentElement.classList.contains('dark')
-const toggle = () => screen.getByRole('button', { name: /Switch to (Dark|Light) theme/ })
+const toggle = () => screen.getByRole('button', { name: /^Switch to (dark|light) theme$/ })
 
 beforeEach(() => {
   localStorage.clear()
@@ -39,14 +39,17 @@ describe('the theme toggle', () => {
     mockSystem(true)
     render(<ThemeToggle />)
     expect(isDark()).toBe(true)
-    expect(toggle()).toHaveTextContent('Light')
+    expect(toggle()).toHaveAccessibleName('Switch to light theme')
+    // An icon button: no text label, so its name is the aria-label alone.
+    expect(toggle()).toHaveTextContent(/^$/)
+    expect(toggle().querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('on a first visit with a light system it is light, and offers dark', () => {
     mockSystem(false)
     render(<ThemeToggle />)
     expect(isDark()).toBe(false)
-    expect(toggle()).toHaveAccessibleName('Switch to Dark theme')
+    expect(toggle()).toHaveAccessibleName('Switch to dark theme')
   })
 
   it('switches the theme and remembers the choice for the next visit', async () => {
