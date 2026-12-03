@@ -10,7 +10,7 @@ export const TITLE_MAX = 60;
 
 // The share card used wherever a route has no image of its own (1200x630, in public/).
 export const DEFAULT_OG_IMAGE = '/og-image.png';
-export const DEFAULT_OG_IMAGE_ALT = 'Satyam Kumar Jha - Full-Stack and AI/ML Developer';
+export const DEFAULT_OG_IMAGE_ALT = 'Satyam Kumar Jha - Software Developer · GenAI, multi-agent systems & automation';
 export const DEFAULT_OG_IMAGE_SIZE = { width: 1200, height: 630 };
 
 export interface PageConfig {
@@ -35,11 +35,15 @@ export const projectTitle = (title: string): string => `${truncateAtWord(title, 
 
 export const projectPath = (slug: string): string => `/projects/${slug}`;
 
+// Shown by projects that have no screenshot yet. Social sites do not render SVG, so such a
+// project shares the site's default card instead.
+export const PLACEHOLDER_IMAGE = '/project_images/placeholder.svg';
+
 export const projectMeta = (project: Pick<Project, 'slug' | 'title' | 'summary' | 'description' | 'imageUrl' | 'imageAlt' | 'githubUrl'>): RouteMeta => ({
   path: projectPath(project.slug),
   title: projectTitle(project.title),
   description: summaryOf(project),
-  image: project.imageUrl,
+  image: project.imageUrl === PLACEHOLDER_IMAGE ? undefined : project.imageUrl,
   imageAlt: project.imageAlt?.trim() || project.title,
   name: project.title,
   codeRepository: project.githubUrl,

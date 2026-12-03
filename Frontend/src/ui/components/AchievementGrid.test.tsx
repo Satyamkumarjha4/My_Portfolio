@@ -22,19 +22,19 @@ const cards = () => document.querySelectorAll('#achievements ul > li article')
 const chip = (name: RegExp) => screen.getByRole('button', { name })
 
 describe('AchievementGrid with the real content', () => {
-  it('shows the first 6 of the 10 achievements, newest first, and a "Show all 10" button', () => {
+  it('shows the first 6 of the 11 achievements, newest first, and a "Show all 11" button', () => {
     render(<AchievementGrid />)
     expect(cards()).toHaveLength(6)
     const first = real.map((a) => a.date).sort().reverse()[0]
     expect(within(cards()[0] as HTMLElement).getByText(formatMonthYear(first))).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Show all 10' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Show all 11' })).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('Show all shows every card, and Show fewer goes back', async () => {
     const user = userEvent.setup()
     render(<AchievementGrid />)
-    await user.click(screen.getByRole('button', { name: 'Show all 10' }))
-    expect(cards()).toHaveLength(10)
+    await user.click(screen.getByRole('button', { name: 'Show all 11' }))
+    expect(cards()).toHaveLength(11)
     await user.click(screen.getByRole('button', { name: 'Show fewer' }))
     expect(cards()).toHaveLength(6)
   })
@@ -45,17 +45,16 @@ describe('AchievementGrid with the real content', () => {
     expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([
       `All${real.length}`,
       `Certifications${byCategory('certification')}`,
-      `Awards${byCategory('award')}`,
       `Other${byCategory('other')}`,
     ])
-    expect(byCategory('hackathon')).toBe(0)
-    expect(screen.queryByRole('button', { name: /Hackathons/ })).not.toBeInTheDocument()
+    expect(byCategory('hackathon') + byCategory('award')).toBe(0)
+    expect(screen.queryByRole('button', { name: /Hackathons|Awards/ })).not.toBeInTheDocument()
   })
 
   it('a category chip filters the cards, collapses "Show all", and is announced', async () => {
     const user = userEvent.setup()
     render(<AchievementGrid />)
-    await user.click(screen.getByRole('button', { name: 'Show all 10' }))
+    await user.click(screen.getByRole('button', { name: 'Show all 11' }))
     await user.click(chip(/Other/))
     expect(cards()).toHaveLength(byCategory('other'))
     expect(chip(/Other/)).toHaveAttribute('aria-pressed', 'true')
@@ -69,7 +68,7 @@ describe('AchievementGrid with the real content', () => {
   it('keeps the Newest / Oldest sort', async () => {
     const user = userEvent.setup()
     render(<AchievementGrid />)
-    await user.click(screen.getByRole('button', { name: 'Show all 10' }))
+    await user.click(screen.getByRole('button', { name: 'Show all 11' }))
     const dates = () => [...document.querySelectorAll('#achievements time')].map((t) => t.getAttribute('datetime') as string)
     expect(dates()).toEqual([...dates()].sort().reverse())
     await user.click(screen.getByRole('button', { name: /Sort by: Newest First/ }))
@@ -87,7 +86,7 @@ describe('AchievementGrid with the real content', () => {
     const user = userEvent.setup()
     const { container } = render(<AchievementGrid />)
     await user.click(screen.getAllByRole('article')[0])
-    await user.click(screen.getByRole('button', { name: 'Show all 10' }))
+    await user.click(screen.getByRole('button', { name: 'Show all 11' }))
     expect(container.querySelector('iframe, frame, embed, object')).toBeNull()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -95,7 +94,7 @@ describe('AchievementGrid with the real content', () => {
   it('every credential link opens a new tab with rel="noopener noreferrer", and only cards that have one show a link', async () => {
     const user = userEvent.setup()
     render(<AchievementGrid />)
-    await user.click(screen.getByRole('button', { name: 'Show all 10' }))
+    await user.click(screen.getByRole('button', { name: 'Show all 11' }))
     const links = screen.getAllByRole('link', { name: /View credential/ })
     expect(links).toHaveLength(real.filter((a) => a.credentialUrl).length)
     for (const a of links) {

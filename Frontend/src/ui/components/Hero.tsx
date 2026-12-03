@@ -1,46 +1,12 @@
 import type React from "react"
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { m, AnimatePresence } from "framer-motion"
 import Window from "./Window"
 import ProfileImage from "./ProfileImage"
 import SectionLink from "./SectionLink"
 
-const TITLES = [
-  "AI Enthusiast",
-  "ML Engineer",
-  "Full-Stack Developer",
-  "Data Analyst",
-  "Problem Solver",
-  "React Developer",
-  "Software Engineer",
-  "Tech Explorer",
-  "Python Developer",
-]
-
 const Hero: React.FC = () => {
-  const [displayText, setDisplayText] = useState("")
-  const [titleIndex, setTitleIndex] = useState(0)
-  const [isDeleting, setIsDeleting] = useState(false)
   const [showWindow, setShowWindow] = useState(true)
-
-  // One timer per tick, driven by derived state. No setState inside updaters.
-  useEffect(() => {
-    const current = TITLES[titleIndex]
-    const finishedTyping = !isDeleting && displayText === current
-    const finishedDeleting = isDeleting && displayText === ""
-    const delay = finishedTyping ? 750 : isDeleting ? 50 : 100
-
-    const timer = setTimeout(() => {
-      if (finishedTyping) setIsDeleting(true)
-      else if (finishedDeleting) {
-        setIsDeleting(false)
-        setTitleIndex((i) => (i + 1) % TITLES.length)
-      } else {
-        setDisplayText(isDeleting ? displayText.slice(0, -1) : current.slice(0, displayText.length + 1))
-      }
-    }, delay)
-    return () => clearTimeout(timer)
-  }, [displayText, isDeleting, titleIndex])
 
   const toggleDisplay = () => {
     setShowWindow((prev) => !prev)
@@ -71,22 +37,15 @@ const Hero: React.FC = () => {
               Hi, I'm <br />
               <span className="text-indigo-500">Satyam Kumar Jha</span>
             </m.h1>
-            {/* A styled line, not a heading: the page has one h1 and one h2 per section. */}
+            {/* A styled line, not a heading: the page has one h1 and one h2 per section.
+                It slides without fading, like the name, so it cannot delay the LCP. */}
             <m.p
-              className="text-3xl md:text-4xl font-semibold mb-4 min-h-[4.75rem] md:min-h-[5.5rem]"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
+              className="text-2xl md:text-3xl font-semibold mb-4"
+              initial={{ y: 20 }}
+              animate={{ y: 0 }}
               transition={{ duration: 0.5, delay: 0.4 }}
             >
-              I'm not just a
-              {/* Typed title on its own line: long titles no longer jump between lines (CLS) */}
-              <br />
-              {/* The typed text changes every few ms: hide it from screen readers and give them the full list once */}
-              <span className="sr-only">{TITLES.join(", ")}</span>
-              <span aria-hidden="true" className="text-indigo-400 font-bold whitespace-nowrap">
-                {displayText}
-                <span className="animate-pulse">|</span>
-              </span>
+              I build agentic AI and automation systems that hold up in production.
             </m.p>
             <m.p
               className="text-lg md:text-xl text-gray-300"
@@ -94,11 +53,7 @@ const Hero: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.6 }}
             >
-              A driven Computer Science & Engineering student specializing in AI/ML and full-stack development. Skilled
-              in Python, SQL, React, Express, TypeScript and building intelligent systems using Machine Learning and
-              Deep Learning. Passionate about data-driven problem solving and scalable solutions. Adept at database
-              management and frontend applications, with a hands-on approach to learning, experimenting, and innovating with
-              emerging technologies.
+              Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.
             </m.p>
             <m.div
               className="flex flex-col md:flex-row gap-4 mt-8"

@@ -1,5 +1,5 @@
 import type React from "react"
-import { ExternalLink, FileDown, Github, Linkedin, Mail, Phone } from "lucide-react"
+import { ExternalLink, FileDown, Github, Linkedin, Mail } from "lucide-react"
 import { site } from "../../config/site"
 import { NAV_SECTIONS, PAGE_END_ID } from "../../config/sections"
 import SectionLink from "./SectionLink"
@@ -22,7 +22,7 @@ const Footer: React.FC = () => {
           <div>
             <p className="mb-3 text-xl font-bold md:mb-4 md:text-2xl">{site.name}</p>
             <p className="mb-4 text-sm text-gray-300 md:text-base">
-              Turning ideas into reality through code and innovation. Specializing in AI/ML and full-stack development.
+              I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.
             </p>
             <div className="mt-4 flex space-x-4">
               <a href={site.github.url} target="_blank" rel="noreferrer" className={social}>
@@ -65,12 +65,6 @@ const Footer: React.FC = () => {
                 <Mail size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
                 <a href={`mailto:${site.email}`} className={`${link} break-all`}>
                   {site.email}
-                </a>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
-                <a href={`tel:${site.phone.tel}`} className={link}>
-                  {site.phone.display}
                 </a>
               </li>
               <li className="flex items-center gap-2">

@@ -31,28 +31,34 @@ export default function Techrow() {
         return selectedCategory === category
           ? "bg-blue-700 text-white border-blue-500"
           : "bg-blue-900/30 text-blue-300 border-blue-800 hover:bg-blue-800/50"
-      case "Frontend":
+      case "AI / agents":
         return selectedCategory === category
           ? "bg-purple-700 text-white border-purple-500"
           : "bg-purple-900/30 text-purple-300 border-purple-800 hover:bg-purple-800/50"
-      case "Python_Frameworks":
-        return selectedCategory === category
-          ? "bg-green-700 text-white border-green-500"
-          : "bg-green-900/30 text-green-300 border-green-800 hover:bg-green-800/50"
-      case "Databases":
-        return selectedCategory === category
-          ? "bg-red-700 text-white border-red-500"
-          : "bg-red-900/30 text-red-300 border-red-800 hover:bg-red-800/50"
-      case "Data_Science":
+      case "ML / vision":
         return selectedCategory === category
           ? "bg-yellow-700 text-white border-yellow-500"
           : "bg-yellow-900/30 text-yellow-300 border-yellow-800 hover:bg-yellow-800/50"
-      case "Tools":
+      case "Backend":
+        return selectedCategory === category
+          ? "bg-green-700 text-white border-green-500"
+          : "bg-green-900/30 text-green-300 border-green-800 hover:bg-green-800/50"
+      case "Data":
+        return selectedCategory === category
+          ? "bg-red-700 text-white border-red-500"
+          : "bg-red-900/30 text-red-300 border-red-800 hover:bg-red-800/50"
+      case "Frontend":
+        return selectedCategory === category
+          ? "bg-sky-700 text-white border-sky-500"
+          : "bg-sky-900/30 text-sky-300 border-sky-800 hover:bg-sky-800/50"
+      case "Automation and deploy":
         return selectedCategory === category
           ? "bg-indigo-700 text-white border-indigo-500"
           : "bg-indigo-900/30 text-indigo-300 border-indigo-800 hover:bg-indigo-800/50"
       default:
-        return "bg-gray-700 text-gray-300 border-gray-600 hover:bg-gray-600"
+        return selectedCategory === category
+          ? "bg-gray-800 text-white border-gray-400"
+          : "bg-gray-700 text-gray-300 border-gray-600 hover:bg-gray-600"
     }
   }
 

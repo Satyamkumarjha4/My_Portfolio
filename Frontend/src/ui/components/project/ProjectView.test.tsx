@@ -164,14 +164,17 @@ describe('ProjectView with only the required fields', () => {
     expectClean(container)
   })
 
-  it('every real project in the content renders cleanly with just its existing fields', () => {
+  it('every real project in the content renders cleanly, with only the links it has', () => {
     for (const project of real) {
       const { container, unmount } = renderView(project)
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(project.title)
-      expect(h2s()).toEqual(['Overview'])
+      expect(h2s()).toContain('Overview')
       expect(screen.getByRole('list', { name: 'Tech stack' })).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: /GitHub/ })).toHaveAttribute('href', project.githubUrl)
-      expect(screen.getByRole('link', { name: /Live demo/ })).toHaveAttribute('href', project.demoUrl as string)
+      const header = within(container.querySelector('header') as HTMLElement)
+      for (const [name, url] of [[/GitHub/, project.githubUrl], [/Live demo/, project.demoUrl]] as const) {
+        if (url) expect(header.getByRole('link', { name })).toHaveAttribute('href', url)
+        else expect(header.queryByRole('link', { name })).not.toBeInTheDocument()
+      }
       expect(screen.getByRole('img', { name: project.title })).toHaveAttribute('src', project.imageUrl)
       expect(document.querySelector('header p.text-lg')?.textContent).toBe(summaryOf(project))
       expectClean(container)

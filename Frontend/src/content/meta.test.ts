@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { absoluteUrl, findRouteMeta, notFoundMeta, projectMeta, projectTitle, routeJsonLd, routeMeta, serializeJsonLd, TITLE_MAX } from './meta'
+import { PLACEHOLDER_IMAGE, absoluteUrl, findRouteMeta, notFoundMeta, projectMeta, projectTitle, routeJsonLd, routeMeta, serializeJsonLd, TITLE_MAX } from './meta'
 import pages from '../config/pages.json'
 import projectsJson from './projects.json'
 import type { Project } from './schema'
@@ -40,14 +40,14 @@ describe('projectMeta', () => {
     expect(meta.imageAlt).toBe('X')
     expect(projectMeta({ ...base, imageAlt: '  ' }).imageAlt).toBe('X')
   })
-  it('has a real title, description and image for every project in the content', () => {
+  it('has a real title and description for every project, and its cover unless that is the placeholder', () => {
     for (const p of projects) {
       const m = projectMeta(p)
       expect(m.path).toBe(`/projects/${p.slug}`)
       expect(m.title).toMatch(/ \| Satyam Kumar Jha$/)
       expect(m.description.length).toBeGreaterThan(20)
       expect(m.description.length).toBeLessThanOrEqual(160)
-      expect(m.image).toBe(p.imageUrl)
+      expect(m.image).toBe(p.imageUrl === PLACEHOLDER_IMAGE ? undefined : p.imageUrl)
     }
   })
 })
@@ -62,12 +62,12 @@ describe('routeMeta', () => {
     expect(routes.filter((r) => r.path.startsWith('/projects/'))).toHaveLength(projects.length)
   })
   it('only project routes carry their own share image', () => {
-    for (const r of routeMeta(pages, projects)) expect(Boolean(r.image)).toBe(r.path.startsWith('/projects/'))
+    for (const r of routeMeta(pages, projects)) expect(Boolean(r.image), r.path).toBe(projects.some((p) => r.path === `/projects/${p.slug}` && p.imageUrl !== PLACEHOLDER_IMAGE))
   })
   it('finds a route by path', () => {
-    expect(findRouteMeta('/projects/movie-buddy', pages, projects)?.title).toContain('Movie Buddy')
+    expect(findRouteMeta('/projects/movie', pages, projects)?.title).toContain('Movie Buddy')
     expect(findRouteMeta('/nope', pages, projects)).toBeUndefined()
-    expect(findRouteMeta('/', pages, projects)?.title).toBe('Satyam Kumar Jha - Full-Stack & AI/ML Developer')
+    expect(findRouteMeta('/', pages, projects)?.title).toBe('Satyam Kumar Jha - Software Developer · GenAI, multi-agent systems & automation')
     for (const gone of ['/about', '/projects', '/info']) expect(findRouteMeta(gone, pages, projects), gone).toBeUndefined()
   })
 })
@@ -108,8 +108,14 @@ describe('routeJsonLd (SoftwareSourceCode for a project page)', () => {
     for (const meta of [...pages, notFoundMeta]) expect(routeJsonLd(meta, site), meta.path).toBeNull()
   })
 
-  it('has the right shape for every real project: only strings, an absolute https url, a repository, a Person', () => {
-    for (const p of projects) {
+  it('has no JSON-LD for a project without a repository', () => {
+    const closed = projects.filter((p) => !p.githubUrl)
+    expect(closed.map((p) => p.slug).sort()).toEqual(['contact', 'lab', 'socra'])
+    for (const p of closed) expect(routeJsonLd(projectMeta(p), site), p.slug).toBeNull()
+  })
+
+  it('has the right shape for every real project with a repository: only strings, an absolute https url, a Person', () => {
+    for (const p of projects.filter((x) => x.githubUrl)) {
       const ld = routeJsonLd(projectMeta(p), site) as unknown as { [key: string]: unknown; name: string; description: string; codeRepository: string; url: string; author: unknown }
       expect(Object.keys(ld).sort()).toEqual(['@context', '@type', 'author', 'codeRepository', 'description', 'name', 'url'])
       expect(ld['@context']).toBe('https://schema.org')

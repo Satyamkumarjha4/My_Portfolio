@@ -40,6 +40,7 @@ export const resolveReadmeSource = (project: Pick<Project, 'githubUrl' | 'readme
     return { kind: 'source', source: { owner, repo, ref: clean(readme.ref), path: clean(readme.path) } };
   }
 
+  if (!project.githubUrl) return { kind: 'skipped', reason: 'not-github' };
   let url: URL;
   try {
     url = new URL(project.githubUrl);
