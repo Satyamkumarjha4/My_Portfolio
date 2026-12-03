@@ -9,9 +9,12 @@ import type { Project } from '../../content/schema'
 const projects = sortProjects(projectsJson as unknown as Project[])
 
 // The tags index.html carries, which the page is expected to keep up to date.
+// projects[3] has a cover of its own; projects[0] (placeholder, no repository) does not.
+const withCover = projects.find((p) => p.slug === 'movie')!
+const noCover = projects.find((p) => p.slug === 'med')!
 const resetHead = () => {
   document.head.innerHTML = `
-    <title>Satyam Kumar Jha - Full-Stack &amp; AI/ML Developer</title>
+    <title>Satyam Kumar Jha - GenAI, multi-agent systems &amp; automation</title>
     <meta name="description" content="home" />
     <link rel="canonical" href="https://x.dev/" />
     <meta property="og:title" content="home" />
@@ -47,7 +50,7 @@ describe('/projects/:slug', () => {
   })
 
   it('sets the title, description, canonical and share image for the project', () => {
-    const project = projects[1]
+    const project = withCover
     renderAt(`/projects/${project.slug}`)
     expect(document.title).toBe(`${project.title} | Satyam Kumar Jha`)
     expect(content('meta[name="description"]')).toBeTruthy()
@@ -59,8 +62,14 @@ describe('/projects/:slug', () => {
     expect(content('meta[property="og:image:alt"]')).toBe(project.title)
   })
 
+  it('keeps the default share card for a project whose cover is the placeholder', () => {
+    renderAt(`/projects/${noCover.slug}`)
+    expect(content('meta[property="og:image"]')).toMatch(/\/og-image\.png$/)
+    expect(content('meta[property="og:image:width"]')).toBe('1200')
+  })
+
   it('drops the 1200x630 size tags for a project image, and brings them back for the default card', () => {
-    const view = renderAt(`/projects/${projects[0].slug}`)
+    const view = renderAt(`/projects/${withCover.slug}`)
     expect(document.head.querySelector('meta[property="og:image:width"]')).toBeNull()
     expect(document.head.querySelector('meta[property="og:image:height"]')).toBeNull()
     view.unmount()
@@ -72,7 +81,7 @@ describe('/projects/:slug', () => {
     expect(content('meta[property="og:image:width"]')).toBe('1200')
     expect(content('meta[property="og:image:height"]')).toBe('630')
     expect(content('meta[property="og:image"]')).toMatch(/\/og-image\.png$/)
-    expect(content('meta[property="og:image:alt"]')).toBe('Satyam Kumar Jha - Full-Stack and AI/ML Developer')
+    expect(content('meta[property="og:image:alt"]')).toBe('Satyam Kumar Jha - Software Developer · GenAI, multi-agent systems & automation')
   })
 
   it('links to the neighbouring projects, with none before the first or after the last', () => {
@@ -109,7 +118,7 @@ describe('structured data in the SPA', () => {
   const ld = () => document.getElementById('route-jsonld')
 
   it('a project page sets its SoftwareSourceCode JSON-LD in <head>, once', () => {
-    const project = projects[1]
+    const project = noCover
     renderAt(`/projects/${project.slug}`)
     expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
     expect(ld()?.getAttribute('type')).toBe('application/ld+json')
@@ -127,12 +136,12 @@ describe('structured data in the SPA', () => {
   })
 
   it('follows the page: another project replaces it, the home page removes it', () => {
-    const view = renderAt(`/projects/${projects[0].slug}`)
-    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(projects[0].title)
+    const view = renderAt(`/projects/${noCover.slug}`)
+    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(noCover.title)
     view.unmount()
-    renderAt(`/projects/${projects[2].slug}`)
+    renderAt(`/projects/${withCover.slug}`)
     expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
-    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(projects[2].title)
+    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(withCover.title)
     document.body.innerHTML = ''
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -142,8 +151,13 @@ describe('structured data in the SPA', () => {
     expect(ld()).toBeNull()
   })
 
+  it('a project without a repository has none', () => {
+    renderAt('/projects/socra')
+    expect(ld()).toBeNull()
+  })
+
   it('the not-found page has none', () => {
-    renderAt(`/projects/${projects[0].slug}`)
+    renderAt(`/projects/${noCover.slug}`)
     document.body.innerHTML = ''
     renderAt('/projects/unknown')
     expect(ld()).toBeNull()
@@ -155,14 +169,14 @@ describe('structured data in the SPA', () => {
     existing.type = 'application/ld+json'
     existing.textContent = '{"stale":true}'
     document.head.appendChild(existing)
-    renderAt(`/projects/${projects[0].slug}`)
+    renderAt(`/projects/${noCover.slug}`)
     expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
     expect(document.getElementById('route-jsonld')).toBe(existing)
     expect(JSON.parse(existing.textContent ?? '')['@type']).toBe('SoftwareSourceCode')
   })
 
   it('text in a project cannot break out of the script element (it is set as text, never parsed as HTML)', () => {
-    renderAt(`/projects/${projects[0].slug}`)
+    renderAt(`/projects/${noCover.slug}`)
     expect(ld()?.children).toHaveLength(0)
     expect(ld()?.textContent).not.toContain('<')
   })

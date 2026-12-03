@@ -239,7 +239,7 @@ describe('relative links and images', () => {
     expect(root.querySelector('a')?.getAttribute('href')).toBe('https://github.com/octo/Demo_Repo/blob/main/docs/GUIDE.md')
   })
 
-  it('rewrites images and links written as raw HTML (the CodSoft case)', async () => {
+  it('rewrites images and links written as raw HTML (a README that is all raw HTML)', async () => {
     const html = await render('<p align="center"><img src="./assets/logo.png" width="120" alt="logo"></p>\n\n<a href="CONTRIBUTING.md"><img src="badge.svg" alt="b"></a>\n\n<h1 align="center"># Demo</h1>')
     const root = dom(html)
     expect([...root.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([

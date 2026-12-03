@@ -28,20 +28,19 @@ describe('Timeline', () => {
     expect(cards()).toHaveLength(items.length)
     expect(document.querySelectorAll('ol > li')).toHaveLength(items.length)
     const titles = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
-    expect(titles[0]).toBe('Hackathon Participant – CodeNakshatra 1.0')
+    expect(titles[0]).toBe('ION Group')
     expect(titles).toHaveLength(items.length)
   })
 
-  it('has chips for All and for each type that has entries, with counts; WORK has none, so no chip', () => {
+  it('has chips for All and for each type that has entries, with counts', () => {
     render(<Timeline />)
     const group = screen.getByRole('group', { name: 'Filter the timeline' })
     expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([
       `All${items.length}`,
       `Education${count('EDUCATION')}`,
+      `Work${count('WORK')}`,
       `Hackathons${count('HACKATHON')}`,
     ])
-    expect(count('WORK')).toBe(0)
-    expect(screen.queryByRole('button', { name: /Work/ })).not.toBeInTheDocument()
   })
 
   it('a chip filters the cards and says so in the polite live region', async () => {
@@ -60,17 +59,17 @@ describe('Timeline', () => {
   })
 
   it('only the current entry gets a "Now" marker, taken from its date label', () => {
-    render(<Timeline />)
+    const entry = (id: string, date: string): TimelineItemType => ({ id, title: `Entry ${id}`, date, description: 'x', type: 'EDUCATION' })
+    render(<Timeline items={[entry('a', '2023 - 2027 (Expected)'), entry('b', '2022')]} />)
     const now = screen.getAllByText('Now')
     expect(now).toHaveLength(1)
-    expect(now[0].closest('article')).toHaveTextContent('B.Tech in Computer Science Engineering')
-    expect(now[0].closest('article')).toHaveTextContent('2023 - 2027 (Expected)')
+    expect(now[0].closest('article')).toHaveTextContent('Entry a')
   })
 
   it('shows the remarks of an entry as a badge', () => {
     render(<Timeline />)
     const article = screen.getByRole('heading', { level: 4, name: /Smart India Hackathon 2024/ }).closest('article') as HTMLElement
-    const badge = within(article).getByText('AI/ML & DBMS Developer')
+    const badge = within(article).getByText('AI/ML and database')
     expect(badge.className).toContain('rounded-full')
     expect(badge.className).toContain(TYPE_TOKENS.HACKATHON.badge.split(' ')[0])
   })
@@ -121,6 +120,7 @@ describe('type tokens', () => {
     const dots = [...container.querySelectorAll('li > div > div.rounded-full')]
     expect(dots.filter((d) => d.className.includes('bg-amber-500'))).toHaveLength(count('HACKATHON'))
     expect(dots.filter((d) => d.className.includes('bg-indigo-500'))).toHaveLength(count('EDUCATION'))
+    expect(dots.filter((d) => d.className.includes('bg-emerald-500'))).toHaveLength(count('WORK'))
   })
 })
 

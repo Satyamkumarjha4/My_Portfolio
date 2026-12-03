@@ -1,5 +1,5 @@
 import type React from "react"
-import { ExternalLink, FileDown, Github, Linkedin, Mail, Phone } from "lucide-react"
+import { ExternalLink, FileDown, Github, Linkedin, Mail } from "lucide-react"
 import { site } from "../../config/site"
 import { NAV_SECTIONS, PAGE_END_ID } from "../../config/sections"
 import SectionLink from "./SectionLink"
@@ -65,12 +65,6 @@ const Footer: React.FC = () => {
                 <Mail size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
                 <a href={`mailto:${site.email}`} className={`${link} break-all`}>
                   {site.email}
-                </a>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone size={18} className="shrink-0 text-indigo-400" aria-hidden="true" />
-                <a href={`tel:${site.phone.tel}`} className={link}>
-                  {site.phone.display}
                 </a>
               </li>
               <li className="flex items-center gap-2">

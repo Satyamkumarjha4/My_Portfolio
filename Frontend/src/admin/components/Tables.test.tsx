@@ -23,17 +23,13 @@ const wrap = (node: React.ReactNode) => <PublishContext.Provider value={(async (
 describe('ProjectsTable', () => {
   it('shows each project with its slug, status and README setting', async () => {
     render(wrap(<ProjectsTable />))
-    expect(await screen.findByText('Binge+ – Movie & Web Series Explorer')).toBeInTheDocument()
-    expect(screen.getAllByTestId('slug').map((el) => el.textContent)).toEqual([
-      '/projects/binge-plus',
-      '/projects/car-price-predictor',
-      '/projects/contact-manager',
-      '/projects/movie-buddy',
-      '/projects/tic-tac-toe-ai',
-    ])
-    expect(screen.getAllByTestId('status').map((el) => el.textContent)).toEqual(['—', '—', '—', '—', '—'])
-    expect(screen.getAllByTestId('readme').map((el) => el.textContent)).toEqual(['off', 'auto', 'off', 'auto', 'off'])
-    expect(screen.getAllByTestId('sort-order')).toHaveLength(5)
+    expect(await screen.findByText('Binge+')).toBeInTheDocument()
+    expect(screen.getAllByTestId('slug').map((el) => el.textContent)).toEqual(
+      ['socra', 'med', 'dbllm', 'movie', 'food', 'lab', 'car', 'ttt', 'binge', 'contact'].map((s) => `/projects/${s}`),
+    )
+    expect(screen.getAllByTestId('status').map((el) => el.textContent)).toEqual(['in-progress', 'in-progress', ...Array(8).fill('completed')])
+    expect(screen.getAllByTestId('readme').map((el) => el.textContent)).toEqual(['off', 'auto', 'auto', 'auto', 'auto', 'off', 'auto', 'off', 'off', 'off'])
+    expect(screen.getAllByTestId('sort-order')).toHaveLength(10)
     expect(screen.queryByRole('columnheader', { name: 'Layout' })).not.toBeInTheDocument()
     for (const h of ['Title / slug', 'Status', 'README', 'Order']) expect(screen.getByRole('columnheader', { name: h })).toBeInTheDocument()
   })
@@ -41,33 +37,33 @@ describe('ProjectsTable', () => {
   it('finds a project by its slug', async () => {
     const user = userEvent.setup()
     render(wrap(<ProjectsTable />))
-    await screen.findByText('Binge+ – Movie & Web Series Explorer')
-    await user.type(screen.getByPlaceholderText('Search projects...'), 'movie-buddy')
-    await waitFor(() => expect(screen.getAllByTestId('slug').map((el) => el.textContent)).toEqual(['/projects/movie-buddy']))
+    await screen.findByText('Binge+')
+    await user.type(screen.getByPlaceholderText('Search projects...'), 'ttt')
+    await waitFor(() => expect(screen.getAllByTestId('slug').map((el) => el.textContent)).toEqual(['/projects/ttt']))
   })
 
   it('opens the tabbed editor for the selected project', async () => {
     const user = userEvent.setup()
     render(wrap(<ProjectsTable />))
-    await screen.findByText('Car Price Prediction Web App')
-    const row = screen.getByText('Car Price Prediction Web App').closest('tr') as HTMLElement
+    await screen.findByText('Car price predictor')
+    const row = screen.getByText('Car price predictor').closest('tr') as HTMLElement
     await user.click(within(row).getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: /Update/ }))
     expect(screen.getByRole('dialog', { name: 'Update Project' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Slug/)).toHaveValue('car-price-predictor')
+    expect(screen.getByLabelText(/Slug/)).toHaveValue('car')
   })
 })
 
 describe('AchievementsTable', () => {
   it('shows category and issuer, and counts credentials', async () => {
     render(wrap(<AchievementsTable />))
-    expect(await screen.findByText('Web Development Training – Internshala')).toBeInTheDocument()
-    expect(screen.getAllByTestId('category').map((el) => el.textContent)).toEqual([
-      'certification', 'certification', 'certification', 'certification', 'certification', 'certification', 'award', 'certification', 'other', 'other',
+    expect(await screen.findByText('Web Development Training')).toBeInTheDocument()
+    expect(screen.getAllByTestId('category').map((el) => el.textContent)).toEqual([...Array(9).fill('certification'), 'other', 'other'])
+    expect(screen.getAllByTestId('issuer').map((el) => el.textContent)).toEqual([
+      'Udemy · Krish Naik', 'Udemy · Krish Naik', 'Internshala', 'NPTEL', 'NPTEL', 'NPTEL', 'NPTEL', 'Internshala', 'Internshala', '—', '—',
     ])
-    expect(screen.getAllByTestId('issuer').map((el) => el.textContent)).toEqual(['Internshala', 'NPTEL', 'NPTEL', 'NPTEL', 'NPTEL', 'Internshala', '—', 'Internshala', '—', 'CBSE'])
-    expect(screen.getAllByText('View Credential')).toHaveLength(7)
-    expect(screen.getAllByText('No Credential')).toHaveLength(3)
+    expect(screen.getAllByText('View Credential')).toHaveLength(9)
+    expect(screen.getAllByText('No Credential')).toHaveLength(2)
     expect(screen.getByText('With Credential')).toBeInTheDocument()
   })
 })

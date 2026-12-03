@@ -148,7 +148,7 @@ Other changes from the starting point:
 |---|---|---|---|---|---|---|
 | Binge+ – Movie & Web Series Explorer | `github.com/binge-plus` | **A user account, not a repo** (5 public repos: BINGE-PLUS, -ADMIN, -INFRA, -ANSIBLE, -SCRIPTS) | `BINGE-PLUS/README.md`, 3.3 kB | An infra "Prerequisites Setup Guide": repo clone order, GitHub secrets, `your-org` placeholder URLs. **Not a product README** | What Binge+ is, features, screenshots, architecture, live link. Content clash: the description says MongoDB and the tags say MERN, but `techStack` says Prisma/Postgres/Supabase ("Postgress" typo). Demo `http://34.61.33.171:3000/` **timed out (10 s)** | `false` until a product README exists (J5) |
 | Car Price Prediction Web App | `Satyamkumarjha4/Car_Price_Predictor` | public repo, `main` | 4.1 kB | **Good**: overview, features, stack, models, project tree, pipeline, setup, deployment, future work | No screenshots. Says "91% accuracy" for a regression model (should be R²). `<repo-link>` placeholder. No images, so no rewriting is needed. Render demo **timed out (10 s)**, probably a cold start (UNVERIFIED) | auto |
-| Contact Manager Streamlit App | `…/CodSoft/blob/main/STcontact.py` | **One file** inside an internship-tasks repo | `CodSoft/README.md`, 0.8 kB, raw HTML (`<h1># CodSoft</h1>`) | Describes the password generator, calculator, RPS and to-do apps. **Never mentions the contact manager** | The description says "PyQt5 desktop app" but the title, stack and demo are Streamlit (the repo has both `contactmanager.py`/`.ui` and `STcontact.py`) | `false` |
+| Contact Manager Streamlit App | `…/<tasks repo>/blob/main/<file>.py` | **One file** inside an internship-tasks repo | `<tasks repo>/README.md`, 0.8 kB, raw HTML (`<h1># …</h1>`) | Describes the password generator, calculator, RPS and to-do apps. **Never mentions the contact manager** | The description says "PyQt5 desktop app" but the title, stack and demo are Streamlit (the repo has both `contactmanager.py`/`.ui` and `STcontact.py`) | `false` |
 | Movie Buddy – Recommendation Engine | `Satyamkumarjha4/Movie_Recomendation_System` | public repo | 9.7 kB | **Very thorough**: TOC, architecture, modules, setup, FAQ | No screenshots, no live-demo link, no evaluation. TOC uses `#anchors` (a test case for anchor rewriting). `<repo-link>` placeholder. Long, so it collapses by default | auto |
 | Tic-Tac-Toe Game with AI | `…/AI_Projects/blob/main/tic-tac.py` | One file in a 3-file repo | **13 bytes** (`# AI_Projects`) | Empty | Everything | `false` (the empty rule would hide it anyway) |
 
@@ -585,7 +585,7 @@ remark-parse → remark-gfm → remark-rehype({ allowDangerousHtml: true }) → 
   → rehype-stringify
 ```
 - Highlighting runs **after** sanitising, so its trusted output is not stripped. The input that reaches it is already clean.
-- Relative raw-HTML images (for example `<p align="center"><img src="./docs/x.png">`) are rewritten too, because `rehype-raw` turns them into AST nodes first. This, plus the CodSoft README being raw HTML, is why I chose unified over `marked`.
+- Relative raw-HTML images (for example `<p align="center"><img src="./docs/x.png">`) are rewritten too, because `rehype-raw` turns them into AST nodes first. This, plus one README being raw HTML, is why I chose unified over `marked`.
 - GitHub redirects `/blob/` links that point at directories to `/tree/` (UNVERIFIED; one test link on preview).
 - The client renders `<div className="readme" dangerouslySetInnerHTML={{ __html: cache.html }} />`. The HTML is only ever produced by our build from our pipeline; there is no runtime path from GitHub to the DOM.
 
@@ -595,7 +595,7 @@ remark-parse → remark-gfm → remark-rehype({ allowDangerousHtml: true }) → 
 |---|---|
 | `unified` | Pipeline runner |
 | `remark-parse`, `remark-gfm` | Markdown + GitHub tables, task lists, autolinks, strikethrough |
-| `remark-rehype`, `rehype-raw` | To HTML AST, *including* raw HTML in READMEs (CodSoft is raw HTML) |
+| `remark-rehype`, `rehype-raw` | To HTML AST, *including* raw HTML in READMEs (some are raw HTML) |
 | `rehype-sanitize` | XSS-safe allowlist, with GitHub's own schema as the base |
 | `rehype-slug` | Heading ids for the README's own TOC links (Movie Buddy) |
 | `rehype-highlight` | Build-time syntax highlighting with classes (lowlight "common" languages) |

@@ -95,7 +95,7 @@ const CardTab: React.FC<Props> = ({ form, errors, set, slugLocked, onSlugChange,
         </Field>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field id="githubUrl" label={<><Github className="h-4 w-4" aria-hidden="true" /> GitHub URL *</>} error={errors.githubUrl}>
+            <Field id="githubUrl" label={<><Github className="h-4 w-4" aria-hidden="true" /> GitHub URL</>} error={errors.githubUrl}>
                 <input id="githubUrl" type="url" value={form.githubUrl} onChange={(e) => set('githubUrl', e.target.value)} placeholder="https://github.com/username/repo" className={inputClass} />
             </Field>
             <Field id="demoUrl" label={<><ExternalLink className="h-4 w-4" aria-hidden="true" /> Demo URL (optional)</>} error={errors.demoUrl}>

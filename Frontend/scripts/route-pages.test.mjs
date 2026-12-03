@@ -16,7 +16,7 @@ const extra = [
 ];
 const siteUrl = 'https://example.dev';
 const projects = JSON.parse(fs.readFileSync(path.join(root, 'src/content/projects.json'), 'utf8'));
-const project = projectMeta(projects.find((p) => p.slug === 'movie-buddy'));
+const project = projectMeta(projects.find((p) => p.slug === 'movie'));
 
 const meta = (html, re) => re.exec(html)?.[1];
 
@@ -39,7 +39,7 @@ describe('renderRoutePage', () => {
   it('uses a trailing-slash canonical only for the home page, and escapes HTML', () => {
     const home = renderRoutePage(template, { siteUrl, page: pages[0] });
     expect(meta(home, /<link rel="canonical" href="([^"]*)"/)).toBe('https://example.dev/');
-    expect(home).toContain('Full-Stack &amp; AI/ML Developer</title>');
+    expect(home).toContain('GenAI, multi-agent systems &amp; automation</title>');
     const tricky = renderRoutePage(template, { siteUrl, page: { path: '/x', title: 'A "q" <b>', description: 'a & b' } });
     expect(tricky).toContain('<title>A &quot;q&quot; &lt;b&gt;</title>');
     expect(tricky).toContain('content="a &amp; b"');
@@ -72,13 +72,13 @@ describe('writeRoutePages', () => {
 describe('project routes', () => {
   it('writes the project\'s own title, description, canonical and share image', () => {
     const html = renderRoutePage(template, { siteUrl, page: project });
-    expect(html).toContain('<title>Movie Buddy – Recommendation Engine | Satyam Kumar Jha</title>');
+    expect(html).toContain('<title>Movie Buddy | Satyam Kumar Jha</title>');
     expect(meta(html, /<meta name="description" content="([^"]*)"/)).toBe(project.description);
-    expect(meta(html, /<link rel="canonical" href="([^"]*)"/)).toBe('https://example.dev/projects/movie-buddy');
-    expect(meta(html, /property="og:url" content="([^"]*)"/)).toBe('https://example.dev/projects/movie-buddy');
+    expect(meta(html, /<link rel="canonical" href="([^"]*)"/)).toBe('https://example.dev/projects/movie');
+    expect(meta(html, /property="og:url" content="([^"]*)"/)).toBe('https://example.dev/projects/movie');
     expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/movie_recomendation_system.png');
     expect(meta(html, /name="twitter:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/movie_recomendation_system.png');
-    expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toBe('Movie Buddy – Recommendation Engine');
+    expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toBe('Movie Buddy');
   });
 
   it('drops the 1200x630 size tags, which describe the default card only', () => {
@@ -92,7 +92,7 @@ describe('project routes', () => {
     const html = renderRoutePage(template, { siteUrl, page: extra[0] });
     expect(meta(html, /property="og:image:width" content="([^"]*)"/)).toBe('1200');
     expect(meta(html, /property="og:image:height" content="([^"]*)"/)).toBe('630');
-    expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toContain('Full-Stack');
+    expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toContain('GenAI');
   });
 
   it('keeps an absolute image URL as it is, and uses the alt text given', () => {
@@ -132,7 +132,7 @@ describe('writeRoutePages with projects', () => {
     expect(notFound).toContain('<div id="root"></div>');
     expect(written).toContain('404.html');
     // the home page must not be the rewritten template of another route
-    expect(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).toContain('Full-Stack &amp; AI/ML Developer</title>');
+    expect(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).toContain('GenAI, multi-agent systems &amp; automation</title>');
     fs.rmSync(dist, { recursive: true });
   });
 
@@ -163,9 +163,9 @@ describe('structured data (JSON-LD) in the static HTML', () => {
     expect(own).toMatchObject({
       '@context': 'https://schema.org',
       '@type': 'SoftwareSourceCode',
-      name: 'Movie Buddy – Recommendation Engine',
+      name: 'Movie Buddy',
       codeRepository: 'https://github.com/Satyamkumarjha4/Movie_Recomendation_System',
-      url: 'https://example.dev/projects/movie-buddy',
+      url: 'https://example.dev/projects/movie',
       author: { '@type': 'Person', name: 'Satyam Kumar Jha', url: 'https://example.dev/' },
     });
     expect(own.description).toBe(project.description);
@@ -199,7 +199,9 @@ describe('structured data (JSON-LD) in the static HTML', () => {
     writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects) });
     for (const p of projects) {
       const tags = ldTags(fs.readFileSync(path.join(dist, 'projects', p.slug, 'index.html'), 'utf8'));
-      expect(tags, p.slug).toHaveLength(2);
+      // a project without a repository carries only the site-wide Person data
+      expect(tags, p.slug).toHaveLength(p.githubUrl ? 2 : 1);
+      if (!p.githubUrl) continue;
       const own = JSON.parse(tags[1].body);
       expect(own['@type']).toBe('SoftwareSourceCode');
       expect(own.name).toBe(p.title);

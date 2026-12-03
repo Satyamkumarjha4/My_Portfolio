@@ -94,11 +94,7 @@ const Hero: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.6 }}
             >
-              A driven Computer Science & Engineering student specializing in AI/ML and full-stack development. Skilled
-              in Python, SQL, React, Express, TypeScript and building intelligent systems using Machine Learning and
-              Deep Learning. Passionate about data-driven problem solving and scalable solutions. Adept at database
-              management and frontend applications, with a hands-on approach to learning, experimenting, and innovating with
-              emerging technologies.
+              Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.
             </m.p>
             <m.div
               className="flex flex-col md:flex-row gap-4 mt-8"

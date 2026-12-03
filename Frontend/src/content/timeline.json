@@ -1,65 +1,118 @@
 [
   {
-    "id": "21a3eb6b-355a-4bf8-9a8e-db384be0830e",
-    "title": "Hackathon Participant – CodeNakshatra 1.0",
-    "date": "April 2025",
-    "description": "Led team to build a cross-platform gig marketplace using React Native and NestJS. Included in-app messaging, multilingual support, and subscription model.",
-    "type": "HACKATHON",
-    "remarks": "Team Lead & DBMS Architect",
-    "startDate": "2025-01-01T00:00:00.000Z"
+    "id": "0c873fae-4672-465a-a2c8-1c2dda0e4dee",
+    "title": "ION Group",
+    "date": "2027",
+    "description": "Upcoming. Joining ION Group as a Software Developer on the Leadership Development Program in 2027.",
+    "type": "WORK",
+    "remarks": "Software Developer · LDP",
+    "startDate": "2027-06-01"
   },
   {
-    "id": "223107d7-5155-464d-b2c9-10a7f604cb84",
-    "title": "Hackathon Participant – Vihaan 8.0",
-    "date": "April 2025",
-    "description": "Developed a doctor-patient platform with real-time booking, WebRTC video calls, digital prescriptions, and monetization features.",
+    "id": "c965ff19-65b0-4603-9da1-8a3fb4b88004",
+    "title": "Code Nakshatra 2026",
+    "date": "May 2026",
+    "description": "Team lead, database architect and system architect. We built a doctor–patient platform.",
     "type": "HACKATHON",
-    "remarks": "Team Lead & DBMS Developer",
-    "startDate": "2025-01-01T00:00:00.000Z"
+    "remarks": "Team lead, DB architect, system architect",
+    "startDate": "2026-05-01"
+  },
+  {
+    "id": "d9081c41-51a8-4e35-ada8-bf853d28005a",
+    "title": "hackCBS 8.0",
+    "date": "8 – 9 Nov 2025",
+    "description": "Team lead, presentation and AI. We built WorkersHub, connecting clients with local service workers through bidding and real-time chat.",
+    "type": "HACKATHON",
+    "remarks": "Lead, presentation, AI",
+    "startDate": "2025-11-08"
+  },
+  {
+    "id": "05da16e2-3c9f-4081-b4b8-af4211a01b98",
+    "title": "Astroraaga AI",
+    "date": "Nov 2025 – Oct 2026",
+    "description": "Intern, then software developer. Agentic systems, automation and backends. Case files: JyotiQ; PoCo automation project; Core backend; API gateway; Automating data warehouse dashboard for monitoring client transactions.",
+    "type": "WORK",
+    "remarks": "Intern → Software developer · Promoted to software developer, Jun 2026",
+    "startDate": "2025-11-01"
+  },
+  {
+    "id": "220849e1-8967-4590-98ec-a704a6cacf04",
+    "title": "Smart India Hackathon 2025",
+    "date": "Sep 2025",
+    "description": "Built the AI layer of AvsarKendra AI: a RAG layer over student profiles.",
+    "type": "HACKATHON",
+    "remarks": "AI",
+    "startDate": "2025-09-01"
+  },
+  {
+    "id": "21a3eb6b-355a-4bf8-9a8e-db384be0830e",
+    "title": "Code Nakshatra 2025",
+    "date": "3 – 6 Apr 2025",
+    "description": "Team lead, database architecture and AI lead. We built FixItNow, a gig marketplace with React Native and NestJS.",
+    "type": "HACKATHON",
+    "remarks": "Team lead, database, AI",
+    "startDate": "2025-04-03"
+  },
+  {
+    "id": "9de1a866-b3ef-4b38-8c9f-b046ecaf88bb",
+    "title": "vCare Denmark",
+    "date": "Mar – Aug 2025",
+    "description": "GenAI trainee. My first hands-on work with LLMs. Case files: Nutrition from a plate photo; Matching food names to nutrition data.",
+    "type": "WORK",
+    "remarks": "Trainee, generative AI",
+    "startDate": "2025-03-01"
   },
   {
     "id": "56cffa7a-11c9-45ee-9835-326949faafed",
-    "title": "Hackathon Participant – HACKCBS 7.0",
-    "date": "November 2024",
-    "description": "Created an integrated interview platform with real-time code editor and virtual interviews using socket programming.",
+    "title": "hackCBS 7.0",
+    "date": "9 – 10 Nov 2024",
+    "description": "An interview platform. My part was the live code editor, where an LLM checks each run and gives hints, in place of a code sandbox.",
     "type": "HACKATHON",
-    "remarks": "Team Lead and developed the LLM based code editor",
-    "startDate": "2024-01-01T00:00:00.000Z"
+    "remarks": "Built the live code editor",
+    "startDate": "2024-11-09"
   },
   {
     "id": "a50243ce-702f-4a14-b396-2a8e0297e1ff",
-    "title": "Hackathon Participant – Smart India Hackathon 2024",
-    "date": "September - December 2024",
-    "description": "Built a freelancer opportunities platform with AI-based job matching. Developed DBMS and cosine similarity-based recommendation model. Selected among the top 25 teams from the total of 250+ teams.",
+    "title": "Smart India Hackathon 2024",
+    "date": "Sep 2024 · internal round",
+    "description": "A freelancer platform with AI job matching using cosine similarity. I built the matching model and designed the database. Top 25 of 250+ teams in the internal round.",
     "type": "HACKATHON",
-    "remarks": "AI/ML & DBMS Developer",
-    "startDate": "2024-01-01T00:00:00.000Z"
+    "remarks": "AI/ML and database",
+    "startDate": "2024-09-01"
   },
   {
     "id": "29b1fbed-62c3-400e-9170-2d4d18f74db9",
-    "title": "B.Tech in Computer Science Engineering, MAIT Delhi (GGSIPU)",
-    "date": "2023 - 2027 (Expected)",
-    "description": "Pursuing B.Tech at Maharaja Agrasen Institute of Technology, Rohini, Delhi. Focused on AI, full-stack development, and research.",
+    "title": "B.Tech CSE · MAIT",
+    "date": "2023 → 2027",
+    "description": "Bachelor of Technology in Computer Science Engineering, graduating in 2027. Focused on AI and full-stack development. Maharaja Agrasen Institute of Technology, GGSIPU, Delhi.",
     "type": "EDUCATION",
-    "remarks": "CGPA: 8.7 till 4th semester",
-    "startDate": "2023-01-01T00:00:00.000Z"
+    "remarks": "CGPA: 8.7 (up to 6th semester)",
+    "startDate": "2023-08-01"
+  },
+  {
+    "id": "816997f2-d984-40d5-8036-91ab78defdb1",
+    "title": "JEE preparation",
+    "date": "2022 – 23",
+    "description": "A year preparing for JEE.",
+    "type": "EDUCATION",
+    "startDate": "2022-06-01"
   },
   {
     "id": "3a466ea7-914d-47df-95b2-5a465a202f0f",
-    "title": "CBSE (Class XII), PCM with Computer Science",
+    "title": "Class XII · PCM + CS",
     "date": "2022",
-    "description": "Completed senior secondary education from Arwachin International School, Dilshad Garden, Delhi.",
+    "description": "Completed Class XII under the CBSE board at Arwachin International School, Delhi.",
     "type": "EDUCATION",
     "remarks": "Scored 84.6%",
-    "startDate": "2022-01-01T00:00:00.000Z"
+    "startDate": "2022-05-01"
   },
   {
     "id": "52147d1a-7ed9-4fc7-a4b1-7ca213186d0d",
-    "title": "CBSE (Class X)",
+    "title": "Class X · CBSE",
     "date": "2020",
-    "description": "Completed secondary education from Arwachin International School, Dilshad Garden, Delhi.",
+    "description": "Completed Class X under the CBSE board at Arwachin International School, Delhi.",
     "type": "EDUCATION",
     "remarks": "Scored 91.4%",
-    "startDate": "2020-01-01T00:00:00.000Z"
+    "startDate": "2020-05-01"
   }
 ]

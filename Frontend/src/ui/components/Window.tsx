@@ -8,15 +8,15 @@ const Window = () => {
     const code = `class SatyamJha:
     def __init__(self):
         self.name = "Satyam Kumar Jha"
-        self.role = "Python/Full-Stack Developer and ML Engineer"
-        self.skills = ["Python", "Flask", "Express", "React", "Scikit-learn", "Keras", "Streamlit"]
+        self.role = "Software Developer · GenAI, multi-agent systems & automation"
+        self.skills = ["Python", "LangGraph", "LangChain", "Django", "FastAPI", "Node.js", "React"]
         self.education = ["B.Tech from Maharaja Agrasen Institute of Technology(GGSIPU)"]
     
     def say_hello(self):
         return "Hello! I'm Satyam, Thank you for visiting my Portfolio."
     
     def get_contact(self):
-        return {"email": "${site.email}", "phone": "${site.phone.display}", "github": "${site.github.handle}", "linkedin": "${site.linkedin.handle}"}
+        return {"email": "${site.email}", "github": "${site.github.handle}", "linkedin": "${site.linkedin.handle}"}
 
 # Initialize
 satyam = SatyamJha()
@@ -81,7 +81,7 @@ print(satyam.say_hello())`;
             <span className="text-gray-300">.</span>
             <span className="text-blue-300">role</span>
             <span className="text-gray-300"> = </span>
-            <span className="text-green-400">"Python/Full-Stack Developer and ML Engineer"</span>
+            <span className="text-green-400">"Software Developer · GenAI, multi-agent systems & automation"</span>
             <br />
             {"        "}
             <span className="text-orange-300">self</span>
@@ -90,17 +90,17 @@ print(satyam.say_hello())`;
             <span className="text-gray-300"> = [</span>
             <span className="text-green-400">"Python"</span>
             <span className="text-gray-300">, </span>
-            <span className="text-green-400">"Flask"</span>
+            <span className="text-green-400">"LangGraph"</span>
             <span className="text-gray-300">, </span>
-            <span className="text-green-400">"Express"</span>
+            <span className="text-green-400">"LangChain"</span>
+            <span className="text-gray-300">, </span>
+            <span className="text-green-400">"Django"</span>
+            <span className="text-gray-300">, </span>
+            <span className="text-green-400">"FastAPI"</span>
+            <span className="text-gray-300">, </span>
+            <span className="text-green-400">"Node.js"</span>
             <span className="text-gray-300">, </span>
             <span className="text-green-400">"React"</span>
-            <span className="text-gray-300">, </span>
-            <span className="text-green-400">"Scikit-learn"</span>
-            <span className="text-gray-300">, </span>
-            <span className="text-green-400">"Keras"</span>
-            <span className="text-gray-300">, </span>
-            <span className="text-green-400">"Streamlit"</span>
             <span className="text-gray-300">]</span>
             <br />
             {"        "}
@@ -139,10 +139,6 @@ print(satyam.say_hello())`;
             <span className="text-green-400">"email"</span>
             <span className="text-gray-300">: </span>
             <span className="text-green-400">"{site.email}"</span>
-            <span className="text-gray-300">, </span>
-            <span className="text-green-400">"phone"</span>
-            <span className="text-gray-300">: </span>
-            <span className="text-green-400">"{site.phone.display}"</span>
             <span className="text-gray-300">, </span>
             <span className="text-green-400">"github"</span>
             <span className="text-gray-300">: </span>

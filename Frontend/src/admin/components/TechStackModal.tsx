@@ -5,6 +5,7 @@ import { m, AnimatePresence } from 'framer-motion';
 import { usePublish } from '../publish/context';
 import { getErrorMessage } from '../hooks';
 import type { TechStack } from '../types';
+import { TECH_CATEGORIES } from '../../content/enums';
 import { X, Save, Plus, Code, Layers } from 'lucide-react';
 
 interface Props {
@@ -27,14 +28,7 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
     const [loading, setLoading] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const categories = [
-        'Languages',
-        'Frontend',
-        'Python_Frameworks',
-        'Databases',
-        'Data_Science',
-        'Tools'
-    ];
+    const categories: readonly string[] = TECH_CATEGORIES;
 
 
     useEffect(() => {
@@ -66,16 +60,13 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
             newErrors.name = 'Technology name is required';
         }
         
-        if (!form.description.trim()) {
-            newErrors.description = 'Description is required';
-        }
-
         if (!form.iconName.trim()) {
             newErrors.iconName = 'Icon name is required';
         }
 
-        if (form.proficiency < 1 || form.proficiency > 100) {
-            newErrors.proficiency = 'Proficiency must be between 1 and 100';
+        // 0 = not rated: the site then shows no percentage.
+        if (form.proficiency < 0 || form.proficiency > 100) {
+            newErrors.proficiency = 'Proficiency must be between 0 and 100';
         }
 
         setErrors(newErrors);
@@ -106,7 +97,7 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
         const payload = {
             name: form.name.trim(),
             category: form.category,
-            proficiency: form.proficiency,
+            proficiency: form.proficiency || undefined,
             description: form.description.trim(),
             iconName: form.iconName.trim(),
         };
@@ -242,13 +233,13 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
                             {/* Proficiency */}
                             <div>
                                 <label className="block text-sm font-medium text-white mb-2">
-                                    Proficiency Level * ({form.proficiency}%)
+                                    Proficiency Level ({form.proficiency ? `${form.proficiency}%` : 'not rated'})
                                 </label>
                                 <div className="relative">
                                     <input
                                         type="range"
                                         name="proficiency"
-                                        min="1"
+                                        min="0"
                                         max="100"
                                         step="5"
                                         value={form.proficiency}
@@ -267,7 +258,7 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
                                     </div>
                                     <div className="text-center mt-2">
                                         <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                                            {form.proficiency}% - {getProficiencyLabel(form.proficiency)}
+                                            {form.proficiency ? `${form.proficiency}% - ${getProficiencyLabel(form.proficiency)}` : 'Not rated'}
                                         </span>
                                     </div>
                                 </div>
@@ -302,7 +293,7 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
                         {/* Description */}
                         <div>
                             <label className="block text-sm font-medium text-white mb-2">
-                                Description *
+                                Description
                             </label>
                             <textarea
                                 name="description"

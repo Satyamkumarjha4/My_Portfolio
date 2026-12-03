@@ -47,15 +47,17 @@ export const ProjectHeader: React.FC<Props> = ({ project, showStackChips, linked
           <h1 className="text-3xl font-bold tracking-tight text-white md:text-4xl">{project.title}</h1>
           {summary && <p className="mt-4 text-lg leading-relaxed text-gray-300">{summary}</p>}
           <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href={safeUrl(project.githubUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`${button} bg-gray-700 text-white hover:bg-gray-600`}
-            >
-              <Github className="h-4 w-4" aria-hidden="true" />
-              GitHub
-            </a>
+            {project.githubUrl && (
+              <a
+                href={safeUrl(project.githubUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${button} bg-gray-700 text-white hover:bg-gray-600`}
+              >
+                <Github className="h-4 w-4" aria-hidden="true" />
+                GitHub
+              </a>
+            )}
             {showDemo && (
               <a
                 href={safeUrl(project.demoUrl)}

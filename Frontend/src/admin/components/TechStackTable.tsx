@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { useAdminResource } from '../hooks';
 import type { TechStack } from '../types';
+import { TECH_CATEGORIES } from '../../content/enums';
 import TechStackModal from './TechStackModal';
 import AdminErrorBanner from './AdminErrorBanner';
 import { Plus, Edit3, Trash2, Search, RefreshCw, Code, Layers } from 'lucide-react';
@@ -13,22 +14,14 @@ const TechStackTable: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
 
-    const categories = [
-        'All',
-        'Languages',
-        'Frontend',
-        'Python_Frameworks',
-        'Databases',
-        'Data_Science',
-        'Tools'
-    ];
+    const categories = ['All', ...TECH_CATEGORIES];
 
 
 
 
     const filteredTechStacks = techStacks.filter(techStack => {
         const matchesSearch = techStack.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            techStack.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                            (techStack.description ?? '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                             techStack.category.toLowerCase().includes(searchTerm.toLowerCase());
         
         const matchesCategory = selectedCategory === 'All' || techStack.category === selectedCategory;
@@ -224,7 +217,7 @@ const TechStackTable: React.FC = () => {
                         <div className="text-gray-300 text-sm">Visible</div>
                     </div>
                     <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-4">
-                        <div className="text-2xl font-bold text-yellow-400">{techStacks.filter(t => t.proficiency >= 70).length}</div>
+                        <div className="text-2xl font-bold text-yellow-400">{techStacks.filter(t => (t.proficiency ?? 0) >= 70).length}</div>
                         <div className="text-gray-300 text-sm">Advanced+ (70%+)</div>
                     </div>
                     <div className="bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-4">
@@ -299,21 +292,21 @@ const TechStackTable: React.FC = () => {
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col gap-2">
                                                     <div className="flex items-center gap-2">
-                                                        {renderProficiencyBar(techStack.proficiency)}
+                                                        {renderProficiencyBar(techStack.proficiency ?? 0)}
                                                         <span className="text-sm text-gray-300 min-w-[35px]">
-                                                            {techStack.proficiency}%
+                                                            {techStack.proficiency === undefined ? '—' : `${techStack.proficiency}%`}
                                                         </span>
                                                     </div>
                                                     <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium border ${
-                                                        getProficiencyColor(techStack.proficiency)
+                                                        getProficiencyColor(techStack.proficiency ?? 0)
                                                     }`}>
-                                                        {getProficiencyLabel(techStack.proficiency)}
+                                                        {techStack.proficiency === undefined ? 'Not rated' : getProficiencyLabel(techStack.proficiency)}
                                                     </span>
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="text-gray-300 text-sm max-w-xs">
-                                                    {truncateText(techStack.description, 80)}
+                                                    {truncateText(techStack.description ?? '', 80)}
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">

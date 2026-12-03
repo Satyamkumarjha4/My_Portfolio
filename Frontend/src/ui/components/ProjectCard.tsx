@@ -63,15 +63,17 @@ export const ProjectCard: React.FC<{ project: Project }> = ({ project }) => {
             <ArrowRight className="h-4 w-4" />
           </span>
           <div className="-mr-2 flex items-center">
-            <a
-              href={safeUrl(project.githubUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`${project.title}: source code on GitHub`}
-              className={iconButton}
-            >
-              <Github className="h-5 w-5" aria-hidden="true" />
-            </a>
+            {project.githubUrl && (
+              <a
+                href={safeUrl(project.githubUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${project.title}: source code on GitHub`}
+                className={iconButton}
+              >
+                <Github className="h-5 w-5" aria-hidden="true" />
+              </a>
+            )}
             {showDemo && (
               <a
                 href={safeUrl(project.demoUrl)}

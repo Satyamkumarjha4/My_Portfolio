@@ -1,164 +1,564 @@
 [
   {
-    "id": "0284fd78-516a-40a6-a2bd-ea8bf3733b24",
-    "slug": "binge-plus",
-    "title": "Binge+ – Movie & Web Series Explorer",
-    "description": "Binge+ is a dynamic content discovery platform that enables users to explore movies and web series interactively. It features real-time search, filtering by genres or ratings, and displays live metadata such as cast, plot summaries, and posters fetched via the MongoDB Database. This responsive website provides a seamless user experience and caters to entertainment enthusiasts looking for curated content. It's designed to function as a lightweight and fast full-stack application.",
+    "id": "709d95fa-4fa9-491b-92a0-fec3cd58bbfa",
+    "slug": "socra",
+    "title": "Socra",
+    "summary": "A tutor that finds out what you already know, then builds an interactive lesson for the rest.",
+    "description": "A tutor that finds out what you already know, then builds an interactive lesson for the rest.",
     "techStack": [
-      "HTML",
-      "CSS",
-      "JavaScript",
+      "Python",
+      "TypeScript",
+      "LangGraph",
+      "LangChain",
+      "Anthropic",
+      "Gemini",
+      "Groq",
+      "OpenAI",
+      "Django",
+      "Celery",
+      "PostgreSQL",
+      "Redis",
       "React",
-      "Express.js",
-      "Node.js",
-      "Prisma",
-      "Postgress",
-      "Supabase"
+      "Next.js",
+      "Tailwind CSS",
+      "Playwright",
+      "Docker",
+      "GitHub Actions"
     ],
     "tags": [
-      "Full-Stack",
-      "MERN",
-      "Entertainment App",
-      "Movie Database",
-      "Dynamic Search",
-      "Filtering",
-      "MongoDB",
-      "REST API",
-      "Web Development",
-      "Responsive Design",
-      "JavaScript Project"
+      "LangGraph",
+      "Django",
+      "Next.js",
+      "Celery",
+      "PostgreSQL"
     ],
-    "imageUrl": "/project_images/Binge.png",
-    "githubUrl": "https://github.com/binge-plus",
-    "demoUrl": "http://34.61.33.171:3000/",
+    "imageUrl": "/project_images/placeholder.svg",
+    "featured": true,
+    "status": "in-progress",
+    "role": "Design and build, solo",
+    "period": "Sep 2026 →",
+    "teamSize": 1,
+    "problem": "A lesson written for everyone is too easy for some learners and too hard for others. Lessons and code written by a model can also be wrong, unsafe or broken in the browser.",
+    "approach": "A quick diagnostic places the learner and picks the path: foundations first, a lesson at their level, or study sheets. A LangGraph flow plans the lesson, writes pages and questions in parallel, then builds interactives and media. Validators and a judge check the content; code is compiled, scanned and test-rendered in a headless browser; failures are repaired where they happen instead of regenerating everything.\n\n## Architecture\n\nLoad context → Quick check → Grade → Level gate → Prerequisites or plan → Write pages + questions → Plan interactives → Media + widgets → Alignment judge → Compile → Render check → Repair → Save lesson\n\nPages, questions, media and widgets are built in parallel. Any step can fall to “mark failed”, then retry from that step.\n\nWeb app → API → Redis queue → Celery worker → LangGraph flow → model gateway → LLM providers. The flow also calls image search and the code sandbox, saves checkpoints to Postgres, and streams progress back to the web app.",
+    "highlights": [
+      "Pauses with Postgres checkpoints, so a learner can come back days later",
+      "Parallel fan-out with targeted retries",
+      "Generated code is render-tested before anyone sees it",
+      "Model routing editable without code changes",
+      "Credits added only from signature-verified payment events"
+    ],
+    "stackDetails": [
+      {
+        "name": "Next.js 16, React 19, TypeScript, Tailwind",
+        "purpose": "The web app and staff console"
+      },
+      {
+        "name": "Django 5.2, DRF, SimpleJWT",
+        "purpose": "The API and sign-in"
+      },
+      {
+        "name": "LangGraph + Postgres checkpoints",
+        "purpose": "Lesson flows that pause for the learner and resume later"
+      },
+      {
+        "name": "Celery, Redis",
+        "purpose": "Background runs, progress events, caching, rate limits"
+      },
+      {
+        "name": "Anthropic, Gemini, Groq, Ollama, OpenAI",
+        "purpose": "A model gateway with per-step routing and fallbacks"
+      },
+      {
+        "name": "esbuild, Babel, Playwright",
+        "purpose": "Compiling, scanning and test-rendering generated lesson code"
+      },
+      {
+        "name": "Docker Compose, pytest, GitHub Actions",
+        "purpose": "Local stack, tests, CI"
+      }
+    ],
+    "metrics": [
+      {
+        "value": "1 min 50 s",
+        "label": "Backend test suite run time",
+        "context": "Down from 16 min 50 s, across 6,491 tests"
+      }
+    ],
+    "learnings": "- Passing validators offline says little about real models\n- A validator can be wrong too\n- Slow tests came from password hashing, not the tests",
     "readme": false,
     "sortOrder": 0
   },
   {
-    "id": "14cac00a-2185-4496-bf5a-3899a24418df",
-    "slug": "car-price-predictor",
-    "title": "Car Price Prediction Web App",
-    "description": "A data-driven web application that predicts the price of used cars based on their features. It utilizes advanced machine learning models including CatBoost and ensemble techniques to provide accurate results. The backend is built using Flask, and the app is deployed on Render for easy accessibility. Users can input details like engine type, year, mileage, fuel type, etc to get instant price estimates. The project emphasizes feature engineering, model optimization, and a clean user interface.",
+    "id": "9e259754-90e0-442d-b1c9-a9c9ee144434",
+    "slug": "med",
+    "title": "MedPredict AI",
+    "summary": "A graph neural network that scores drug combinations for harmful side effects.",
+    "description": "A graph neural network that scores drug combinations for harmful side effects.",
     "techStack": [
-      "Flask",
       "Python",
-      "CatBoost",
-      "Render",
-      "HTML",
-      "CSS",
       "JavaScript",
+      "PyTorch Geometric",
+      "scikit-learn",
       "Pandas",
       "NumPy",
-      "Scikit-learn",
-      "Kaggle",
-      "Matplotlib",
-      "Seaborn"
+      "FastAPI",
+      "Node.js",
+      "Express",
+      "PostgreSQL",
+      "React",
+      "Tailwind CSS",
+      "Gemini"
     ],
     "tags": [
-      "Machine Learning",
-      "Regression",
-      "Car Pricing",
-      "Model Deployment",
-      "Flask App",
-      "Feature Engineering",
-      "Data Analysis",
-      "Hyperparameter Tuning",
-      "Python Project",
-      "Scikit-learn",
-      "Render"
+      "PyTorch Geometric",
+      "GraphSAGE",
+      "FastAPI",
+      "React"
     ],
-    "imageUrl": "/project_images/car_prediction.png",
-    "githubUrl": "https://github.com/Satyamkumarjha4/Car_Price_Predictor",
-    "demoUrl": "https://car-price-predictor-4aiw.onrender.com",
-    "sortOrder": 0
+    "imageUrl": "/project_images/placeholder.svg",
+    "githubUrl": "https://github.com/Satyamkumarjha4/Med_Predict",
+    "featured": true,
+    "status": "in-progress",
+    "role": "Team member",
+    "period": "Jun 2026 →",
+    "problem": "Patients on several drugs can have harmful interactions, and the possible combinations far outnumber any hand-written list.",
+    "approach": "Drugs and proteins form one graph with three edge types. GraphSAGE produces embeddings, a bilinear decoder predicts side effects per pair, and a small head turns those into a harm score. A clinician enters drugs, sees pairwise risk and saves patient history.\n\n## Architecture\n\nDrug + protein data → Training notebook → Checkpoint → Model service → GraphSAGE scores pairs → Express API + cache → Web app\n\nInside the model: three relation-specific SAGE layers → a shared layer → a side-effect decoder → a harm score.",
+    "highlights": [
+      "A graph of 21,257 nodes and about 1.8 million edges",
+      "Separate message passing per relation type",
+      "Results cached by a hash of the sorted drug list",
+      "The app degrades cleanly when the model is down"
+    ],
+    "stackDetails": [
+      {
+        "name": "PyTorch, PyTorch Geometric (GraphSAGE), RDKit",
+        "purpose": "The model and drug fingerprints"
+      },
+      {
+        "name": "pandas, NumPy, scikit-learn",
+        "purpose": "Data preparation and evaluation"
+      },
+      {
+        "name": "FastAPI",
+        "purpose": "The model service"
+      },
+      {
+        "name": "Express, Sequelize, PostgreSQL, JWT",
+        "purpose": "Accounts, patients, history, prediction cache"
+      },
+      {
+        "name": "React 19, Vite, Tailwind, jsPDF",
+        "purpose": "The web app and PDF report"
+      },
+      {
+        "name": "Gemini API",
+        "purpose": "Explanations and the chatbot"
+      }
+    ],
+    "metrics": [
+      {
+        "value": "0.884",
+        "label": "ROC-AUC on 6,348 test pairs",
+        "context": "A simple no-graph baseline scores 0.895. An engineering and learning project, not a clinical tool."
+      }
+    ],
+    "learnings": "- High recall can hide poor precision\n- Always compare against a simple baseline before crediting the model\n- The data split decides what a score means",
+    "sortOrder": 1
   },
   {
-    "id": "7192512b-a703-4bc2-9965-772e04a99b06",
-    "slug": "contact-manager",
-    "title": "Contact Manager Streamlit App",
-    "description": "A feature-rich desktop application designed to efficiently manage personal or professional contacts. Built with PyQt5 for the GUI and SQLite for persistent data storage, it supports creating, editing, searching, and deleting contact entries. The project follows object-oriented principles and includes a user-friendly interface designed with PyQt Designer. It is ideal for users who need an offline and organized way to handle their contact database, with emphasis on usability and clean design.",
+    "id": "70236480-a8e2-4523-83fd-3d58b05f8eb4",
+    "slug": "dbllm",
+    "title": "DBLLM",
+    "summary": "Ask your database in plain English; it writes safe SQL, runs it and explains the result.",
+    "description": "Ask your database in plain English; it writes safe SQL, runs it and explains the result.",
     "techStack": [
-      "SQLite",
       "Python",
-      "Streamlit"
+      "SQL",
+      "LangGraph",
+      "LangChain",
+      "Groq",
+      "Langfuse",
+      "PostgreSQL",
+      "MySQL",
+      "SQLite",
+      "Streamlit",
+      "Pandas"
     ],
     "tags": [
-      "Desktop App",
-      "Contact Management",
-      "OOP",
-      "PyQt5",
-      "SQLite",
-      "GUI",
-      "Python Project",
-      "Streamlit",
-      "Form-based Application",
-      "CRUD Operations"
+      "LangGraph",
+      "Groq",
+      "sqlglot",
+      "SQLAlchemy",
+      "Streamlit"
     ],
-    "imageUrl": "/project_images/contact_management.png",
-    "githubUrl": "https://github.com/Satyamkumarjha4/CodSoft/blob/main/STcontact.py",
-    "demoUrl": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
-    "readme": false,
-    "sortOrder": 0
+    "imageUrl": "/project_images/placeholder.svg",
+    "githubUrl": "https://github.com/Satyamkumarjha4/DBLLM",
+    "featured": true,
+    "status": "completed",
+    "role": "Solo, personal project",
+    "period": "Jun – Aug 2026",
+    "teamSize": 1,
+    "problem": "Answers from a database normally need SQL and knowledge of the schema, and letting a model write SQL freely risks destructive queries.",
+    "approach": "On connect, the app reads the schema and a model describes each table. Each question passes scope and intent checks; a planner picks tables and the analyst writes SQL from only those tables. A syntax-tree validator rejects mutations before execution. Inserts and updates go through a form you review; deletes and schema changes are refused.\n\n## Architecture\n\nGuardrail → Intent check → Planner → Analyst → Validator → Executor → Speaker\n\nWrites branch off at the planner to a form you review, then run as a parameterised write. Out-of-scope, blocked and invalid queries go straight to the speaker.",
+    "highlights": [
+      "SQL safety checked on the parsed tree, not strings",
+      "Short schema summaries for routing, full detail only for chosen tables",
+      "Models health-checked with automatic fallback",
+      "Writes never run model-written SQL",
+      "Results shown as text, table or chart by shape"
+    ],
+    "stackDetails": [
+      {
+        "name": "Python, Streamlit",
+        "purpose": "The chat UI, connection form, tables, charts, write forms"
+      },
+      {
+        "name": "LangGraph",
+        "purpose": "The node graph and routing"
+      },
+      {
+        "name": "Groq, Pydantic",
+        "purpose": "Model calls with a fallback per role, structured outputs"
+      },
+      {
+        "name": "SQLAlchemy, sqlglot",
+        "purpose": "Schema reading and syntax-tree checks"
+      },
+      {
+        "name": "psycopg2, PyMySQL",
+        "purpose": "PostgreSQL and MySQL"
+      },
+      {
+        "name": "Langfuse",
+        "purpose": "Tracing"
+      }
+    ],
+    "learnings": "- A reasoning model can burn a small token limit before answering\n- Creating a client doesn’t prove the model exists\n- String checks on SQL are easy to bypass",
+    "sortOrder": 2
   },
   {
     "id": "c86f03f6-3e3d-41ce-a493-de74ff53eb05",
-    "slug": "movie-buddy",
-    "title": "Movie Buddy – Recommendation Engine",
-    "description": "An interactive and personalized movie recommendation engine that leverages NLP techniques and cosine similarity to suggest movies based on user input. It uses metadata like genres, cast, and keywords to create a tag-based vector for each movie and generates recommendations accordingly. Built with Streamlit for a user-friendly interface, and integrated with the TMDb API to fetch real-time poster images and movie details. The project demonstrates the power of content-based filtering in recommendation systems.",
+    "slug": "movie",
+    "title": "Movie Buddy",
+    "summary": "Pick a film you like and get similar ones, with posters and ratings.",
+    "description": "Pick a film you like and get similar ones, with posters and ratings.",
     "techStack": [
-      "Streamlit",
-      "Pandas",
-      "Scikit-learn",
-      "TMDb API",
       "Python",
-      "NLTK",
-      "Kaggle"
+      "scikit-learn",
+      "Pandas",
+      "NumPy",
+      "Streamlit"
     ],
     "tags": [
-      "NLP",
-      "Recommender System",
-      "Movie App",
-      "Content-Based Filtering",
-      "Cosine Similarity",
-      "Streamlit App",
-      "Machine Learning",
-      "Data Science",
-      "User Personalization",
-      "Python Project",
-      "Metadata Extraction"
+      "scikit-learn",
+      "NLTK",
+      "Streamlit",
+      "TMDb API"
     ],
     "imageUrl": "/project_images/movie_recomendation_system.png",
     "githubUrl": "https://github.com/Satyamkumarjha4/Movie_Recomendation_System",
     "demoUrl": "https://movie-recomendation-system-skj.streamlit.app/",
-    "sortOrder": 0
+    "featured": true,
+    "status": "completed",
+    "role": "Solo",
+    "period": "Apr – Jul 2025",
+    "teamSize": 1,
+    "problem": "Picking the next film is hard without a viewing history to learn from.",
+    "approach": "Overview, genres, keywords, top cast and director become one text per film. Multi-word names are joined so each counts as one term, words are stemmed, and the vectors are compared by cosine similarity. The app shows the closest matches with live details from TMDb.\n\n## Architecture\n\nTMDb 5000 files → Ingestion → Transformation → Similarity → Saved matrix → Streamlit app → TMDb API\n\nOne “tags” text per film; 10,000-term count vectors compared by cosine similarity.",
+    "highlights": [
+      "Needs no user data",
+      "Joining names stops unrelated people matching on a first name",
+      "Pipeline split into ingestion, transformation and similarity modules",
+      "Cached API calls"
+    ],
+    "stackDetails": [
+      {
+        "name": "pandas, NumPy, NLTK",
+        "purpose": "Merging, cleaning and stemming the film data"
+      },
+      {
+        "name": "scikit-learn",
+        "purpose": "CountVectorizer and cosine similarity"
+      },
+      {
+        "name": "Streamlit, TMDb API",
+        "purpose": "The interface, posters and details"
+      }
+    ],
+    "learnings": "- Turning nested metadata into comparable text\n- Content-based similarity with count vectors\n- Precomputing a large matrix so the app answers fast",
+    "sortOrder": 3
+  },
+  {
+    "id": "95222895-eda8-45c6-bf20-6623d6187240",
+    "slug": "food",
+    "title": "Food item detection",
+    "summary": "A YOLO11 model that finds food items in an image and lists what it detected.",
+    "description": "A YOLO11 model that finds food items in an image and lists what it detected.",
+    "techStack": [
+      "Python",
+      "YOLO"
+    ],
+    "tags": [
+      "YOLO11",
+      "Ultralytics",
+      "Python"
+    ],
+    "imageUrl": "/project_images/placeholder.svg",
+    "githubUrl": "https://github.com/Satyamkumarjha4/FoodDetection",
+    "featured": true,
+    "status": "completed",
+    "role": "Solo",
+    "period": "May 2025",
+    "teamSize": 1,
+    "problem": "Naming the food items in a photo by hand is slow.",
+    "approach": "Fine-tuned a pretrained YOLO11-large at 640 px. The detector runs on one image or a folder, saves annotated images and writes the unique items it found to JSON.\n\n## Architecture\n\nLabelled images → 80/20 split → Dataset config → YOLO training → Weights → Detector → Annotated image + JSON",
+    "highlights": [
+      "Transfer learning from a pretrained detector",
+      "Many look-alike dishes in one model",
+      "Separate split, configuration and detection classes"
+    ],
+    "stackDetails": [
+      {
+        "name": "Python",
+        "purpose": "All scripts"
+      },
+      {
+        "name": "Ultralytics YOLO11 (large)",
+        "purpose": "Training and detection"
+      },
+      {
+        "name": "PyYAML",
+        "purpose": "The dataset configuration"
+      }
+    ],
+    "metrics": [
+      {
+        "value": "0.80",
+        "label": "Precision",
+        "context": "Validation, final epoch"
+      },
+      {
+        "value": "0.63",
+        "label": "Recall",
+        "context": "Validation, final epoch"
+      },
+      {
+        "value": "0.70",
+        "label": "mAP@50",
+        "context": "Validation, final epoch"
+      }
+    ],
+    "learnings": "- Preparing data in a detector’s format\n- Reading precision, recall and mAP across epochs\n- Spotting overfitting from the loss curves",
+    "sortOrder": 4
+  },
+  {
+    "id": "970a8169-0413-40d2-83ad-89f41752bed7",
+    "slug": "lab",
+    "title": "Lab booking software",
+    "summary": "Book diagnostic tests at lab centres and pay through a simulated payment flow.",
+    "description": "Book diagnostic tests at lab centres and pay through a simulated payment flow.",
+    "techStack": [
+      "Python",
+      "TypeScript",
+      "Django",
+      "Celery",
+      "PostgreSQL",
+      "Redis",
+      "React",
+      "Next.js",
+      "Tailwind CSS",
+      "Docker",
+      "GitHub Actions"
+    ],
+    "tags": [
+      "Django",
+      "PostgreSQL",
+      "Celery",
+      "Next.js"
+    ],
+    "imageUrl": "/project_images/placeholder.svg",
+    "status": "completed",
+    "period": "Sep 2026",
+    "stackDetails": [
+      {
+        "name": "Django, DRF, PostgreSQL",
+        "purpose": "The API, row locks, unique constraints"
+      },
+      {
+        "name": "Redis, Celery",
+        "purpose": "Caching, rate limits, delayed webhooks"
+      },
+      {
+        "name": "Next.js, Tailwind",
+        "purpose": "The booking site and analytics dashboard"
+      },
+      {
+        "name": "Docker, GitHub Actions",
+        "purpose": "Local stack and CI"
+      }
+    ],
+    "learnings": "- Idempotent payment webhooks with a unique constraint\n- Preventing race conditions with ordered row locks\n- Signing and verifying webhooks with HMAC\n- Role-based access in queries\n- Cache invalidation",
+    "readme": false,
+    "sortOrder": 5
+  },
+  {
+    "id": "14cac00a-2185-4496-bf5a-3899a24418df",
+    "slug": "car",
+    "title": "Car price predictor",
+    "summary": "Enter a used car’s details and get an estimated selling price.",
+    "description": "Enter a used car’s details and get an estimated selling price.",
+    "techStack": [
+      "Python",
+      "scikit-learn",
+      "Pandas",
+      "NumPy",
+      "Flask",
+      "Render"
+    ],
+    "tags": [
+      "scikit-learn",
+      "CatBoost",
+      "Flask"
+    ],
+    "imageUrl": "/project_images/car_prediction.png",
+    "githubUrl": "https://github.com/Satyamkumarjha4/Car_Price_Predictor",
+    "demoUrl": "https://car-price-predictor-4aiw.onrender.com/",
+    "status": "completed",
+    "period": "Mar – Apr 2025",
+    "stackDetails": [
+      {
+        "name": "pandas, scikit-learn, XGBoost, CatBoost",
+        "purpose": "Preparation, models, tuning"
+      },
+      {
+        "name": "Flask, Render",
+        "purpose": "The web form and hosting"
+      }
+    ],
+    "learnings": "- Splitting an ML project into ingestion, transformation, training and prediction\n- ColumnTransformer for imputing, scaling and encoding\n- Comparing models by R² and tuning with GridSearchCV\n- Serving a saved model through a web form",
+    "sortOrder": 6
   },
   {
     "id": "04a0a60a-ffe4-49a2-8c40-d1c73ce01080",
-    "slug": "tic-tac-toe-ai",
-    "title": "Tic-Tac-Toe Game with AI",
-    "description": "An interactive web-based Tic-Tac-Toe game where players compete against an AI opponent. Built using Streamlit for a simple interface, the game includes three difficulty levels: easy (random AI), medium (blocking strategy), and hard (min-max algorithm). The app uses Python for game logic and ensures smooth gameplay with dynamic board rendering, game state tracking, and replay functionality. It demonstrates efficient use of session state, conditional rendering, and UI interactivity within Streamlit.",
+    "slug": "ttt",
+    "title": "Tic-Tac-Toe",
+    "summary": "Play a friend, or an AI at easy, medium or hard.",
+    "description": "Play a friend, or an AI at easy, medium or hard.",
     "techStack": [
-      "Streamlit",
-      "Python"
+      "Python",
+      "Streamlit"
     ],
     "tags": [
-      "Game",
-      "AI",
-      "Tic-Tac-Toe",
+      "Python",
       "Streamlit",
-      "Python Project",
-      "Interactive UI",
-      "Mini Project",
-      "Game Logic",
-      "Session State",
-      "Turn-Based Game",
-      "Game Theory",
-      "Min-Max Algorithm"
+      "Minimax"
     ],
     "imageUrl": "/project_images/tic-tac-toe.png",
-    "githubUrl": "https://github.com/Satyamkumarjha4/AI_Projects/blob/main/tic-tac.py",
+    "githubUrl": "https://github.com/Satyamkumarjha4/AI_Projects",
     "demoUrl": "https://minmax-tic-tac-toe.streamlit.app/",
+    "status": "completed",
+    "period": "Sep 2024",
+    "stackDetails": [
+      {
+        "name": "Python",
+        "purpose": "Game logic"
+      },
+      {
+        "name": "Streamlit",
+        "purpose": "The board and controls"
+      }
+    ],
+    "learnings": "- Minimax search\n- Rule-based play: win, else block\n- Keeping game state across Streamlit reruns\n- Difficulty levels as separate strategies",
     "readme": false,
-    "sortOrder": 0
+    "sortOrder": 7
+  },
+  {
+    "id": "0284fd78-516a-40a6-a2bd-ea8bf3733b24",
+    "slug": "binge",
+    "title": "Binge+",
+    "summary": "A movie and series browsing platform, built as a static site and later rebuilt in React.",
+    "description": "A movie and series browsing platform, built as a static site and later rebuilt in React.",
+    "techStack": [
+      "JavaScript",
+      "Node.js",
+      "Express",
+      "MongoDB",
+      "PostgreSQL",
+      "React",
+      "Tailwind CSS",
+      "Streamlit",
+      "Docker",
+      "GitHub Actions"
+    ],
+    "tags": [
+      "React",
+      "Express",
+      "Prisma",
+      "MongoDB"
+    ],
+    "imageUrl": "/project_images/placeholder.svg",
+    "githubUrl": "https://github.com/binge-plus",
+    "status": "completed",
+    "role": "Team member",
+    "period": "Aug 2024 – Aug 2025",
+    "stackDetails": [
+      {
+        "name": "HTML, CSS, JavaScript, Express, MongoDB",
+        "purpose": "The first version"
+      },
+      {
+        "name": "React, Vite, Tailwind",
+        "purpose": "The second version’s interface"
+      },
+      {
+        "name": "Express, Prisma, PostgreSQL, Supabase",
+        "purpose": "The second version’s API and storage"
+      },
+      {
+        "name": "Docker, GitHub Actions",
+        "purpose": "Containers and deployments"
+      }
+    ],
+    "learnings": "- Moving from static pages to components\n- Relational modelling for films, series, seasons and episodes\n- Working across several repos in a team\n- Separate dev and production deployments",
+    "readme": false,
+    "sortOrder": 8
+  },
+  {
+    "id": "7192512b-a703-4bc2-9965-772e04a99b06",
+    "slug": "contact",
+    "title": "Contact Manager",
+    "summary": "Add, update, search, view and delete contacts in a small web app.",
+    "description": "Add, update, search, view and delete contacts in a small web app.",
+    "techStack": [
+      "Python",
+      "SQL",
+      "SQLite",
+      "Streamlit"
+    ],
+    "tags": [
+      "Streamlit",
+      "SQLite"
+    ],
+    "imageUrl": "/project_images/contact_management.png",
+    "demoUrl": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
+    "status": "completed",
+    "period": "Aug 2024",
+    "stackDetails": [
+      {
+        "name": "Python, Streamlit",
+        "purpose": "The app"
+      },
+      {
+        "name": "SQLite",
+        "purpose": "Storing contacts"
+      },
+      {
+        "name": "PyQt5",
+        "purpose": "A separate desktop version"
+      }
+    ],
+    "learnings": "- Create, read, update, delete\n- Parameterised SQL\n- Handling duplicates with a primary key\n- The same app as a desktop GUI and a web app",
+    "readme": false,
+    "sortOrder": 9
   }
 ]

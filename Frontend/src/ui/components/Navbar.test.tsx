@@ -160,7 +160,7 @@ describe('Navbar', () => {
 
   describe('on a project page', () => {
     it('keeps the tabs as plain links to /#section, watches nothing, and treats Projects as the context', () => {
-      render(<Page path="/projects/binge-plus" />)
+      render(<Page path="/projects/binge" />)
       const nav = screen.getByRole('navigation', { name: 'Sections' })
       expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/#projects', '/#skills', '/#about', '/#contact'])
       expect(MockIntersectionObserver.live).toHaveLength(0)
@@ -170,7 +170,7 @@ describe('Navbar', () => {
     })
 
     it('does not scroll in place when a tab is clicked (the router goes home)', async () => {
-      render(<Page path="/projects/binge-plus" />)
+      render(<Page path="/projects/binge" />)
       await userEvent.click(tab('About'))
       expect(scrollIntoView()).not.toHaveBeenCalled()
     })
