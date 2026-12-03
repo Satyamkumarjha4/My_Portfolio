@@ -33,7 +33,7 @@
       "PostgreSQL"
     ],
     "imageUrl": "/project_images/socra/1.webp",
-    "imageAlt": "Socra building a lesson on plate tectonics: a progress bar at 25% above the list of build steps, next to a card showing the learner’s starting level",
+    "imageAlt": "Socra’s quick check on binary search, question 3 of 10: which expression finds the middle index, with the first of four options selected and an “I don’t know this yet” button",
     "featured": true,
     "status": "in-progress",
     "role": "Design and build, solo",
@@ -91,13 +91,13 @@
     "screenshots": [
       {
         "src": "/project_images/socra/1.webp",
-        "alt": "Socra building a lesson on plate tectonics: a progress bar at 25% above the list of build steps, next to a card showing the learner’s starting level",
-        "caption": "Run progress while a lesson builds"
+        "alt": "Socra’s quick check on binary search, question 3 of 10: which expression finds the middle index, with the first of four options selected and an “I don’t know this yet” button",
+        "caption": "Diagnostic quiz, mid-answer"
       },
       {
         "src": "/project_images/socra/2.webp",
-        "alt": "Socra’s quick check answers for plate tectonics: a score of 5 out of 10, results by difficulty, and the first question with the chosen answer marked correct",
-        "caption": "Quick check answers after the diagnostic"
+        "alt": "A Socra lesson page: key points above a step-through of binary search on a ten-item array, at step 2 of 3 with the low, middle and high markers shown",
+        "caption": "Lesson with an interactive in use"
       }
     ],
     "readme": false,
@@ -367,7 +367,7 @@
       "Streamlit"
     ],
     "imageUrl": "/project_images/dbllm/1.webp",
-    "imageAlt": "DBLLM answering a request for revenue per product category with a short list of totals and a bar chart",
+    "imageAlt": "DBLLM listing the five largest orders in a demo shop database, with a sentence per order and a table of customer name, order date and total",
     "githubUrl": "https://github.com/Satyamkumarjha4/DBLLM",
     "featured": true,
     "status": "completed",
@@ -415,13 +415,13 @@
     "screenshots": [
       {
         "src": "/project_images/dbllm/1.webp",
-        "alt": "DBLLM answering a request for revenue per product category with a short list of totals and a bar chart",
-        "caption": "A bar-chart answer"
+        "alt": "DBLLM listing the five largest orders in a demo shop database, with a sentence per order and a table of customer name, order date and total",
+        "caption": "A join question with its table"
       },
       {
         "src": "/project_images/dbllm/2.webp",
-        "alt": "DBLLM answering how many units were sold in each product category with a sentence and a four-row table",
-        "caption": "A join question with its table"
+        "alt": "DBLLM answering how many orders each customer has placed: its progress steps, a list of counts, a text chart and a bar chart by customer name",
+        "caption": "A bar-chart answer"
       }
     ],
     "sortOrder": 2,
@@ -502,7 +502,7 @@
       "TMDb API"
     ],
     "imageUrl": "/project_images/movie/1.webp",
-    "imageAlt": "Movie Buddy showing a selected film’s poster and details, with a row of four recommended films below",
+    "imageAlt": "Movie Buddy with Interstellar selected and eight recommendations asked for: its poster, rating, year, overview, genres, cast and director",
     "githubUrl": "https://github.com/Satyamkumarjha4/Movie_Recomendation_System",
     "demoUrl": "https://movie-recomendation-system-skj.streamlit.app/",
     "featured": true,
@@ -538,8 +538,13 @@
     "screenshots": [
       {
         "src": "/project_images/movie/1.webp",
-        "alt": "Movie Buddy showing a selected film’s poster and details, with a row of four recommended films below",
+        "alt": "Movie Buddy with Interstellar selected and eight recommendations asked for: its poster, rating, year, overview, genres, cast and director",
         "caption": "A selected film with details"
+      },
+      {
+        "src": "/project_images/movie/2.webp",
+        "alt": "Movie Buddy’s eight recommendations for Interstellar in two rows of posters, each with a title, rating and year",
+        "caption": "A row of recommendations"
       }
     ],
     "sortOrder": 3,
@@ -838,7 +843,7 @@
       "Flask"
     ],
     "imageUrl": "/project_images/car/1.webp",
-    "imageAlt": "The Car Price Predictor form: car age, distance driven, seller, fuel and transmission type, mileage, engine, power and seats, with a Predict button",
+    "imageAlt": "The Car Price Predictor form filled in for a five-year-old petrol manual car, with the predicted price 489438 below the button",
     "githubUrl": "https://github.com/Satyamkumarjha4/Car_Price_Predictor",
     "demoUrl": "https://car-price-predictor-4aiw.onrender.com/",
     "status": "completed",
@@ -859,8 +864,13 @@
     "screenshots": [
       {
         "src": "/project_images/car/1.webp",
-        "alt": "The Car Price Predictor form: car age, distance driven, seller, fuel and transmission type, mileage, engine, power and seats, with a Predict button",
-        "caption": "The prediction form"
+        "alt": "The Car Price Predictor form filled in for a five-year-old petrol manual car, with the predicted price 489438 below the button",
+        "caption": "A prediction on screen"
+      },
+      {
+        "src": "/project_images/car/2.webp",
+        "alt": "The Car Price Predictor home page: a short description, how the model works with the attributes it reads, and the technology behind it",
+        "caption": "The home page"
       }
     ],
     "sortOrder": 6,
@@ -903,7 +913,7 @@
       "Minimax"
     ],
     "imageUrl": "/project_images/ttt/1.webp",
-    "imageAlt": "A Tic-Tac-Toe game in single-player mode on hard difficulty, with the X and O marks on the board",
+    "imageAlt": "A Tic-Tac-Toe game in progress in single-player mode on hard difficulty, with two X and two O marks on the board",
     "githubUrl": "https://github.com/Satyamkumarjha4/AI_Projects",
     "demoUrl": "https://minmax-tic-tac-toe.streamlit.app/",
     "status": "completed",
@@ -924,8 +934,13 @@
     "screenshots": [
       {
         "src": "/project_images/ttt/1.webp",
-        "alt": "A Tic-Tac-Toe game in single-player mode on hard difficulty, with the X and O marks on the board",
+        "alt": "A Tic-Tac-Toe game in progress in single-player mode on hard difficulty, with two X and two O marks on the board",
         "caption": "A game against the hard AI"
+      },
+      {
+        "src": "/project_images/ttt/2.webp",
+        "alt": "A full Tic-Tac-Toe board with the message that the game is a draw and a Replay button",
+        "caption": "A finished game"
       }
     ],
     "readme": false,
@@ -1053,7 +1068,7 @@
       "SQLite"
     ],
     "imageUrl": "/project_images/contact/1.webp",
-    "imageAlt": "Contact Manager’s form for adding a contact, with name, phone, email and address fields and a sidebar of actions",
+    "imageAlt": "Contact Manager’s list of five made-up contacts with phone, email and address, beside a sidebar of actions",
     "demoUrl": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
     "status": "completed",
     "period": {
@@ -1077,8 +1092,13 @@
     "screenshots": [
       {
         "src": "/project_images/contact/1.webp",
-        "alt": "Contact Manager’s form for adding a contact, with name, phone, email and address fields and a sidebar of actions",
-        "caption": "The add contact form"
+        "alt": "Contact Manager’s list of five made-up contacts with phone, email and address, beside a sidebar of actions",
+        "caption": "The contact list"
+      },
+      {
+        "src": "/project_images/contact/2.webp",
+        "alt": "Contact Manager’s add form filled in for a made-up contact, with the message that the contact was added",
+        "caption": "The add form"
       }
     ],
     "readme": false,

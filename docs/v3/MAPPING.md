@@ -56,6 +56,13 @@ the `srcset` from that naming (`src/content/images.ts`). Screenshot 1 is also th
 Share cards need PNG or JPEG, so a project with a WebP cover shares `public/og-image.png`.
 `public/project_images/placeholder.svg` stays for a project added without a picture.
 
+Where a shot did not come from the app as deployed or committed (December 2026):
+
+- Car price: run locally with scikit-learn 1.6.1. The live app cannot load its model with a newer one.
+  The app clears its form on submit, so the same values were typed back in beside the price.
+- Contact Manager: run locally with an empty database, because the live one is shared by all visitors.
+- DBLLM: run locally with another planner model, because the committed ones answered 404.
+
 ## Not stored
 
 | What | Why |
@@ -69,9 +76,9 @@ Share cards need PNG or JPEG, so a project with a WebP cover shares `public/og-i
 ## Missing from the source
 
 - Screenshots for these `shots` captions (not in `projects.json` until the images exist):
-  Socra “Diagnostic quiz, mid-answer”, “Lesson with an interactive in use”, “Staff console: model routing”;
+  Socra “Staff console: model routing”;
   MedPredict AI “Patient history (invented data)”; DBLLM “‘Delete all rows’ refused”, “Insert form filled from a sentence”;
-  Movie Buddy “A row of recommendations”, “A non-superhero pick”; Food item detection “Its JSON list”.
+  Movie Buddy “A non-superhero pick”; Food item detection “Its JSON list”.
 - `public/photos/satyam-1..3.jpg`.
 - Demo videos.
 - Team size for MedPredict AI and Binge+ (both team projects).
