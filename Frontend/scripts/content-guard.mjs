@@ -2,22 +2,22 @@
 // a forbidden term, or a phone number. Runs with validate-content (content and public/) and in
 // postbuild (dist/).
 //
-// The forbidden terms are stored only as SHA-256 hashes of the lowercased words. Every word of a
-// scanned text, and every pair of neighbouring words, is hashed and compared. To add a term:
-//   node -e "console.log(require('crypto').createHash('sha256').update('the term').digest('hex'))"
+// The forbidden terms are not in the repository. They come from the environment variable
+// CONTENT_FORBIDDEN_TERMS, one term per line (a CI secret). Whole words and phrases are matched,
+// in any case: "Foo Bar" also matches "foo-bar" and "FOO_BAR", but not "foobar" or "foo barn".
+// Without the variable the term scan is skipped with a warning; the phone-number scan always runs.
 // A report names the file and line, never the term or the number.
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 
-export const FORBIDDEN_HASHES = new Set([
-  '7c16e5ae869b5bcb80dccb52a7a6ff632019e5767996788f3a2083c6e62a376c',
-  'd64666e3d00976b1b2dc2e69923171837838bfe782cb37be2b2a556cfe612e17',
-  'eb070bcd558c431247a91806eb17334b18d9bae30a33962857a66349e00ae2b1',
-  'd400ead28db31f3be24849dddabaa5bc9f03ecf02604b1fc441e6dfe6fb4225b',
-  'db8f2441cdb688013ed3100a3b75984c4c9faa8250225a392b7b55229e184769',
-  '85262adf74518bbb70c7cb94cd6159d91669e5a81edf1efebd543eadbda9fa2b',
-]);
+export const TERMS_VARIABLE = 'CONTENT_FORBIDDEN_TERMS';
+
+// Words are runs of letters and digits; everything else separates them.
+const WORD = /[\p{L}\p{N}]+/gu;
+const normalise = (term) => (term.toLowerCase().match(WORD) ?? []).join(' ');
+
+// The terms of a multi-line string, each as its lowercased words joined by single spaces.
+export const parseTerms = (value = '') => new Set(value.split(/\r?\n/).map(normalise).filter(Boolean));
 
 export const CONTENT_TARGETS = ['src/content', 'src/config', 'src/generated', 'index.html', 'public'];
 export const DIST_TARGETS = ['dist'];
@@ -44,19 +44,17 @@ const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 // Blanks a stretch out without moving anything, so line numbers stay right.
 const blank = (match) => match.replace(/[^\n]/g, '_');
 
-export const findForbidden = (text, hashes = FORBIDDEN_HASHES, cache = new Map()) => {
-  const isForbidden = (phrase) => {
-    let hit = cache.get(phrase);
-    if (hit === undefined) cache.set(phrase, (hit = hashes.has(createHash('sha256').update(phrase).digest('hex'))));
-    return hit;
-  };
+export const findForbidden = (text, terms) => {
+  if (!terms.size) return [];
+  const longest = Math.max(...[...terms].map((t) => t.split(' ').length));
+  const words = [...text.matchAll(WORD)].map((m) => ({ lower: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length }));
   const found = [];
-  let previous = null;
-  for (const { 0: word, index } of text.matchAll(/[\p{L}\p{N}]+/gu)) {
-    const lower = word.toLowerCase();
-    if (isForbidden(lower)) found.push({ index, length: word.length });
-    if (previous && isForbidden(`${previous.lower} ${lower}`)) found.push({ index: previous.index, length: index + word.length - previous.index });
-    previous = { lower, index };
+  for (let i = 0; i < words.length; i++) {
+    let phrase = '';
+    for (let n = 0; n < longest && i + n < words.length; n++) {
+      phrase = n ? `${phrase} ${words[i + n].lower}` : words[i].lower;
+      if (terms.has(phrase)) found.push({ index: words[i].start, length: words[i + n].end - words[i].start });
+    }
   }
   return found;
 };
@@ -76,19 +74,18 @@ const walk = (abs) => {
 };
 
 // Hides any forbidden term in a file's own name before it is printed.
-const masked = (file, hashes, cache) =>
-  findForbidden(file, hashes, cache).reduce((out, { index, length }) => out.slice(0, index) + '*'.repeat(length) + out.slice(index + length), file);
+const masked = (file, terms) =>
+  findForbidden(file, terms).reduce((out, { index, length }) => out.slice(0, index) + '*'.repeat(length) + out.slice(index + length), file);
 
-export const runGuard = ({ root, targets, hashes = FORBIDDEN_HASHES }) => {
+export const runGuard = ({ root, targets, terms = parseTerms(process.env[TERMS_VARIABLE]) }) => {
   const problems = [];
   const unchecked = [];
-  const cache = new Map();
   let files = 0;
   for (const target of targets) {
     for (const abs of walk(path.join(root, target))) {
       const file = path.relative(root, abs).split(path.sep).join('/');
       if (TEST_FILE.test(file)) continue;
-      const shown = masked(file, hashes, cache);
+      const shown = masked(file, terms);
       if (shown !== file) problems.push(`${shown}: forbidden term in the file name`);
       if (BINARY.test(file)) {
         if (/\.pdf$/i.test(file)) unchecked.push(shown);
@@ -99,22 +96,26 @@ export const runGuard = ({ root, targets, hashes = FORBIDDEN_HASHES }) => {
       const report = (found, what) => {
         for (const line of new Set(found.map((f) => lineOf(text, f.index)))) problems.push(`${shown}:${line}: ${what}`);
       };
-      report(findForbidden(text, hashes, cache), 'forbidden term');
+      report(findForbidden(text, terms), 'forbidden term');
       report(findPhones(text, file), 'looks like a phone number (10 or more digits)');
     }
   }
-  return { problems, unchecked, files };
+  return { problems, unchecked, files, terms: terms.size };
 };
 
 // For the build scripts: prints the result and says whether it passed.
 export const checkGuard = (options, log = console) => {
-  const { problems, unchecked, files } = runGuard(options);
+  const { problems, unchecked, files, terms } = runGuard(options);
+  if (!terms) {
+    log.warn(`[content-guard] WARNING: ${TERMS_VARIABLE} is not set, so the forbidden-term scan is SKIPPED. Only phone numbers are checked.`);
+  }
   for (const file of unchecked) log.warn(`[content-guard] not checked, read it yourself: ${file}`);
   if (problems.length) {
     log.error(`[content-guard] ${problems.length} problem(s):`);
     for (const p of problems) log.error(`  - ${p}`);
     return false;
   }
-  log.log(`[content-guard] ok: ${files} files in ${options.targets.join(', ')}`);
+  const checked = terms ? `phone numbers and ${terms} forbidden term(s)` : 'phone numbers only';
+  log.log(`[content-guard] ok: ${files} files in ${options.targets.join(', ')} (${checked})`);
   return true;
 };

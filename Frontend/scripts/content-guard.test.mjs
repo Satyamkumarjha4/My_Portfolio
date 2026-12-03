@@ -1,35 +1,44 @@
 // @vitest-environment node
-// Everything here is made up: the terms, their hashes and the numbers.
+// Everything here is made up: the terms and the numbers.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CONTENT_TARGETS, FORBIDDEN_HASHES, checkGuard, findForbidden, findPhones, runGuard } from './content-guard.mjs'
+import { CONTENT_TARGETS, TERMS_VARIABLE, checkGuard, findForbidden, findPhones, parseTerms, runGuard } from './content-guard.mjs'
 
-const sha = (s) => createHash('sha256').update(s).digest('hex')
-const hashes = new Set([sha('zorblat'), sha('quux widgets')])
+const terms = parseTerms('Zorblat\nQuux Widgets\n')
 // Put together at run time, so this file holds no long digit run itself.
 const digits = (...parts) => parts.join('')
 const PHONE_LIKE = digits('98765', '43210')
 
 describe('forbidden terms', () => {
   it.each(['Zorblat', 'we met ZORBLAT.', 'zorblat-labs', 'a_zorblat_b', 'https://zorblat.example/x', '"company":"Zorblat"'])('finds the word in %j', (text) => {
-    expect(findForbidden(text, hashes)).toHaveLength(1)
+    expect(findForbidden(text, terms)).toHaveLength(1)
   })
 
   it.each(['Quux Widgets', 'quux-widgets', 'quux_widgets', 'QUUX\nwidgets'])('finds the two-word term in %j', (text) => {
-    expect(findForbidden(text, hashes)).toHaveLength(1)
+    expect(findForbidden(text, terms)).toHaveLength(1)
   })
 
   it.each(['zorblats', 'prezorblat', 'zor blat', 'quux', 'widgets quux', 'quux and widgets'])('leaves %j alone', (text) => {
-    expect(findForbidden(text, hashes)).toEqual([])
+    expect(findForbidden(text, terms)).toEqual([])
   })
 
-  it('stores the real terms as hashes only', () => {
-    expect(FORBIDDEN_HASHES.size).toBe(6)
-    for (const h of FORBIDDEN_HASHES) expect(h).toMatch(/^[0-9a-f]{64}$/)
+  it('finds nothing when there are no terms', () => {
+    expect(findForbidden('zorblat quux widgets', new Set())).toEqual([])
+  })
+
+  it('reads one term per line, whatever the case, spacing, punctuation or line ending', () => {
+    expect([...parseTerms('  Zorblat \r\n\r\nQUUX   Widgets\nfoo-bar\n \n---\n')]).toEqual(['zorblat', 'quux widgets', 'foo bar'])
+    expect(parseTerms(undefined).size).toBe(0)
+    expect(parseTerms('').size).toBe(0)
+  })
+
+  it('matches a three-word term only as a whole', () => {
+    const long = parseTerms('one two three')
+    expect(findForbidden('so: one-two three!', long)).toHaveLength(1)
+    expect(findForbidden('one two, and three', long)).toEqual([])
   })
 })
 
@@ -81,16 +90,19 @@ describe('runGuard', () => {
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-'))
   })
-  afterEach(() => fs.rmSync(root, { recursive: true, force: true }))
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    fs.rmSync(root, { recursive: true, force: true })
+  })
 
-  const run = () => runGuard({ root, targets: ['content', 'public'], hashes })
+  const run = () => runGuard({ root, targets: ['content', 'public'], terms })
 
   it('passes clean files, and skips tests, images and missing folders', () => {
     write('content/a.json', '{"a": "fine"}')
     write('content/a.test.ts', `zorblat ${PHONE_LIKE}`)
     write('public/photo.png', `zorblat ${PHONE_LIKE}`)
-    expect(run()).toEqual({ problems: [], unchecked: [], files: 1 })
-    expect(runGuard({ root, targets: ['nowhere'], hashes }).files).toBe(0)
+    expect(run()).toEqual({ problems: [], unchecked: [], files: 1, terms: 2 })
+    expect(runGuard({ root, targets: ['nowhere'], terms }).files).toBe(0)
   })
 
   it('reports the file and line, never the term or the number', () => {
@@ -114,10 +126,28 @@ describe('runGuard', () => {
   it('checkGuard returns whether it passed', () => {
     const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
     write('content/a.txt', 'fine')
-    expect(checkGuard({ root, targets: ['content'], hashes }, log)).toBe(true)
+    expect(checkGuard({ root, targets: ['content'], terms }, log)).toBe(true)
     write('content/b.txt', 'quux widgets')
-    expect(checkGuard({ root, targets: ['content'], hashes }, log)).toBe(false)
+    expect(checkGuard({ root, targets: ['content'], terms }, log)).toBe(false)
     expect(JSON.stringify(log.error.mock.calls)).not.toMatch(/quux/)
+    expect(log.warn).not.toHaveBeenCalled()
+  })
+
+  it(`reads the terms from ${TERMS_VARIABLE}`, () => {
+    write('content/a.txt', 'a Zorblat here')
+    vi.stubEnv(TERMS_VARIABLE, 'zorblat')
+    expect(runGuard({ root, targets: ['content'] }).problems).toEqual(['content/a.txt:1: forbidden term'])
+  })
+
+  it.each([undefined, '', ' \n '])('without terms (%j) warns, skips the term scan and still checks phone numbers', (value) => {
+    vi.stubEnv(TERMS_VARIABLE, value)
+    const log = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
+    write('content/a.txt', 'zorblat')
+    expect(checkGuard({ root, targets: ['content'] }, log)).toBe(true)
+    expect(log.warn.mock.calls.join()).toMatch(/CONTENT_FORBIDDEN_TERMS is not set.*SKIPPED/)
+    expect(log.log.mock.calls.join()).toMatch(/phone numbers only/)
+    write('content/b.txt', PHONE_LIKE)
+    expect(checkGuard({ root, targets: ['content'] }, log)).toBe(false)
   })
 })
 
