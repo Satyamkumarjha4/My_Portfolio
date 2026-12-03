@@ -35,7 +35,7 @@ describe('resolveReadmeSource from githubUrl', () => {
   })
 
   it('a /blob/ URL (one file) is skipped: a file says nothing about the project', () => {
-    expect(skipped('https://github.com/Satyamkumarjha4/CodSoft/blob/main/STcontact.py')).toBe('file')
+    expect(skipped('https://github.com/Satyamkumarjha4/tasks/blob/main/app.py')).toBe('file')
   })
 
   it('a user or organisation page is skipped', () => {
@@ -83,21 +83,25 @@ describe('resolveReadmeSource with an explicit readme setting', () => {
 describe('the real projects', () => {
   const real = projectsJson as unknown as Project[]
   const bySlug = Object.fromEntries(real.map((p) => [p.slug, resolveReadmeSource(p)]))
+  const repo = (name: string) => ({ kind: 'source', source: { owner: 'Satyamkumarjha4', repo: name, ref: undefined, path: undefined } })
 
-  it('only the two projects with a repository link get a README', () => {
-    expect(bySlug['car-price-predictor']).toEqual({ kind: 'source', source: { owner: 'Satyamkumarjha4', repo: 'Car_Price_Predictor', ref: undefined, path: undefined } })
-    expect(bySlug['movie-buddy']).toEqual({ kind: 'source', source: { owner: 'Satyamkumarjha4', repo: 'Movie_Recomendation_System', ref: undefined, path: undefined } })
+  it('only the projects with a public repository of their own get a README', () => {
+    expect(bySlug.dbllm).toEqual(repo('DBLLM'))
+    expect(bySlug.movie).toEqual(repo('Movie_Recomendation_System'))
+    expect(bySlug.car).toEqual(repo('Car_Price_Predictor'))
+    expect(Object.values(bySlug).filter((r) => r.kind === 'source')).toHaveLength(3)
   })
 
-  it('the other three are switched off by their readme setting', () => {
-    for (const slug of ['binge-plus', 'contact-manager', 'tic-tac-toe-ai']) expect(bySlug[slug], slug).toEqual({ kind: 'skipped', reason: 'disabled' })
+  it('the others are switched off by their readme setting', () => {
+    for (const slug of ['socra', 'med', 'food', 'lab', 'ttt', 'binge', 'contact']) expect(bySlug[slug], slug).toEqual({ kind: 'skipped', reason: 'disabled' })
   })
 
-  it('and would be skipped on their links alone too (an account page and two single files)', () => {
-    const links = Object.fromEntries(real.map((p) => [p.slug, resolveReadmeSource({ githubUrl: p.githubUrl })]))
-    expect(links['binge-plus']).toEqual({ kind: 'skipped', reason: 'profile' })
-    expect(links['contact-manager']).toEqual({ kind: 'skipped', reason: 'file' })
-    expect(links['tic-tac-toe-ai']).toEqual({ kind: 'skipped', reason: 'file' })
+  it('Socra, Lab booking software and Contact Manager carry no repository link at all', () => {
+    for (const slug of ['socra', 'lab', 'contact']) {
+      const p = real.find((x) => x.slug === slug)!
+      expect(p.githubUrl, slug).toBeUndefined()
+      expect(resolveReadmeSource({ githubUrl: p.githubUrl }), slug).toEqual({ kind: 'skipped', reason: 'not-github' })
+    }
   })
 })
 

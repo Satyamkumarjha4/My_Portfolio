@@ -46,7 +46,7 @@ describe('ScrollToTop', () => {
 
   it('starts a new page at the top', () => {
     setup()
-    act(() => navigate('/projects/binge-plus'))
+    act(() => navigate('/projects/binge'))
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 0)
   })
 
@@ -68,7 +68,7 @@ describe('ScrollToTop', () => {
   it('on Back, returns to where that page was scrolled to', async () => {
     setup()
     await scrolledTo(640)
-    act(() => navigate('/projects/binge-plus')) // a new page: top
+    act(() => navigate('/projects/binge')) // a new page: top
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 0)
     await scrolledTo(120)
     act(() => navigate(-1)) // Back
@@ -81,7 +81,7 @@ describe('ScrollToTop', () => {
     document.body.innerHTML = '<section id="projects"></section>'
     setup('/#projects')
     await scrolledTo(900)
-    act(() => navigate('/projects/binge-plus'))
+    act(() => navigate('/projects/binge'))
     scrollIntoView().mockClear()
     act(() => navigate(-1))
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 900)
@@ -91,7 +91,7 @@ describe('ScrollToTop', () => {
   it('does not restore on a normal (push) navigation to a page seen before', async () => {
     setup()
     await scrolledTo(500)
-    act(() => navigate('/projects/binge-plus'))
+    act(() => navigate('/projects/binge'))
     act(() => navigate('/'))
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 0)
   })

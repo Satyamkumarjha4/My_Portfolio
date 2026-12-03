@@ -47,13 +47,13 @@ describe('sortAchievements', () => {
 describe('sortTechStacks', () => {
   it('orders categories by enum declaration (not alphabetically), then name', () => {
     const out = sortTechStacks([
-      tech({ id: '1', category: 'Tools', name: 'Git' }),
-      tech({ id: '2', category: 'Databases', name: 'Postgres' }),
+      tech({ id: '1', category: 'Also familiar', name: 'Java' }),
+      tech({ id: '2', category: 'Data', name: 'Postgres' }),
       tech({ id: '3', category: 'Languages', name: 'Python' }),
       tech({ id: '4', category: 'Frontend', name: 'React' }),
       tech({ id: '5', category: 'Languages', name: 'C' }),
     ])
-    expect(out.map((t) => t.id)).toEqual(['5', '3', '4', '2', '1'])
+    expect(out.map((t) => t.id)).toEqual(['5', '3', '2', '4', '1'])
   })
 })
 

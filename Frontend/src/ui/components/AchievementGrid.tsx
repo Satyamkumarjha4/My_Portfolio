@@ -21,7 +21,7 @@ interface AchievementGridProps {
 
 const AchievementGrid: React.FC<AchievementGridProps> = ({
   title = "My Certifications & Achievements",
-  subtitle = "A showcase of my professional accomplishments and milestones",
+  subtitle = "Course certificates and school sports results",
   headingLevel = 2,
 }) => {
   const Heading = headingLevel === 3 ? "h3" : "h2"

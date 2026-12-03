@@ -216,7 +216,6 @@ export const validateForm = (form: ProjectForm, takenSlugs: readonly string[]): 
 
     if (form.summary.trim().length > 160) errors.summary = 'Summary is longer than 160 characters';
     if (form.githubUrl.trim() && !isHttpUrl(form.githubUrl.trim())) errors.githubUrl = 'Please enter a valid GitHub URL';
-    if (!form.githubUrl.trim()) errors.githubUrl = 'GitHub URL is required';
     if (form.demoUrl.trim() && !isHttpUrl(form.demoUrl.trim())) errors.demoUrl = 'Please enter a valid demo URL';
     if (!form.imageUrl.trim()) errors.imageUrl = 'Please enter an image URL or upload one';
 
@@ -275,7 +274,6 @@ export const formToProject = (form: ProjectForm, id = 'preview'): Project => {
         techStack: [],
         tags: [],
         imageUrl: '',
-        githubUrl: '',
         ...payload,
     } as Project;
 };

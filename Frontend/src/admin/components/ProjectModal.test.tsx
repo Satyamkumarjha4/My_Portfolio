@@ -84,10 +84,10 @@ describe('ProjectModal: slug', () => {
     const user = userEvent.setup()
     renderModal({ existingProject: real[0] })
     const slug = screen.getByLabelText(/Slug/)
-    expect(slug).toHaveValue('binge-plus')
+    expect(slug).toHaveValue('socra')
     expect(slug).toHaveAttribute('readonly')
     await user.type(screen.getByLabelText(/Project Title/), ' X') // title edits never rewrite an existing slug
-    expect(slug).toHaveValue('binge-plus')
+    expect(slug).toHaveValue('socra')
 
     await user.click(screen.getByRole('button', { name: /Unlock/ }))
     expect(slug).not.toHaveAttribute('readonly')
@@ -230,7 +230,7 @@ describe('ProjectModal: Preview tab', () => {
 describe('ProjectModal: README tab', () => {
   it('shows what the cached README says for the project, and how to refresh it', async () => {
     const user = userEvent.setup()
-    renderModal({ existingProject: real[3] }) // movie-buddy: a cached README
+    renderModal({ existingProject: real[3] }) // movie: a cached README
     await user.click(screen.getByRole('tab', { name: 'README' }))
     const status = await screen.findByText(/Cached: ok · Satyamkumarjha4\/Movie_Recomendation_System/)
     expect(status.closest('[data-testid="readme-cache-status"]')).toHaveAttribute('role', 'status')
@@ -241,7 +241,7 @@ describe('ProjectModal: README tab', () => {
 
   it('shows why a project that is switched off has no README', async () => {
     const user = userEvent.setup()
-    renderModal({ existingProject: real[0] }) // binge-plus: readme false
+    renderModal({ existingProject: real[0] }) // socra: readme false
     await user.click(screen.getByRole('tab', { name: 'README' }))
     expect(await screen.findByText(/Skipped: README is switched off for this project\./)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Off/ })).toBeChecked()
@@ -256,7 +256,7 @@ describe('ProjectModal: README tab', () => {
 
   it('keeps the three choices: Auto, Custom repository (with path and ref), Off', async () => {
     const user = userEvent.setup()
-    renderModal({ existingProject: real[1] })
+    renderModal({ existingProject: real[2] })
     await user.click(screen.getByRole('tab', { name: 'README' }))
     expect(screen.getByRole('radio', { name: /Auto/ })).toBeChecked()
     await user.click(screen.getByRole('radio', { name: /Custom repository/ }))

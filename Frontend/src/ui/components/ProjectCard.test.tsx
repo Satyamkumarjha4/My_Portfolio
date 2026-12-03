@@ -112,6 +112,6 @@ describe('ProjectsSection', () => {
   it('is the "projects" region, named Projects, with the existing subtitle', () => {
     render(<MemoryRouter><ProjectsSection /></MemoryRouter>)
     expect(screen.getByRole('region', { name: 'Projects' })).toHaveAttribute('id', 'projects')
-    expect(screen.getByText(/A collection of my most significant work/)).toBeInTheDocument()
+    expect(screen.getByText('Projects I have built, each with a case study.')).toBeInTheDocument()
   })
 })

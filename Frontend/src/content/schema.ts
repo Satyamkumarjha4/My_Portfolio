@@ -61,7 +61,8 @@ const projectSchema = z.strictObject({
   tags: stringList,
   imageUrl: imageRef,
   imageAlt: optText(200),
-  githubUrl: httpUrl,
+  // Absent = no repository link is shown.
+  githubUrl: httpUrl.optional(),
   demoUrl: httpUrl.nullish(),
   featured: z.boolean().optional(),
   status: z.enum(PROJECT_STATUSES).optional(),
@@ -101,8 +102,8 @@ const techStackSchema = z.strictObject({
   id,
   name: text(100),
   category: z.enum(TECH_CATEGORIES),
-  proficiency: z.number().int().min(1).max(100),
-  description: text(1000),
+  proficiency: z.number().int().min(1).max(100).optional(),
+  description: optText(1000),
   iconName: text(100),
 });
 

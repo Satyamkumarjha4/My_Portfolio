@@ -17,15 +17,17 @@ const TechCard: React.FC<TechCardProps> = ({ tech, isHovered, onMouseEnter, onMo
     switch (category) {
       case "Languages":
         return "bg-blue-100 border-blue-500 text-blue-700"
-      case "Frontend":
+      case "AI / agents":
         return "bg-purple-100 border-purple-500 text-purple-700"
-      case "Python_Frameworks":
-        return "bg-green-100 border-green-500 text-green-700"
-      case "Databases":
-        return "bg-red-100 border-red-500 text-red-700"
-      case "Data_Science":
+      case "ML / vision":
         return "bg-yellow-100 border-yellow-500 text-yellow-700"
-      case "Tools":
+      case "Backend":
+        return "bg-green-100 border-green-500 text-green-700"
+      case "Data":
+        return "bg-red-100 border-red-500 text-red-700"
+      case "Frontend":
+        return "bg-sky-100 border-sky-500 text-sky-700"
+      case "Automation and deploy":
         return "bg-indigo-100 border-indigo-500 text-indigo-700"
       default:
         return "bg-gray-100 border-gray-500 text-gray-700"
@@ -87,15 +89,19 @@ const TechCard: React.FC<TechCardProps> = ({ tech, isHovered, onMouseEnter, onMo
                 {tech.name}
               </h3>
 
-              {/* Circular progress indicator */}
-              <div className="mb-2">
-                <CircularProgress value={tech.proficiency} />
-              </div>
+              {/* Circular progress indicator, only for entries that rate themselves */}
+              {tech.proficiency !== undefined && (
+                <div className="mb-2">
+                  <CircularProgress value={tech.proficiency} />
+                </div>
+              )}
 
               {/* Description */}
-              <p className={`text-xs text-center line-clamp-2 ${textClass} opacity-90`}>
-                {tech.description}
-              </p>
+              {tech.description && (
+                <p className={`text-xs text-center line-clamp-2 ${textClass} opacity-90`}>
+                  {tech.description}
+                </p>
+              )}
             </m.div>
           )}
         </AnimatePresence>

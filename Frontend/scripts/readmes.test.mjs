@@ -371,13 +371,14 @@ describe('the committed cache', () => {
       expect(c.slug).toBe(p.slug);
       expect(['ok', 'not-found', 'skipped', 'too-large']).toContain(c.status);
       if (c.status === 'skipped') expect(c.reason).toBeTruthy();
-      if (c.status === 'ok') expect(c.html.length).toBeGreaterThan(0);
+      // a README that is only a heading renders to nothing, and the page then hides the section
+      if (c.status === 'ok') expect(c.html.length > 0).toBe(c.textLength > 0);
     }
   });
 
-  it('the projects switched off have skipped files; the other two have a README', () => {
+  it('the projects switched off have skipped files; the public repositories have a README', () => {
     const status = Object.fromEntries(projects.map((p) => [p.slug, JSON.parse(fs.readFileSync(path.join(cacheDir, `${p.slug}.json`), 'utf8')).status]));
-    expect(status).toEqual({ 'binge-plus': 'skipped', 'car-price-predictor': 'ok', 'contact-manager': 'skipped', 'movie-buddy': 'ok', 'tic-tac-toe-ai': 'skipped' });
+    expect(status).toEqual({ socra: 'skipped', med: 'skipped', dbllm: 'ok', movie: 'ok', food: 'skipped', lab: 'skipped', car: 'ok', ttt: 'skipped', binge: 'skipped', contact: 'skipped' });
   });
 
   it('the stored HTML passes the same safety rules as freshly rendered HTML (no scripts, handlers, style, frames)', () => {

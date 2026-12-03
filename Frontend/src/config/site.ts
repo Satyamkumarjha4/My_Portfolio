@@ -5,10 +5,6 @@ export const site = {
   name: "Satyam Kumar Jha",
   url: import.meta.env.VITE_SITE_URL,
   email: "satyamjha4@gmail.com",
-  phone: {
-    display: "+91 76830 95499",
-    tel: "+917683095499",
-  },
   github: {
     handle: "Satyamkumarjha4",
     url: "https://github.com/Satyamkumarjha4",

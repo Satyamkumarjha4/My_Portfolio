@@ -138,8 +138,8 @@ describe('validateForm', () => {
     for (const p of projects as Project[]) expect(validateForm(toForm(p), [])).toEqual({})
   })
 
-  it('requires title, description, slug, github URL and cover image', () => {
-    expect(Object.keys(validateForm(emptyForm(1), [])).sort()).toEqual(['description', 'githubUrl', 'imageUrl', 'slug', 'title'])
+  it('requires title, description, slug and cover image (the repository link is optional)', () => {
+    expect(Object.keys(validateForm(emptyForm(1), [])).sort()).toEqual(['description', 'imageUrl', 'slug', 'title'])
   })
 
   it('checks the slug format and duplicates', () => {
