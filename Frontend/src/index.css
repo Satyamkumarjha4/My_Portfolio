@@ -1,16 +1,90 @@
 @import "tailwindcss";
 
-/* The fixed header's height: sections and anchors leave this much room at the top. */
-:root {
-  --header-h: 3.5rem;
+/* The theme is a class on <html>, set before the first paint by the script in index.html. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- Fonts ------------------------------------------------------------------------------------
+   Latin subsets of the variable fonts, made by scripts/subset-fonts.sh (Archivo: weight 400-800,
+   width 100-125%; JetBrains Mono: weight 400-500). index.html preloads both.
+   The fallback faces are local fonts scaled to the same average width and line metrics, so
+   text does not move when the web font arrives. */
+@font-face {
+  font-family: "Archivo";
+  src: url("./assets/fonts/archivo-latin-var.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-style: normal;
+  font-display: swap;
 }
-@media (min-width: 768px) {
-  :root {
-    --header-h: 4rem;
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono-latin-var.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica"), local("Roboto");
+  size-adjust: 98.6%;
+  ascent-override: 89%;
+  descent-override: 21.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("Liberation Mono"), local("Menlo"), local("Consolas");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/* ---- Colours ----------------------------------------------------------------------------------
+   The values are CSS variables written into index.html from src/ui/theme/palettes.ts (light on
+   :root, dark on :root.dark). Here they become Tailwind colours: bg-bg, text-ink, border-rule, … */
+@theme inline {
+  --font-sans: "Archivo", "Archivo Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-focus: var(--focus);
+  /* The lines and stops of the line (stage 2) */
+  --color-main: var(--main);
+  --color-edu: var(--edu);
+  --color-work: var(--work);
+  --color-proj: var(--proj);
+  --color-hack: var(--hack);
+  --color-cert: var(--cert);
+  --color-paper: var(--paper);
+  --color-fill: var(--fill);
+  /* Case-file folders and paper (stage 3) */
+  --color-file-ink: var(--file-ink);
+  --color-file-muted: var(--file-muted);
+  --color-file-accent: var(--file-accent);
+  --color-file-folder: var(--file-folder);
+  --color-file-folder-edge: var(--file-folder-edge);
+  --color-file-paper: var(--file-paper);
+  --color-file-paper-back: var(--file-paper-back);
+  --color-file-paper-edge: var(--file-paper-edge);
+  --color-file-margin: var(--file-margin);
+  --color-file-clip: var(--file-clip);
+  --color-file-stamp: var(--file-stamp);
+  --color-file-photo: var(--file-photo);
+  --color-file-tab-off: var(--file-tab-off);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    /* The top bar scrolls away with the page, so anchors need only a little room. */
+    scroll-padding-top: 1rem;
   }
-}
-html {
-  scroll-padding-top: calc(var(--header-h) + 0.5rem);
 }
 
 /* Respect users who ask the OS for less motion */
@@ -25,10 +99,10 @@ html {
   }
 }
 
-/* Visible keyboard focus everywhere */
+/* Visible keyboard focus everywhere, in the colour of the current theme */
 :focus-visible {
-  outline: 2px solid #818cf8;
-  outline-offset: 2px;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 /* ---- A README from GitHub, shown on a project page (ReadmeSection) -------------------------

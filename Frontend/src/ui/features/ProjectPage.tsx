@@ -1,9 +1,11 @@
 import type React from "react"
 import { useParams } from "react-router-dom"
-import Navbar from "../components/Navbar"
+import SkipLink from "../components/shell/SkipLink"
+import TopBar from "../components/shell/TopBar"
 import Footer from "../components/Footer"
 import NotFound from "../components/NotFound"
 import ScrollToTopButton from "../components/ScrollToTopbutton"
+import MotionProvider from "../components/MotionProvider"
 import { ProjectView } from "../components/project/ProjectView"
 import { ReadmeSection } from "../components/project/ReadmeSection"
 import { countWrittenSections } from "../components/project/sections"
@@ -28,14 +30,15 @@ const ProjectPage: React.FC = () => {
   const readme =
     cache && readmeView(cache) !== "hidden" ? <ReadmeSection cache={cache} open={countWrittenSections(project) < 2} /> : undefined
   return (
-    <>
-      <Navbar />
+    <MotionProvider>
+      <SkipLink />
+      <TopBar />
       <main id="main-content" tabIndex={-1} className="min-h-screen bg-gray-900 focus:outline-none">
         <ProjectView project={project} prev={prev} next={next} readme={readme} />
       </main>
       <Footer />
       <ScrollToTopButton />
-    </>
+    </MotionProvider>
   )
 }
 

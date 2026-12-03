@@ -1,0 +1,51 @@
+import type React from "react"
+import { Link } from "react-router-dom"
+import { site } from "../../../config/site"
+import { latestCaseFile } from "../../../content/caseFiles"
+import { useContent } from "../../hooks/useContent"
+import SectionLink from "../SectionLink"
+import PhotoStack from "./PhotoStack"
+import { splitName } from "../../utils/names"
+
+const button = "inline-flex h-12 items-center rounded-full px-5 text-base font-semibold no-underline"
+
+// The first screen of the home page. Everything it says comes from site.ts and the projects.
+const Hero: React.FC = () => {
+  const latest = latestCaseFile(useContent("projects"))
+  const [first, rest] = splitName(site.name)
+
+  return (
+    <section id="top" aria-labelledby="hero-name" className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 pt-10 pb-10 sm:px-6 sm:pt-16">
+      <div className="min-w-0 flex-[999_1_560px]">
+        <p className="mb-[18px] flex items-center gap-2.5 font-mono text-[13px] text-muted">
+          <span aria-hidden="true" className="inline-block size-3.5 shrink-0 rounded-full border-4 border-work bg-bg" />
+          {site.statusLine}
+        </p>
+        <h1
+          id="hero-name"
+          tabIndex={-1}
+          className="text-[clamp(44px,7.2vw,92px)] leading-[0.95] font-extrabold tracking-[-0.02em] [font-stretch:125%] focus:outline-none"
+        >
+          {first} <br />
+          {rest}
+        </h1>
+        <p className="mt-6 max-w-[30ch] text-[clamp(20px,2.2vw,26px)] leading-[1.3] font-medium">{site.roleLine}</p>
+        <p className="mt-3.5 max-w-[56ch] text-base leading-[1.6] text-muted">{site.bio}</p>
+        <div className="mt-7 flex flex-wrap gap-2.5">
+          <SectionLink id="line" className={`${button} bg-ink text-bg`}>
+            Ride the line ↓
+          </SectionLink>
+          {latest && (
+            <Link to={`/projects/${latest.slug}`} className={`${button} border-[1.5px] border-ink text-ink`}>
+              Open the latest case file
+              <span className="sr-only">: {latest.title}</span>
+            </Link>
+          )}
+        </div>
+      </div>
+      <PhotoStack photos={site.photos} />
+    </section>
+  )
+}
+
+export default Hero

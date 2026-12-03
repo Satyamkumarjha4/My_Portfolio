@@ -18,7 +18,8 @@ export const canonicalFor = (siteUrl, pagePath) => `${siteUrl}${pagePath}`;
 
 // `page` is a RouteMeta (src/content/meta.ts): path, title, description and, for routes with a
 // share image of their own (the projects), image + imageAlt. `noindex` adds a robots meta tag.
-export const renderRoutePage = (template, { siteUrl, page, noindex = false }) => {
+// `preload` lists /assets/... JavaScript files the route needs at once (a lazily loaded page).
+export const renderRoutePage = (template, { siteUrl, page, noindex = false, preload = [] }) => {
   const url = canonicalFor(siteUrl, page.path);
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
@@ -50,6 +51,9 @@ export const renderRoutePage = (template, { siteUrl, page, noindex = false }) =>
     html = replaceOne(html, /<\/head>/, `  <script type="application/ld+json" id="${ROUTE_JSON_LD_ID}">${serializeJsonLd(jsonLd)}</script>\n  </head>`, '</head>');
   }
   if (noindex) html = replaceOne(html, /<\/head>/, '  <meta name="robots" content="noindex" />\n  </head>', '</head>');
+  for (const href of preload) {
+    html = replaceOne(html, /<\/head>/, `  <link rel="modulepreload" crossorigin href="${escapeHtml(href)}" />\n  </head>`, '</head>');
+  }
   return html;
 };
 
@@ -62,7 +66,8 @@ export const outputFileFor = (distDir, pagePath) =>
 // shows its own NotFound page.
 export const NOT_FOUND_FILE = '404.html';
 
-export const writeRoutePages = ({ distDir, siteUrl, pages, notFound = true }) => {
+// `preloadFor(page)` gives the files to preload on a route (see renderRoutePage).
+export const writeRoutePages = ({ distDir, siteUrl, pages, notFound = true, preloadFor = () => [] }) => {
   const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
   const written = [];
   const seen = new Set();
@@ -70,7 +75,7 @@ export const writeRoutePages = ({ distDir, siteUrl, pages, notFound = true }) =>
     const file = outputFileFor(distDir, page.path);
     if (seen.has(file)) throw new Error(`[route-pages] two routes write ${path.relative(distDir, file)} (path ${page.path})`);
     seen.add(file);
-    const html = renderRoutePage(template, { siteUrl, page });
+    const html = renderRoutePage(template, { siteUrl, page, preload: preloadFor(page) });
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, html);
     written.push(path.relative(distDir, file));

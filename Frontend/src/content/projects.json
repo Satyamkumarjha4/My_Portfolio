@@ -607,6 +607,10 @@
         "label": "Live app ↗",
         "url": "https://movie-recomendation-system-skj.streamlit.app/",
         "kind": "live"
+      },
+      {
+        "label": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+        "kind": "note"
       }
     ]
   },

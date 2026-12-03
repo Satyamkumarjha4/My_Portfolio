@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App'
 import projectsJson from '../../content/projects.json'
 import { sortProjects } from '../../content/sort'
 import type { Project } from '../../content/schema'
+import { loadProjectPages } from '../../test/lazyPages'
 
 // The real covers are WebP, which share cards do not use, so one project gets a PNG cover here.
 vi.mock('../../content/projects.json', async (importOriginal) => {
@@ -42,6 +43,7 @@ const renderAt = (path: string) =>
     </MemoryRouter>,
   )
 
+beforeAll(loadProjectPages)
 beforeEach(resetHead)
 
 describe('/projects/:slug', () => {
@@ -189,8 +191,9 @@ describe('structured data in the SPA', () => {
 
 describe('removed pages (dev parity with the vercel.json redirects)', () => {
   it.each([
-    ['/about', 'about'],
-    ['/projects', 'projects'],
+    ['/about', 'line'],
+    ['/projects', 'line'],
+    ['/contact', 'terminus'],
   ])('%s lands on the home page at #%s', (from, id) => {
     renderAt(from)
     expect(screen.getByRole('heading', { level: 1, name: /Satyam Kumar Jha/ })).toBeInTheDocument()
@@ -198,7 +201,7 @@ describe('removed pages (dev parity with the vercel.json redirects)', () => {
     expect(screen.queryByRole('heading', { level: 1, name: '404' })).not.toBeInTheDocument()
   })
 
-  it.each(['/info', '/status', '/contact'])('%s lands on the home page', (from) => {
+  it.each(['/info', '/status'])('%s lands on the home page', (from) => {
     renderAt(from)
     expect(screen.getByRole('heading', { level: 1, name: /Satyam Kumar Jha/ })).toBeInTheDocument()
   })

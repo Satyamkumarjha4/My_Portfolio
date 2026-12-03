@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render } from '@testing-library/react'
 import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router-dom'
-import { MotionConfig } from 'framer-motion'
 import { ScrollToTop } from './App'
 
 const scrollTo = () => vi.mocked(window.scrollTo)
@@ -114,9 +113,16 @@ describe('ScrollToTop', () => {
 })
 
 describe('reduced motion', () => {
-  it('<MotionConfig reducedMotion="user"> is what App wraps everything in', async () => {
-    const source = await import('./App?raw')
-    expect(source.default).toMatch(/<MotionConfig reducedMotion="user">/)
-    expect(MotionConfig).toBeDefined()
+  it('the pages that use framer-motion wrap it in <MotionConfig reducedMotion="user"> (MotionProvider)', async () => {
+    const provider = await import('./ui/components/MotionProvider?raw')
+    expect(provider.default).toMatch(/<MotionConfig reducedMotion="user">/)
+    for (const page of [await import('./ui/features/ProjectPage?raw'), await import('./admin/Page/Admin?raw')]) {
+      expect(page.default).toMatch(/<MotionProvider>/)
+    }
+  })
+
+  it('the home page does without framer-motion (it is not in the main bundle)', async () => {
+    const app = await import('./App?raw')
+    expect(app.default).not.toMatch(/framer-motion/)
   })
 })

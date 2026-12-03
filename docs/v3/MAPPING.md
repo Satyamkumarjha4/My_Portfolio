@@ -16,7 +16,7 @@ and `Frontend/src/config/site.ts`. Phase 2 added what phase 1 could not hold.
 | `graph`, `graphNote`, `system` | `architecture: { nodes, edges?, note?, system? }`. No edges = a straight line. The old image field is now `architectureImage` |
 | `learned`, `concepts` | same names. The "What I learned" text is built from them (`learningsText`) |
 | `numbers` | `numbers`. The `metrics` cards of the current UI stay beside them |
-| `links` | `links: [{ label, url, kind }]`. The first repo and live link must equal `githubUrl` and `demoUrl` |
+| `links` | `links: [{ label, url, kind }]`. The first repo and live link must equal `githubUrl` and `demoUrl`. A `{ label, kind: "note" }` entry is a line without a link (Movie Buddy's TMDB attribution) |
 | `facts` | `facts: [{ k, v }]` |
 | `stack` | `stackDetails: [{ name, purpose }]` (the same shape, so there is one copy) |
 | `video` | `video: { youtubeId, title }`. The source has none |
@@ -39,8 +39,8 @@ All stops and both education records are stored, with `slug`, `highlight`, `futu
 
 ## Identity (`site.ts`)
 
-`roleLine`, `statusLine`, `location`, `terminus`, `now`, `photos`.
-`shortTitle` and `bio` are still written where they are shown (`index.html`, `pages.json`, the hero).
+`roleLine`, `statusLine`, `bio` (the hero's paragraph), `location`, `terminus`, `now`, `photos`.
+`shortTitle` is still written where it is shown (`index.html`, `pages.json`).
 
 ## Toolkit (`techStacks.json`)
 

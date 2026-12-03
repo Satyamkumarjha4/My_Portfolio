@@ -1,7 +1,7 @@
 import type React from "react"
 import { ExternalLink, FileDown, Github, Linkedin, Mail } from "lucide-react"
 import { site } from "../../config/site"
-import { NAV_SECTIONS, PAGE_END_ID } from "../../config/sections"
+import { NAV_SECTIONS } from "../../config/sections"
 import SectionLink from "./SectionLink"
 
 // The "Contact" section of the home page (the target of /#contact), and the footer of every page.
@@ -113,7 +113,6 @@ const Footer: React.FC = () => {
         <p className="text-center text-sm text-gray-400">© {currentYear} {site.name}. All rights reserved.</p>
       </div>
       {/* The last thing on the page: the nav selects "Contact" while this is on screen. */}
-      <div id={PAGE_END_ID} aria-hidden="true" className="h-px" />
     </footer>
   )
 }

@@ -1,15 +1,15 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
-import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion';
 
 import Home from './ui/features/Home';
-import ProjectPage from './ui/features/ProjectPage';
 import NotFound from './ui/components/NotFound';
 import ErrorBoundary from './ui/components/ErrorBoundary';
 
-// Public pages are small (10-17 kB each), so splitting them only added a
-// request waterfall to every landing page (measured: LCP +0.5s). Only the
-// heavy, rarely visited admin panel (~96 kB) is split out.
+// The home page is in the main bundle. The project pages (the old v2 pages until v3 stage 3
+// replaces them) load on demand: they are not needed for the first screen of the home page.
+// route-pages.mjs preloads their chunk on the /projects/... pages, so landing there directly
+// does not wait for the main bundle before asking for it.
+const ProjectPage = lazy(() => import('./ui/features/ProjectPage'));
 // The local admin exists only in the dev server. `import.meta.env.DEV` is a build-time false
 // in production, so the lazy import below is dead code and its chunk is never emitted.
 const Admin = import.meta.env.DEV ? lazy(() => import('./admin/Page/Admin')) : null;
@@ -64,7 +64,7 @@ export const ScrollToTop: React.FC = () => {
         const saved = positions[key];
         const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
         if (navigationType === 'POP' && saved !== undefined) window.scrollTo(0, saved);
-        // A #fragment (e.g. /#contact) scrolls to that element (the header's height is
+        // A #fragment (e.g. /#terminus) scrolls to that element (the header's height is
         // scroll-padding on <html>); otherwise start at the top.
         else if (target) target.scrollIntoView();
         else window.scrollTo(0, 0);
@@ -73,7 +73,7 @@ export const ScrollToTop: React.FC = () => {
 };
 
 const Fallback: React.FC = () => (
-    <div className="min-h-screen bg-gray-900 flex items-center justify-center text-gray-400" role="status">
+    <div className="min-h-screen flex items-center justify-center text-muted" role="status">
         Loading...
     </div>
 );
@@ -81,12 +81,7 @@ const Fallback: React.FC = () => (
 const App: React.FC = () => {
     const { pathname } = useLocation();
     return (
-        // LazyMotion: components use the small `m` element and the animation features are loaded
-        // once, here (strict makes a leftover `motion.*` an error instead of a silent size cost).
-        // reducedMotion="user": people who ask their OS for less motion get no movement from the
-        // framer-motion animations (fades stay).
-        <LazyMotion features={domAnimation} strict>
-        <MotionConfig reducedMotion="user">
+        <>
             <ScrollToTop />
             <ErrorBoundary resetKey={pathname}>
                 <Suspense fallback={<Fallback />}>
@@ -94,18 +89,17 @@ const App: React.FC = () => {
                         <Route path="/" element={<Home />} />
                         <Route path="/projects/:slug" element={<ProjectPage />} />
                         {/* Production redirects live in vercel.json; these keep dev and in-app links working. */}
-                        <Route path="/about" element={<Navigate to="/#about" replace />} />
-                        <Route path="/projects" element={<Navigate to="/#projects" replace />} />
+                        <Route path="/about" element={<Navigate to="/#line" replace />} />
+                        <Route path="/projects" element={<Navigate to="/#line" replace />} />
                         <Route path="/info" element={<Navigate to="/" replace />} />
                         <Route path="/status" element={<Navigate to="/" replace />} />
-                        <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+                        <Route path="/contact" element={<Navigate to="/#terminus" replace />} />
                         {Admin && <Route path="/admin/*" element={<Admin />} />}
                         <Route path="*" element={<NotFound />} />
                     </Routes>
                 </Suspense>
             </ErrorBoundary>
-        </MotionConfig>
-        </LazyMotion>
+        </>
     );
 };
 

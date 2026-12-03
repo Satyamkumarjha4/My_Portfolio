@@ -67,7 +67,9 @@ const period = z
 const textList = (max: number, items = 20) => z.array(text(max)).max(items);
 const facts = z.array(z.strictObject({ k: text(40), v: text(300) })).max(12);
 const link = z.strictObject({ label: text(80), url: httpUrl, kind: z.enum(LINK_KINDS) });
-const links = z.array(link).max(8);
+// A line shown with the links that goes nowhere, such as a data source's required attribution.
+const linkNote = z.strictObject({ label: text(200), kind: z.literal('note') });
+const links = z.array(z.union([link, linkNote])).max(8);
 
 // A graph of how the project works. With no edges the nodes are read as a straight line.
 const architecture = z

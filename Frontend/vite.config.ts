@@ -1,10 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolveSiteUrl } from './scripts/site-url.mjs'
 import { adminPlugin } from './admin-server/plugin.ts'
+import { ACTIVE_PALETTE, PALETTES, paletteCss } from './src/ui/theme/palettes.ts'
 
 // Writes .build/chunk-modules.json: for every JavaScript file of the build, the source files that went
 // into it. scripts/check-bundle-size.mjs uses it to tell a chunk that is only cached README data
@@ -33,6 +35,8 @@ const chunkModules = (): Plugin => {
   }
 }
 
+const photosDir = fileURLToPath(new URL('./public/photos', import.meta.url))
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // VITE_SITE_URL is the single source for the public URL (canonical, OG, sitemap).
@@ -49,11 +53,23 @@ export default defineConfig(({ mode }) => {
         name: 'site-url-in-html',
         transformIndexHtml: (html: string) => html.replaceAll('__SITE_URL__', siteUrl),
       },
+      {
+        // The active palette's colours as CSS variables (src/ui/theme/palettes.ts), inline so they
+        // are there for the first paint, and the browser UI colour of the light theme (the app
+        // sets the dark one when it starts in dark).
+        name: 'palette-in-html',
+        transformIndexHtml: () => [
+          { tag: 'meta', attrs: { name: 'theme-color', content: PALETTES[ACTIVE_PALETTE].light.bg }, injectTo: 'head' },
+          { tag: 'style', attrs: { id: 'palette' }, children: paletteCss(), injectTo: 'head' },
+        ],
+      },
     ],
     define: {
       'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl),
       // Shown in the footer as "Last updated".
       __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+      // The files in public/photos/: the hero shows a photo of site.ts only when its file is here.
+      __PHOTOS_PRESENT__: JSON.stringify(fs.existsSync(photosDir) ? fs.readdirSync(photosDir).map((f) => `/photos/${f}`) : []),
     },
   }
 })

@@ -47,7 +47,7 @@ const linkProblems = (p: Project): string[] => {
   const problems: string[] = [];
   for (const [kind, field, url] of [['repo', 'githubUrl', p.githubUrl], ['live', 'demoUrl', p.demoUrl]] as const) {
     const first = p.links.find((l) => l.kind === kind);
-    if ((url ?? undefined) !== first?.url) problems.push(`links: the "${kind}" link must be the same as ${field}`);
+    if ((url ?? undefined) !== (first && 'url' in first ? first.url : undefined)) problems.push(`links: the "${kind}" link must be the same as ${field}`);
   }
   return problems;
 };

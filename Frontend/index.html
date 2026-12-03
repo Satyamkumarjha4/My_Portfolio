@@ -6,7 +6,13 @@
     <link rel="icon" type="image/png" sizes="260x260" href="/S.png" />
     <link rel="apple-touch-icon" href="/S.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111827" />
+    <!-- The theme, before the first paint: the saved choice, else the system setting. Same rule as
+         src/ui/theme/theme.ts. The CSP in vercel.json allows this script by its hash; postbuild
+         fails if the two differ. The palette's colours and theme-color are added by vite.config.ts. -->
+    <script>(function(){var t;try{t=localStorage.getItem("theme")}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark")document.documentElement.classList.add("dark")})()</script>
+    <!-- The two fonts of the first screen (src/index.css). -->
+    <link rel="preload" href="/src/assets/fonts/archivo-latin-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/jetbrains-mono-latin-var.woff2" as="font" type="font/woff2" crossorigin />
 
     <!-- Per-route values for title/description/canonical/og/twitter below are rewritten
          at build time by scripts/route-pages.mjs (one HTML file per route). -->

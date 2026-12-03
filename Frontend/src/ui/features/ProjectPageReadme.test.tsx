@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App'
+import { loadProjectPages } from '../../test/lazyPages'
 
 const renderAt = (path: string) =>
   render(
@@ -9,6 +10,8 @@ const renderAt = (path: string) =>
       <App />
     </MemoryRouter>,
   )
+
+beforeAll(loadProjectPages)
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/')

@@ -8,6 +8,8 @@ export default defineConfig({
   define: {
     'import.meta.env.VITE_SITE_URL': JSON.stringify(resolveSiteUrl(loadEnv('test', '.', 'VITE_').VITE_SITE_URL)),
     __BUILD_DATE__: JSON.stringify('2026-01-02'),
+    // Tests pass the photos that exist explicitly; by default none do.
+    __PHOTOS_PRESENT__: JSON.stringify([]),
   },
   test: {
     environment: 'jsdom',

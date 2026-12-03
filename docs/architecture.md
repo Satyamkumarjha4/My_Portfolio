@@ -57,13 +57,20 @@ beside it, and the pages offer both (`src/content/images.ts`).
 
 ## The public site
 
-- **One home page** (`/`), built from the list in `src/config/sections.ts`: Hero, Projects, Skills,
-  About (Timeline, then Achievements) and Contact (the footer). That list also builds the navigation
-  tabs and the footer links, so reordering the page is a change to one array.
-- **Navigation** (`Navbar.tsx`): a fixed header whose height is the CSS variable `--header-h`; `html`
-  has `scroll-padding-top` of the same height. Tabs are highlighted by `useScrollSpy` (one
-  `IntersectionObserver`, plus an end-of-page element that selects Contact). A tab click scrolls,
-  writes `#section` to the URL without a history entry, and focuses the section's heading.
+- **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line, the toolkit
+  and the terminus (the footer, with the contact details). The same list builds the top bar's links.
+  v3 is being built in stages: in stage 1 the line, the toolkit and the terminus are marked placeholders.
+- **Top bar** (`components/shell/TopBar.tsx`): a skip link, the name mark, the section links, the
+  résumé and the theme toggle. It scrolls away with the page. Below `md` the links fold into a menu.
+  A link click scrolls, writes `#section` to the URL without a history entry, and focuses the
+  section's heading.
+- **Theme** (`src/ui/theme/`): the colours are CSS variables from `palettes.ts` (three families, one
+  active), written into `index.html` at build time and mapped to Tailwind colours in `index.css`.
+  Light or dark follows the system until someone picks one; the choice is kept in localStorage. An
+  inline script in `index.html` sets the theme before the first paint; the CSP allows it by its hash,
+  and the build fails if the hash is out of date (`scripts/csp.mjs`).
+- **Fonts**: Archivo (variable, with a width axis) and JetBrains Mono, self-hosted Latin subsets made
+  by `scripts/subset-fonts.sh`, preloaded, with metric-matched local fallbacks.
 - **Project pages** (`/projects/:slug`): `ProjectView` is built from one list of sections, each
   included only when its data is not empty, and "On this page" is built from the same list. A project
   with only the required fields shows a hero, its stack, the overview and links to the neighbouring
@@ -72,8 +79,12 @@ beside it, and the pages offer both (`src/content/images.ts`).
   place on the home page (`vercel.json`; `App.tsx` repeats them for the dev server).
 - **Scroll**: `ScrollToTop` (in `App.tsx`) scrolls to a `#fragment`, restores the position on
   Back/Forward (kept in `sessionStorage`), and otherwise starts at the top.
-- **Motion**: components use framer-motion's small `m` element inside one `<LazyMotion>`, and
-  `<MotionConfig reducedMotion="user">` removes movement for people who ask for less of it.
+- **Motion**: the home page uses CSS transitions only, so framer-motion stays out of the main
+  bundle. The project pages and the admin load it in their own chunks: components use the small `m`
+  element inside `MotionProvider` (`<LazyMotion>` and `<MotionConfig reducedMotion="user">`).
+  `index.css` turns transitions off for people who ask for less motion.
+- **Code splitting**: the project pages are a lazily loaded chunk; their static HTML preloads it
+  (`route-pages.mjs`), so landing on one directly does not wait for the main bundle first.
 - **Head tags** come from `src/content/meta.ts`, used by the build (static HTML) and by `usePageMeta`
   (when you move around inside the page), so the two cannot drift. A project page also carries
   schema.org `SoftwareSourceCode` JSON-LD.
@@ -143,7 +154,7 @@ Why it is built this way: [decisions/0001](decisions/0001-content-in-git-publish
 
 ```
 src/
-  App.tsx, main.tsx        routes, scroll handling, LazyMotion / MotionConfig
+  App.tsx, main.tsx        routes, scroll handling
   config/                  site.ts (contact details, URL), sections.ts, pages.json (the home page's head)
   content/                 schema, validate, sort, derive, slug, meta, enums; readme/ (render, source, cache)
   generated/readmes/       cached READMEs

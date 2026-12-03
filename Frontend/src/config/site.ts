@@ -6,6 +6,8 @@ export const site = {
   url: import.meta.env.VITE_SITE_URL,
   roleLine: "I build agentic AI and automation systems that hold up in production.",
   statusLine: "Now · B.Tech final year",
+  // The paragraph under the role line in the hero.
+  bio: "Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.",
   location: "Delhi NCR, India",
   // Where the line ends (also the footer text).
   terminus: {

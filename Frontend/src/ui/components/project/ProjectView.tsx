@@ -27,7 +27,7 @@ export const ProjectView: React.FC<Props> = ({ project, prev = null, next = null
   const showToc = !preview && toc.length >= 2
 
   return (
-    <article className={`mx-auto max-w-6xl px-4 ${preview ? "pb-8 pt-6" : "pb-20 pt-24 md:pt-28"}`}>
+    <article className={`mx-auto max-w-6xl px-4 ${preview ? "pb-8 pt-6" : "pb-20 pt-10 md:pt-12"}`}>
       <ProjectHeader project={project} showStackChips={!glanceShown} linked={!preview} />
       <div className={`mt-12 grid gap-10 ${showToc ? "lg:grid-cols-[minmax(0,1fr)_13rem]" : ""}`}>
         <div className="min-w-0 space-y-12">

@@ -137,6 +137,19 @@ describe('writeRoutePages with projects', () => {
     fs.rmSync(dist, { recursive: true });
   });
 
+  it('preloads the files preloadFor gives a route, inside <head>, and nothing on the others', () => {
+    const dist = setup();
+    const preloadFor = (page) => (page.path.startsWith('/projects/') ? ['/assets/ProjectPage-abc.js'] : []);
+    writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects), preloadFor });
+    const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
+    const project = read(`projects/${projects[0].slug}/index.html`);
+    const tag = '<link rel="modulepreload" crossorigin href="/assets/ProjectPage-abc.js" />';
+    expect(project.split(tag)).toHaveLength(2);
+    expect(project.indexOf(tag)).toBeLessThan(project.indexOf('</head>'));
+    for (const rel of ['index.html', '404.html']) expect(read(rel)).not.toContain('modulepreload');
+    fs.rmSync(dist, { recursive: true });
+  });
+
   it('does not write a 404.html when told not to', () => {
     const dist = setup();
     writeRoutePages({ distDir: dist, siteUrl, pages: [pages[0]], notFound: false });

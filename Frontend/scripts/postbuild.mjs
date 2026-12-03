@@ -10,6 +10,7 @@ import { writeSeoFiles } from './seo-files.mjs';
 import { writeRoutePages } from './route-pages.mjs';
 import { checkBundleSize, LIMITS, readChunkModules } from './check-bundle-size.mjs';
 
+const PROJECT_PAGE_MODULE = 'src/ui/features/ProjectPage.tsx';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(root, 'dist');
 const env = loadEnv('production', root, 'VITE_');
@@ -25,11 +26,27 @@ const routes = routeMeta(pages, sortProjects(projects));
 writeSeoFiles({ distDir, siteUrl, paths: routes.map((r) => r.path) });
 console.log(`[postbuild] site URL ${siteUrl}: wrote robots.txt and sitemap.xml (${routes.length} URLs)`);
 
-const written = writeRoutePages({ distDir, siteUrl, pages: routes });
+// The project pages are a lazily loaded chunk; their HTML asks for it at once, next to the main bundle.
+const chunkModules = readChunkModules(path.join(root, '.build/chunk-modules.json'));
+const projectChunk = Object.entries(chunkModules ?? {}).find(([, modules]) => modules.includes(PROJECT_PAGE_MODULE))?.[0];
+if (!projectChunk) console.warn(`[postbuild] warning: no chunk holds ${PROJECT_PAGE_MODULE}, so project pages preload nothing`);
+const preloadFor = (page) => (projectChunk && page.path.startsWith('/projects/') ? [`/${projectChunk}`] : []);
+const written = writeRoutePages({ distDir, siteUrl, pages: routes, preloadFor });
 console.log(`[postbuild] wrote per-route HTML: ${written.join(', ')}`);
 
+// Fail the build if a page has an inline script the CSP would block (the theme script, see scripts/csp.mjs).
+const { cspOf, missingScriptHashes } = await import('./csp.mjs');
+const csp = cspOf(readJson('vercel.json'));
+const htmlFiles = fs.readdirSync(distDir, { recursive: true }).filter((f) => String(f).endsWith('.html'));
+const blocked = htmlFiles.flatMap((f) => missingScriptHashes(fs.readFileSync(path.join(distDir, String(f)), 'utf8'), csp).map((h) => `${f}: ${h}`));
+if (blocked.length) {
+  console.error('[postbuild] inline scripts the CSP in vercel.json would block (add their hash to script-src):');
+  for (const b of blocked) console.error(`  - ${b}`);
+  process.exit(1);
+}
+console.log(`[postbuild] ok: every inline script of ${htmlFiles.length} pages is allowed by the CSP`);
+
 // Fail the build if the JavaScript grew past its budget or pulled in README tooling.
-const chunkModules = readChunkModules(path.join(root, '.build/chunk-modules.json'));
 const size = checkBundleSize(distDir, LIMITS, { chunkModules });
 if (!chunkModules) size.warnings.push('no .build/chunk-modules.json, so no chunk is treated as README data and every chunk is scanned for libraries');
 for (const line of size.report) console.log(`[postbuild] ${line}`);
