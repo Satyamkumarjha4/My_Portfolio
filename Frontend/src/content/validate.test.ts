@@ -6,12 +6,12 @@ describe('imageRefsOf', () => {
     expect(
       imageRefsOf('projects', {
         imageUrl: '/project_images/a.png',
-        architecture: { src: '/project_images/arch.png', alt: 'x' },
+        architectureImage: { src: '/project_images/arch.png', alt: 'x' },
         screenshots: [{ src: '/project_images/s1.png', alt: 'a' }, { src: 'https://cdn.example/s2.png', alt: 'b' }],
       })
     ).toEqual([
       { path: 'imageUrl', ref: '/project_images/a.png' },
-      { path: 'architecture.src', ref: '/project_images/arch.png' },
+      { path: 'architectureImage.src', ref: '/project_images/arch.png' },
       { path: 'screenshots[0].src', ref: '/project_images/s1.png' },
       { path: 'screenshots[1].src', ref: 'https://cdn.example/s2.png' },
     ])
@@ -25,7 +25,7 @@ describe('imageRefsOf', () => {
   })
 
   it('skips missing, blank and malformed values, and files with no image fields', () => {
-    expect(imageRefsOf('projects', { imageUrl: '', architecture: null, screenshots: 'nope' })).toEqual([])
+    expect(imageRefsOf('projects', { imageUrl: '', architectureImage: null, screenshots: 'nope' })).toEqual([])
     expect(imageRefsOf('projects', { screenshots: [null, {}, { src: 5 }] })).toEqual([])
     expect(imageRefsOf('timeline', { image: '/x.png' })).toEqual([])
     expect(imageRefsOf('techStacks', {})).toEqual([])

@@ -34,3 +34,42 @@ export const issuerInitials = (name: string): string => {
   const letters = words.length === 1 ? Array.from(words[0]).slice(0, 2) : words.slice(0, 2).map((w) => Array.from(w)[0]);
   return letters.join('').toUpperCase();
 };
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// "2026-06" or an ISO date -> "Jun 2026".
+export const formatMonth = (value: string): string => `${MONTHS[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`;
+
+// "May 2025", "Jun – Aug 2026", "Aug 2024 – Aug 2025", "Jun 2026 →".
+export const formatPeriod = ({ start, end }: { start: string; end: string | null }): string => {
+  if (end === null) return `${formatMonth(start)} →`;
+  if (end === start) return formatMonth(start);
+  const from = start.slice(0, 4) === end.slice(0, 4) ? formatMonth(start).slice(0, 3) : formatMonth(start);
+  return `${from} – ${formatMonth(end)}`;
+};
+
+type Written = {
+  periodLabel?: string;
+  period?: { start: string; end: string | null };
+  approach?: string;
+  architecture?: { system?: string; note?: string; nodes: { id: string; label: string }[]; edges?: { from: string; to: string; label?: string }[] };
+  learnings?: string;
+  learned?: string[];
+  concepts?: string[];
+};
+
+export const periodText = (p: Written): string => p.periodLabel?.trim() || (p.period ? formatPeriod(p.period) : '');
+
+// The "Approach & architecture" text of the current project page, in RichText's plain format.
+export const approachText = ({ approach, architecture: a }: Written): string => {
+  if (!a) return approach ?? '';
+  const label = (id: string) => a.nodes.find((n) => n.id === id)?.label ?? id;
+  const graph = a.edges?.length
+    ? a.edges.map((e) => `- ${label(e.from)} → ${label(e.to)}${e.label ? ` (${e.label})` : ''}`).join('\n')
+    : a.nodes.map((n) => n.label).join(' → ');
+  const drawn = ['## Architecture', graph, a.note, a.system].filter(Boolean).join('\n\n');
+  return [approach, drawn].filter(Boolean).join('\n\n');
+};
+
+export const learningsText = ({ learnings, learned, concepts }: Written): string =>
+  learnings?.trim() ? learnings : (learned ?? concepts ?? []).map((x) => `- ${x}`).join('\n');

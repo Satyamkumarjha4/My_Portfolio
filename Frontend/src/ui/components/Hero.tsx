@@ -4,6 +4,7 @@ import { m, AnimatePresence } from "framer-motion"
 import Window from "./Window"
 import ProfileImage from "./ProfileImage"
 import SectionLink from "./SectionLink"
+import { site } from "../../config/site"
 
 const Hero: React.FC = () => {
   const [showWindow, setShowWindow] = useState(true)
@@ -45,7 +46,7 @@ const Hero: React.FC = () => {
               animate={{ y: 0 }}
               transition={{ duration: 0.5, delay: 0.4 }}
             >
-              I build agentic AI and automation systems that hold up in production.
+              {site.roleLine}
             </m.p>
             <m.p
               className="text-lg md:text-xl text-gray-300"

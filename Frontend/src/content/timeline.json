@@ -6,7 +6,18 @@
     "description": "Upcoming. Joining ION Group as a Software Developer on the Leadership Development Program in 2027.",
     "type": "WORK",
     "remarks": "Software Developer · LDP",
-    "startDate": "2027-06-01"
+    "startDate": "2027-06-01",
+    "slug": "ion",
+    "highlight": true,
+    "future": true,
+    "tagline": "The next station. Under construction.",
+    "overview": "Joining ION Group as a Software Developer on the Leadership Development Program in 2027.",
+    "facts": [
+      {
+        "k": "role",
+        "v": "Software Developer, Leadership Development Program"
+      }
+    ]
   },
   {
     "id": "c965ff19-65b0-4603-9da1-8a3fb4b88004",
@@ -15,7 +26,22 @@
     "description": "Team lead, database architect and system architect. We built a doctor–patient platform.",
     "type": "HACKATHON",
     "remarks": "Team lead, DB architect, system architect",
-    "startDate": "2026-05-01"
+    "startDate": "2026-05-01",
+    "slug": "cn26",
+    "highlight": true,
+    "tagline": "Led the team and designed the system.",
+    "role": "Team lead",
+    "facts": [
+      {
+        "k": "role",
+        "v": "Team lead, DB architect, system architect"
+      },
+      {
+        "k": "built",
+        "v": "A doctor–patient platform"
+      }
+    ],
+    "lineTitle": "Code Nakshatra 2026 · team lead"
   },
   {
     "id": "d9081c41-51a8-4e35-ada8-bf853d28005a",
@@ -24,7 +50,22 @@
     "description": "Team lead, presentation and AI. We built WorkersHub, connecting clients with local service workers through bidding and real-time chat.",
     "type": "HACKATHON",
     "remarks": "Lead, presentation, AI",
-    "startDate": "2025-11-08"
+    "startDate": "2025-11-08",
+    "slug": "cbs8",
+    "highlight": true,
+    "tagline": "Led the team, built the AI, gave the pitch.",
+    "role": "Team lead",
+    "facts": [
+      {
+        "k": "role",
+        "v": "Lead, presentation, AI"
+      },
+      {
+        "k": "built",
+        "v": "WorkersHub"
+      }
+    ],
+    "lineTitle": "hackCBS 8.0 · team lead"
   },
   {
     "id": "05da16e2-3c9f-4081-b4b8-af4211a01b98",
@@ -33,7 +74,10 @@
     "description": "Intern, then software developer. Agentic systems, automation and backends. Case files: JyotiQ; PoCo automation project; Core backend; API gateway; Automating data warehouse dashboard for monitoring client transactions.",
     "type": "WORK",
     "remarks": "Intern → Software developer · Promoted to software developer, Jun 2026",
-    "startDate": "2025-11-01"
+    "startDate": "2025-11-01",
+    "slug": "astro",
+    "start": "2025-11",
+    "end": "2026-10"
   },
   {
     "id": "220849e1-8967-4590-98ec-a704a6cacf04",
@@ -42,7 +86,23 @@
     "description": "Built the AI layer of AvsarKendra AI: a RAG layer over student profiles.",
     "type": "HACKATHON",
     "remarks": "AI",
-    "startDate": "2025-09-01"
+    "startDate": "2025-09-01",
+    "slug": "sih25",
+    "tagline": "AvsarKendra AI.",
+    "role": "AI",
+    "skills": [
+      "LangChain"
+    ],
+    "facts": [
+      {
+        "k": "role",
+        "v": "AI"
+      },
+      {
+        "k": "built",
+        "v": "AvsarKendra AI"
+      }
+    ]
   },
   {
     "id": "21a3eb6b-355a-4bf8-9a8e-db384be0830e",
@@ -51,7 +111,23 @@
     "description": "Team lead, database architecture and AI lead. We built FixItNow, a gig marketplace with React Native and NestJS.",
     "type": "HACKATHON",
     "remarks": "Team lead, database, AI",
-    "startDate": "2025-04-03"
+    "startDate": "2025-04-03",
+    "slug": "cn25",
+    "tagline": "First time leading the team.",
+    "role": "Team lead",
+    "skills": [
+      "NestJS"
+    ],
+    "facts": [
+      {
+        "k": "role",
+        "v": "Team lead, database, AI"
+      },
+      {
+        "k": "built",
+        "v": "FixItNow"
+      }
+    ]
   },
   {
     "id": "9de1a866-b3ef-4b38-8c9f-b046ecaf88bb",
@@ -60,7 +136,10 @@
     "description": "GenAI trainee. My first hands-on work with LLMs. Case files: Nutrition from a plate photo; Matching food names to nutrition data.",
     "type": "WORK",
     "remarks": "Trainee, generative AI",
-    "startDate": "2025-03-01"
+    "startDate": "2025-03-01",
+    "slug": "vcare",
+    "start": "2025-03",
+    "end": "2025-08"
   },
   {
     "id": "56cffa7a-11c9-45ee-9835-326949faafed",
@@ -69,7 +148,16 @@
     "description": "An interview platform. My part was the live code editor, where an LLM checks each run and gives hints, in place of a code sandbox.",
     "type": "HACKATHON",
     "remarks": "Built the live code editor",
-    "startDate": "2024-11-09"
+    "startDate": "2024-11-09",
+    "slug": "cbs7",
+    "tagline": "An interview platform with a live code editor.",
+    "role": "Live code editor",
+    "facts": [
+      {
+        "k": "role",
+        "v": "Built the live code editor"
+      }
+    ]
   },
   {
     "id": "a50243ce-702f-4a14-b396-2a8e0297e1ff",
@@ -78,7 +166,25 @@
     "description": "A freelancer platform with AI job matching using cosine similarity. I built the matching model and designed the database. Top 25 of 250+ teams in the internal round.",
     "type": "HACKATHON",
     "remarks": "AI/ML and database",
-    "startDate": "2024-09-01"
+    "startDate": "2024-09-01",
+    "slug": "sih24",
+    "tagline": "Top 25 of 250+ teams in the internal round.",
+    "overview": "A freelancer platform with AI job matching using cosine similarity. I built the matching model and designed the database.",
+    "role": "AI/ML and database",
+    "skills": [
+      "Python",
+      "scikit-learn"
+    ],
+    "facts": [
+      {
+        "k": "role",
+        "v": "AI/ML and database"
+      },
+      {
+        "k": "result",
+        "v": "Top 25 of 250+ (internal round)"
+      }
+    ]
   },
   {
     "id": "29b1fbed-62c3-400e-9170-2d4d18f74db9",
@@ -87,7 +193,26 @@
     "description": "Bachelor of Technology in Computer Science Engineering, graduating in 2027. Focused on AI and full-stack development. Maharaja Agrasen Institute of Technology, GGSIPU, Delhi.",
     "type": "EDUCATION",
     "remarks": "CGPA: 8.7 (up to 6th semester)",
-    "startDate": "2023-08-01"
+    "startDate": "2023-08-01",
+    "slug": "btech",
+    "highlight": true,
+    "start": "2023-08",
+    "tagline": "Computer Science Engineering. Focused on AI and full-stack development.",
+    "overview": "Bachelor of Technology in Computer Science Engineering, graduating in 2027.",
+    "facts": [
+      {
+        "k": "college",
+        "v": "Maharaja Agrasen Institute of Technology"
+      },
+      {
+        "k": "university",
+        "v": "GGSIPU, Delhi"
+      },
+      {
+        "k": "cgpa",
+        "v": "8.7 (up to 6th semester)"
+      }
+    ]
   },
   {
     "id": "816997f2-d984-40d5-8036-91ab78defdb1",
@@ -95,7 +220,17 @@
     "date": "2022 – 23",
     "description": "A year preparing for JEE.",
     "type": "EDUCATION",
-    "startDate": "2022-06-01"
+    "startDate": "2022-06-01",
+    "slug": "jee",
+    "start": "2022-06",
+    "end": "2023-07",
+    "tagline": "A year preparing for JEE.",
+    "facts": [
+      {
+        "k": "period",
+        "v": "2022 – 2023"
+      }
+    ]
   },
   {
     "id": "3a466ea7-914d-47df-95b2-5a465a202f0f",
@@ -104,7 +239,24 @@
     "description": "Completed Class XII under the CBSE board at Arwachin International School, Delhi.",
     "type": "EDUCATION",
     "remarks": "Scored 84.6%",
-    "startDate": "2022-05-01"
+    "startDate": "2022-05-01",
+    "slug": "c12",
+    "tagline": "Physics, chemistry, maths and computer science.",
+    "overview": "Completed Class XII under the CBSE board.",
+    "facts": [
+      {
+        "k": "school",
+        "v": "Arwachin International School, Delhi"
+      },
+      {
+        "k": "board",
+        "v": "CBSE"
+      },
+      {
+        "k": "score",
+        "v": "84.6%"
+      }
+    ]
   },
   {
     "id": "52147d1a-7ed9-4fc7-a4b1-7ca213186d0d",
@@ -113,6 +265,23 @@
     "description": "Completed Class X under the CBSE board at Arwachin International School, Delhi.",
     "type": "EDUCATION",
     "remarks": "Scored 91.4%",
-    "startDate": "2020-05-01"
+    "startDate": "2020-05-01",
+    "slug": "c10",
+    "tagline": "Where the line starts.",
+    "overview": "Completed Class X under the CBSE board.",
+    "facts": [
+      {
+        "k": "school",
+        "v": "Arwachin International School, Delhi"
+      },
+      {
+        "k": "board",
+        "v": "CBSE"
+      },
+      {
+        "k": "score",
+        "v": "91.4%"
+      }
+    ]
   }
 ]

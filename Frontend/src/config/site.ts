@@ -4,6 +4,22 @@
 export const site = {
   name: "Satyam Kumar Jha",
   url: import.meta.env.VITE_SITE_URL,
+  roleLine: "I build agentic AI and automation systems that hold up in production.",
+  statusLine: "Now · B.Tech final year",
+  location: "Delhi NCR, India",
+  // Where the line ends (also the footer text).
+  terminus: {
+    title: "End of the line, for now.",
+    line: "I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.",
+  },
+  // The "Now" stop of the line; its title is `statusLine`.
+  now: {
+    tagline: "B.Tech final year.",
+    overview: "In the final year of the B.Tech at MAIT, Delhi.",
+    facts: [{ k: "studying", v: "B.Tech CSE, final year" }],
+  },
+  // Paths in public/. The files may not exist yet.
+  photos: ["/photos/satyam-1.jpg", "/photos/satyam-2.jpg", "/photos/satyam-3.jpg"],
   email: "satyamjha4@gmail.com",
   github: {
     handle: "Satyamkumarjha4",

@@ -2,7 +2,7 @@ import type React from "react"
 import { Link } from "react-router-dom"
 import { ArrowLeft, ExternalLink, Github } from "lucide-react"
 import type { Project } from "../../../content/schema"
-import { summaryOf } from "../../../content/derive"
+import { periodText, summaryOf } from "../../../content/derive"
 import { safeUrl } from "../../utils/safeUrl"
 import { hasText, STATUS_LABEL, STATUS_STYLE } from "./labels"
 import { StackChips } from "./StackChips"
@@ -34,14 +34,14 @@ export const ProjectHeader: React.FC<Props> = ({ project, showStackChips, linked
       )}
       <div className="grid items-center gap-8 md:grid-cols-2">
         <div className="min-w-0">
-          {(project.status || hasText(project.period)) && (
+          {(project.status || periodText(project)) && (
             <p className="mb-3 flex flex-wrap items-center gap-3 text-sm text-gray-400">
               {project.status && (
                 <span className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${STATUS_STYLE[project.status]}`}>
                   {STATUS_LABEL[project.status]}
                 </span>
               )}
-              {hasText(project.period) && <span>{project.period}</span>}
+              {periodText(project) && <span>{periodText(project)}</span>}
             </p>
           )}
           <h1 className="text-3xl font-bold tracking-tight text-white md:text-4xl">{project.title}</h1>

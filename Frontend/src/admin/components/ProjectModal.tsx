@@ -12,7 +12,8 @@ import CaseStudyTab from './project/CaseStudyTab';
 import MediaTab from './project/MediaTab';
 import ReadmeTab from './project/ReadmeTab';
 import { ProjectView } from '../../ui/components/project/ProjectView';
-import { emptyForm, ERROR_TAB, formToProject, toForm, toPayload, validateForm, type ProjectForm } from './project/projectForm';
+import { emptyForm, ERROR_TAB, formToProject, toForm, toItem, toPayload, validateForm, type ProjectForm } from './project/projectForm';
+import ReadOnlyFields from './ReadOnlyFields';
 
 interface Props {
     onClose: () => void;
@@ -83,14 +84,13 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, ne
 
         setLoading(true);
         setErrors({});
-        const payload = toPayload(form);
 
         try {
             // Opens the preview/confirm dialog; resolves true once the change is committed and pushed.
             const published = await publish(
                 existingProject?.id
-                    ? { name: 'projects', action: 'update', item: { id: existingProject.id, ...payload } }
-                    : { name: 'projects', action: 'create', item: payload }
+                    ? { name: 'projects', action: 'update', item: toItem(form, existingProject) }
+                    : { name: 'projects', action: 'create', item: toPayload(form) }
             );
             if (published) {
                 onSuccess?.();
@@ -182,10 +182,12 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, ne
                             {tab === 'preview' && (
                                 <div className="-mx-6 -my-6 bg-gray-900">
                                     {/* The public project page, built from the form as it is now (not saved yet). */}
-                                    <ProjectView project={formToProject(form, existingProject?.id)} mode="preview" />
+                                    <ProjectView project={formToProject(form, existingProject?.id, existingProject)} mode="preview" />
                                 </div>
                             )}
                         </div>
+
+                        {tab !== 'preview' && <ReadOnlyFields record={existingProject} edited={Object.keys(toPayload(form))} />}
 
                         {/* Submit Error */}
                         {errors.submit && (

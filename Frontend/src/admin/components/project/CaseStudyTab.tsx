@@ -16,8 +16,8 @@ const CaseStudyTab: React.FC<TabProps> = ({ form, errors, set }) => (
             <Field id="role" label="Your role">
                 <input id="role" type="text" value={form.role} onChange={(e) => set('role', e.target.value)} placeholder="Full-stack developer" className={inputClass} />
             </Field>
-            <Field id="period" label="Period" hint='Free text, e.g. "2025" or "Mar – May 2025".'>
-                <input id="period" type="text" value={form.period} onChange={(e) => set('period', e.target.value)} className={inputClass} />
+            <Field id="period" label="Period" hint="Leave empty to show the project's dates. Text here replaces them.">
+                <input id="period" type="text" value={form.periodLabel} onChange={(e) => set('periodLabel', e.target.value)} className={inputClass} />
             </Field>
             <Field id="teamSize" label="Team size" error={errors.teamSize} hint="1 is shown as Solo.">
                 <input id="teamSize" type="number" min={1} max={50} step={1} value={form.teamSize} onChange={(e) => set('teamSize', e.target.value)} className={inputClass} />
@@ -113,7 +113,7 @@ const CaseStudyTab: React.FC<TabProps> = ({ form, errors, set }) => (
             <Field id="challenges" label="Challenges">
                 <textarea id="challenges" value={form.challenges} onChange={(e) => set('challenges', e.target.value)} rows={5} maxLength={3000} className={textarea} />
             </Field>
-            <Field id="learnings" label="What I learned">
+            <Field id="learnings" label="What I learned" hint="Leave empty to list the project's learned or concepts points.">
                 <textarea id="learnings" value={form.learnings} onChange={(e) => set('learnings', e.target.value)} rows={5} maxLength={3000} className={textarea} />
             </Field>
         </div>

@@ -10,7 +10,7 @@ import type { Project } from '../../content/schema'
 
 const real = projectsJson as unknown as Project[]
 const project: Project = {
-  id: 'p', slug: 'my-project', title: 'My Project', description: 'A long description of the project. '.repeat(10),
+  id: 'p', slug: 'my-project', tier: 'learning', caseStatus: 'learning', title: 'My Project', description: 'A long description of the project. '.repeat(10),
   techStack: ['A'], tags: ['One', 'Two', 'Three', 'Four', 'Five', 'Six'],
   imageUrl: '/project_images/x.png', githubUrl: 'https://github.com/o/r', demoUrl: 'https://demo.dev',
 }

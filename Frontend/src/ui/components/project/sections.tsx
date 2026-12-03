@@ -1,5 +1,6 @@
 import type React from "react"
 import type { Project } from "../../../content/schema"
+import { approachText, learningsText } from "../../../content/derive"
 import { RichText } from "../RichText"
 import { AtAGlance } from "./AtAGlance"
 import { Figure, Gallery } from "./Gallery"
@@ -31,7 +32,11 @@ const listLines = (items: readonly string[]) => (
 // filtered list, so a heading without content cannot exist.
 export const buildSections = (project: Project, { readme, zoomable = true }: { readme?: React.ReactNode; zoomable?: boolean } = {}): SectionDef[] => {
   const rows = glanceRows(project)
-  const hasApproach = hasText(project.approach)
+  const approach = approachText(project)
+  const learnings = learningsText(project)
+  const hasApproach = hasText(approach)
+  // Screenshots listed without an image yet are not shown.
+  const shots = (project.screenshots ?? []).flatMap((s) => (s.src ? [{ ...s, src: s.src }] : []))
   const defs: SectionDef[] = [
     {
       id: "at-a-glance",
@@ -64,12 +69,12 @@ export const buildSections = (project: Project, { readme, zoomable = true }: { r
     {
       id: "approach",
       title: "Approach & architecture",
-      show: hasApproach || project.architecture !== undefined,
+      show: hasApproach || project.architectureImage !== undefined,
       toc: true,
       render: () => (
         <div className="space-y-6">
-          {hasApproach && <RichText text={project.approach ?? ""} />}
-          {project.architecture && <Figure image={project.architecture} zoomable={zoomable} />}
+          {hasApproach && <RichText text={approach} />}
+          {project.architectureImage && <Figure image={project.architectureImage} zoomable={zoomable} />}
         </div>
       ),
     },
@@ -90,7 +95,7 @@ export const buildSections = (project: Project, { readme, zoomable = true }: { r
     {
       id: "challenges",
       title: "Challenges & learnings",
-      show: hasText(project.challenges) || hasText(project.learnings),
+      show: hasText(project.challenges) || hasText(learnings),
       toc: true,
       render: () => (
         <div className="grid gap-8 md:grid-cols-2">
@@ -100,10 +105,10 @@ export const buildSections = (project: Project, { readme, zoomable = true }: { r
               <RichText text={project.challenges} />
             </div>
           )}
-          {hasText(project.learnings) && (
+          {hasText(learnings) && (
             <div>
               <h3 className="mb-2 text-lg font-semibold text-white">What I learned</h3>
-              <RichText text={project.learnings} />
+              <RichText text={learnings} />
             </div>
           )}
         </div>
@@ -112,9 +117,9 @@ export const buildSections = (project: Project, { readme, zoomable = true }: { r
     {
       id: "screenshots",
       title: "Screenshots",
-      show: (project.screenshots?.length ?? 0) > 0,
+      show: shots.length > 0,
       toc: true,
-      render: () => <Gallery images={project.screenshots ?? []} zoomable={zoomable} />,
+      render: () => <Gallery images={shots} zoomable={zoomable} />,
     },
     {
       // PHASE 5 SLOT: the README section plugs in here, as `readme` on <ProjectView>.

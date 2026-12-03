@@ -1,0 +1,540 @@
+[
+  {
+    "id": "9dc17e66-325c-4e6f-aa22-31cecd7806c6",
+    "slug": "vcare",
+    "company": "vCare Denmark",
+    "role": "Trainee, generative AI",
+    "mode": "Remote",
+    "tagline": "GenAI trainee. My first hands-on work with LLMs.",
+    "period": {
+      "start": "2025-03",
+      "end": "2025-08"
+    },
+    "lineTitle": "vCare Denmark · GenAI trainee",
+    "caseFiles": [
+      {
+        "slug": "nutri",
+        "code": "W-01 / A",
+        "title": "Nutrition from a plate photo",
+        "tagline": "Estimates a meal’s ingredients and nutrients from a photo and compares them with a person’s requirements.",
+        "period": {
+          "start": "2025-03",
+          "end": "2025-08"
+        },
+        "roleLine": "Model client, analyser, reports",
+        "status": "restricted",
+        "tags": [
+          "Vision LLMs",
+          "AWS Bedrock",
+          "Pydantic"
+        ],
+        "skills": [
+          "Python",
+          "Anthropic",
+          "PostgreSQL",
+          "pgvector"
+        ],
+        "stack": [
+          "Python",
+          "AWS Bedrock (Claude, Amazon Nova)",
+          "boto3",
+          "Pydantic",
+          "PostgreSQL",
+          "pgvector",
+          "Jupyter"
+        ],
+        "topics": [
+          "Vision-model prompting",
+          "Structured output validation",
+          "Image downscaling",
+          "Confidence handling",
+          "Fallback estimates",
+          "Comparison with requirements"
+        ],
+        "learned": [
+          "Model output is untrusted input: parse it, check it, and define what happens when it’s invalid",
+          "Recognising ingredients and looking up their nutrients are separate problems",
+          "A confidence value and a list of estimated items show how far to trust a result"
+        ],
+        "decisions": [
+          "A vision LLM recognises dishes and ingredients, so no custom labelled model is needed",
+          "Nutrients calculated from reference data, not asked of the model, so figures are traceable",
+          "Images downscaled and compressed before sending",
+          "A zero-confidence fallback keeps the pipeline from crashing"
+        ],
+        "flow": {
+          "nodes": [
+            "Plate photo",
+            "Image optimiser",
+            "Vision model",
+            "Output validator",
+            "Nutrient lookup",
+            "Totals",
+            "Requirement comparison",
+            "Food report"
+          ]
+        }
+      },
+      {
+        "slug": "retr",
+        "code": "W-01 / B",
+        "title": "Matching food names to nutrition data",
+        "tagline": "Storage and ingredient search that matches free-text food names to nutrition reference data.",
+        "period": {
+          "start": "2025-03",
+          "end": "2025-08"
+        },
+        "roleLine": "Model client, retrieval",
+        "status": "restricted",
+        "tags": [
+          "PostgreSQL",
+          "pgvector",
+          "Alembic"
+        ],
+        "skills": [
+          "Python",
+          "SQL",
+          "PostgreSQL",
+          "pgvector"
+        ],
+        "stack": [
+          "Python",
+          "PostgreSQL",
+          "pgvector",
+          "Trigram search",
+          "SQLAlchemy",
+          "Alembic",
+          "sentence-transformers",
+          "PyMuPDF",
+          "Docker"
+        ],
+        "topics": [
+          "Schema migrations",
+          "Embeddings",
+          "Document ingestion",
+          "Cosine similarity search",
+          "Fuzzy matching",
+          "Layered fallbacks",
+          "Response caching"
+        ],
+        "learned": [
+          "Free-text ingredient names rarely match reference data exactly, so matching needs several strategies",
+          "The nearest search result isn’t always a correct one; a threshold matters",
+          "Estimated values must be marked so they aren’t mistaken for reference values"
+        ],
+        "decisions": [
+          "Vectors kept in Postgres with pgvector: one database for records and search",
+          "A three-level lookup: exact match, then similar match, then model estimate",
+          "A stricter threshold for dish-level matches",
+          "Schema managed with Alembic"
+        ],
+        "flow": {
+          "nodes": [
+            "Ingredient name",
+            "Exact match",
+            "Similarity search",
+            "Model estimate",
+            "Nutrient values"
+          ],
+          "note": "Reference documents are extracted, embedded and stored in the vector database ahead of time."
+        }
+      }
+    ]
+  },
+  {
+    "id": "71aaa832-61db-455c-85df-022b9ac43d0b",
+    "slug": "astro",
+    "company": "Astroraaga AI",
+    "role": "Intern → Software developer",
+    "mode": "Remote",
+    "tagline": "Intern, then software developer. Agentic systems, automation and backends.",
+    "period": {
+      "start": "2025-11",
+      "end": "2026-10"
+    },
+    "promotion": {
+      "date": "2026-06",
+      "title": "Promoted to software developer"
+    },
+    "lineTitle": "Astroraaga AI · intern → developer",
+    "caseFiles": [
+      {
+        "slug": "jyotiq",
+        "code": "W-02 / A",
+        "title": "JyotiQ",
+        "tagline": "An AI astrology assistant: a multi-step agent backend with multilingual answers, reports and in-app payments. On Google Play and the App Store.",
+        "period": {
+          "start": "2025-11",
+          "end": "2026-10"
+        },
+        "roleLine": "Backend, LLM system, payments",
+        "status": "restricted",
+        "tags": [
+          "LangGraph",
+          "Node.js",
+          "MongoDB",
+          "Redis"
+        ],
+        "skills": [
+          "JavaScript",
+          "Node.js",
+          "Express",
+          "MongoDB",
+          "Redis",
+          "LangGraph",
+          "OpenAI",
+          "Gemini",
+          "React",
+          "GitHub Actions"
+        ],
+        "stack": [
+          "Node.js",
+          "Express",
+          "MongoDB",
+          "Prisma",
+          "Redis",
+          "LangGraph (JS)",
+          "OpenAI",
+          "Gemini",
+          "Razorpay",
+          "Stripe",
+          "In-app purchases",
+          "Socket.IO",
+          "GitHub Actions"
+        ],
+        "topics": [
+          "Agent orchestration",
+          "Human-in-the-loop pauses",
+          "Checkpointing across instances",
+          "Structured model output",
+          "Background chat jobs",
+          "Streaming",
+          "Caching with fallback",
+          "Rate limits and quotas",
+          "Payment verification",
+          "Webhooks and idempotency",
+          "Deployment automation"
+        ],
+        "learned": [
+          "A paused agent step can run again on resume, so the pausing step should have no side effects",
+          "Agent state has to live outside the process once several instances can pick up a conversation",
+          "Payment code has to expect repeated and out-of-order callbacks"
+        ],
+        "decisions": [
+          "Separate planner, fetcher, analyst and writer steps, each tuned on its own",
+          "Thin pause gates, so resuming never repeats expensive work",
+          "A shared checkpoint store protected against concurrent writes, so any instance can resume",
+          "Chat requests run as jobs with streaming, so long model calls don’t depend on an open request",
+          "Model settings editable by admins within an allowlist, no deploy needed"
+        ],
+        "flow": {
+          "nodes": [
+            "User question",
+            "Follow-up questions",
+            "Pause for answers",
+            "Planner",
+            "Data fetcher",
+            "Analyst",
+            "Response writer",
+            "Report offer",
+            "Report builder",
+            "PDF"
+          ],
+          "note": "Greetings and out-of-scope questions exit early."
+        },
+        "links": [
+          {
+            "label": "JYOTIQ on Google Play ↗",
+            "url": "https://play.google.com/store/apps/details?id=com.app.jyotiq",
+            "kind": "store"
+          }
+        ]
+      },
+      {
+        "slug": "poco",
+        "code": "W-02 / B",
+        "title": "PoCo automation project",
+        "tagline": "Collects purchase-order documents from a supplier portal, reads them, checks them against business rules and routes exceptions for approval.",
+        "period": {
+          "start": "2026-07",
+          "end": "2026-09"
+        },
+        "roleLine": "Orchestrator, rules, approvals",
+        "status": "restricted",
+        "tags": [
+          "Playwright",
+          "NestJS",
+          "TypeScript",
+          "MySQL"
+        ],
+        "skills": [
+          "TypeScript",
+          "Node.js",
+          "NestJS",
+          "Express",
+          "Playwright",
+          "MySQL",
+          "React",
+          "Docker"
+        ],
+        "stack": [
+          "Node.js",
+          "NestJS",
+          "TypeScript",
+          "Playwright",
+          "MySQL",
+          "MikroORM",
+          "PDF and spreadsheet parsing",
+          "Socket.IO",
+          "React",
+          "TanStack Query",
+          "Docker"
+        ],
+        "topics": [
+          "Browser automation",
+          "Document parsing",
+          "Retries and de-duplication",
+          "Start / pause / resume / stop",
+          "Rule-based validation",
+          "Hold and approval workflows",
+          "Audit trails",
+          "Role-based access",
+          "Live status updates"
+        ],
+        "learned": [
+          "Automating a site you don’t control needs retries and clear failure states from day one",
+          "Re-running a pipeline is normal, so every step should recognise work it already did",
+          "Automation earns trust when a mismatch stops and asks a person instead of guessing"
+        ],
+        "decisions": [
+          "Drive the portal through a browser where no integration exists",
+          "Keep the automation worker apart from the main backend, so browser work can’t stall the app",
+          "A central orchestrator with pause and resume",
+          "Hold mismatches for email approval",
+          "Rule checks with a recorded history, so results are explainable"
+        ],
+        "flow": {
+          "nodes": [
+            "Order source",
+            "Fetcher",
+            "Document parser",
+            "Validator",
+            "Output record or hold queue",
+            "Approver",
+            "Audit log"
+          ],
+          "note": "Every outcome writes to the audit log."
+        }
+      },
+      {
+        "slug": "core",
+        "code": "W-02 / C",
+        "title": "Core backend",
+        "tagline": "The foundation of a backend service for accounts, members and invitations, designed to run as multiple instances behind an API gateway. Built during the development phase.",
+        "period": {
+          "start": "2026-09",
+          "end": "2026-10"
+        },
+        "roleLine": "Architecture and build",
+        "status": "restricted",
+        "tags": [
+          "Django",
+          "PostgreSQL",
+          "Redis",
+          "Celery"
+        ],
+        "skills": [
+          "Python",
+          "Django",
+          "PostgreSQL",
+          "Redis",
+          "Celery"
+        ],
+        "stack": [
+          "Python",
+          "Django",
+          "DRF",
+          "JWT",
+          "PostgreSQL",
+          "Redis",
+          "Celery",
+          "OpenAPI",
+          "mypy",
+          "pytest",
+          "Podman Compose"
+        ],
+        "topics": [
+          "Project architecture",
+          "Schema design and migrations",
+          "Member management",
+          "Invitation lifecycle",
+          "First sign-in password change",
+          "OTP-verified contact changes",
+          "Background tasks",
+          "Type checking in CI"
+        ],
+        "learned": [
+          "Settling the data model early makes later features much cheaper",
+          "Changing an email or phone needs proof of control before it takes effect",
+          "An invitation is a lifecycle with states, not just an insert"
+        ],
+        "decisions": [
+          "Shared state in the database and Redis, not the process, so instances can be added or replaced",
+          "Slow work like notifications on a task queue",
+          "First sign-in forces a password change",
+          "OTP check before saving new contact details",
+          "API docs generated from code"
+        ],
+        "flow": {
+          "nodes": [
+            "Client",
+            "Gateway",
+            "Backend instance",
+            "Database · cache · task queue",
+            "Worker",
+            "Email"
+          ]
+        }
+      },
+      {
+        "slug": "gateway",
+        "code": "W-02 / D",
+        "title": "API gateway",
+        "tagline": "Authenticates, rate-limits and routes API traffic, and protects callers when an upstream service is unhealthy.",
+        "period": {
+          "start": "2026-09",
+          "end": "2026-10"
+        },
+        "roleLine": "Sole author",
+        "status": "restricted",
+        "tags": [
+          "FastAPI",
+          "Redis",
+          "JWT"
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "Redis",
+          "SQLite",
+          "GitHub Actions"
+        ],
+        "stack": [
+          "Python",
+          "FastAPI",
+          "Uvicorn",
+          "SQLModel",
+          "Redis",
+          "HTTPX",
+          "JWT",
+          "APScheduler",
+          "pytest",
+          "Podman",
+          "GitHub Actions"
+        ],
+        "topics": [
+          "Route registry sync",
+          "Token verification and revocation",
+          "Key rotation",
+          "Sliding-window rate limiting",
+          "Routing and payload mapping",
+          "Circuit breaking",
+          "Health checks and alerting",
+          "Request logging",
+          "CSRF protection",
+          "End-to-end tests"
+        ],
+        "learned": [
+          "Rate limiting needs an atomic operation in a shared store, or concurrent requests slip through",
+          "Signed tokens alone don’t give you logout; you need a server-side record",
+          "Health checks need an alerting rule too, or one outage becomes a flood of messages"
+        ],
+        "decisions": [
+          "A local copy of the route registry synced from the core service, so routing needs no live lookup",
+          "Verify tokens locally and cache access decisions",
+          "Rate limits after authentication, per route and caller",
+          "Sliding-window limits with no burst at window edges",
+          "A circuit breaker with health polling and a maintenance response"
+        ],
+        "flow": {
+          "nodes": [
+            "Client",
+            "Route matcher",
+            "Authenticator",
+            "Rate limiter",
+            "Health guard",
+            "Payload mapper",
+            "Upstream service",
+            "Request log"
+          ],
+          "note": "An unhealthy upstream gets a maintenance response instead."
+        }
+      },
+      {
+        "slug": "dwh",
+        "code": "W-02 / E",
+        "title": "Automating data warehouse dashboard for monitoring client transactions",
+        "tagline": "Cleans warehouse extracts, highlights mismatches between sources and produces review reports.",
+        "period": {
+          "start": "2026-01",
+          "end": "2026-07"
+        },
+        "roleLine": "Dashboard and export automation",
+        "status": "restricted",
+        "tags": [
+          "Streamlit",
+          "DuckDB",
+          "Playwright"
+        ],
+        "skills": [
+          "Python",
+          "Pandas",
+          "NumPy",
+          "Streamlit",
+          "Playwright"
+        ],
+        "stack": [
+          "Python",
+          "Streamlit",
+          "pandas",
+          "DuckDB",
+          "Parquet",
+          "Plotly",
+          "XlsxWriter",
+          "Playwright"
+        ],
+        "topics": [
+          "Loading and caching",
+          "Column standardisation",
+          "Reconciliation between sources",
+          "Discrepancy matrices",
+          "Spreadsheet reports",
+          "Automated export"
+        ],
+        "learned": [
+          "Most reconciliation effort goes into making names and formats comparable",
+          "A dashboard that recomputes on every click needs deliberate caching",
+          "Reviewers want a spreadsheet they can act on, not only a chart"
+        ],
+        "decisions": [
+          "A columnar cache for fast reloads",
+          "An embedded analytical engine, no database server",
+          "One shared loading layer for standardising columns",
+          "A browser script that retries and summarises each export run"
+        ],
+        "flow": {
+          "nodes": [
+            "Warehouse extracts",
+            "Loader",
+            "Cache",
+            "Cleaner",
+            "Comparison engine",
+            "Dashboard views",
+            "Report export"
+          ],
+          "note": "An automation runner drives the views and exports."
+        }
+      }
+    ]
+  }
+]

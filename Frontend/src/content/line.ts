@@ -1,0 +1,328 @@
+// The "line": the v3 timeline as plain data, ported from the prototype's algorithm
+// (docs/v3/Main.dc.html). Pure: the content, the filters and today's month are all passed in.
+// Nothing in the current UI imports this file.
+//
+// Rows run from newest (top) to oldest. Lane 0 is the main line, where one-off events are stops.
+// Anything with a duration is a branch from its start to its end: education in lane 1, work in
+// lane 2, projects in the first free lane from 3. A branch that is still open ends at "Now".
+import { formatMonth, formatPeriod, periodText, summaryOf } from './derive.ts';
+import type { Achievement, Project, TimelineItem, Work } from './schema.ts';
+
+export const LINE_CATEGORIES = ['career', 'edu', 'proj', 'hack', 'cert'] as const;
+export type LineCategory = (typeof LINE_CATEGORIES)[number];
+export type LineKey = 'main' | 'edu' | 'work' | 'proj';
+export type StopShape = 'milestone' | 'hackathon' | 'certificate';
+
+export interface LineContent {
+  projects: readonly Project[];
+  work: readonly Work[];
+  timeline: readonly TimelineItem[];
+  achievements: readonly Achievement[];
+  site: { statusLine: string; now: { tagline: string } };
+}
+
+export interface LineOptions {
+  now: string; // "YYYY-MM"
+  filter?: readonly LineCategory[] | null; // none = every category
+  skill?: string | null;
+  detail?: 'highlights' | 'everything'; // only matters without a filter or a skill
+}
+
+export interface Card {
+  ref: string; // slug (or id) of the record to open
+  source: 'project' | 'work' | 'timeline' | 'achievement' | 'now';
+  line: LineKey;
+  category: LineCategory | 'always';
+  status: 'active' | 'solved' | 'learning' | 'restricted' | 'record' | 'future';
+  title: string;
+  subtitle: string;
+  when: string;
+  major: boolean; // a highlight
+}
+
+export type Segment =
+  // A straight piece of a lane within one row.
+  | { kind: 'rail'; lane: number; line: LineKey; from: 'top' | 'middle'; to: 'middle' | 'bottom'; dashed: boolean }
+  // The curve between the main line and `lane`: `merge` at a branch's newest end, `fork` where it starts.
+  | { kind: 'merge' | 'fork'; lane: number; line: LineKey }
+  | { kind: 'mark'; lane: number; line: LineKey; shape: StopShape; large: boolean; future: boolean };
+
+export type Row = { segments: Segment[] } & (
+  | { type: 'year'; year: number }
+  // `branch` is the row where a branch starts; it carries the branch's card.
+  | { type: 'stop' | 'branch' | 'promotion'; lane: number; card: Card }
+  | { type: 'merge'; lane: number; ref: string; title: string; month: string }
+);
+
+export interface Line {
+  rows: Row[];
+  lanes: number; // how many lanes to draw, the main line included
+  nowRow: number;
+  empty: boolean; // nothing but "Now" passed the filters
+  counts: Record<LineCategory, number>; // all entries per category, filtered or not
+}
+
+interface Entry {
+  card: Card;
+  skills: Set<string>;
+  tie: string; // order between entries that start at the same moment
+}
+interface Stop extends Entry {
+  type: 'stop';
+  t: number;
+  shape: StopShape;
+  large: boolean;
+}
+interface Span extends Entry {
+  type: 'span';
+  start: number; // month index
+  end: number | null; // null = still open
+  promotion?: { month: number; card: Card };
+}
+type Item = Stop | Span;
+
+// Months since year 0, so that months can be compared and spaced.
+const monthIndex = (value: string) => Number(value.slice(0, 4)) * 12 + Number(value.slice(5, 7)) - 1;
+
+// Where inside a month things sit. A branch that ends in a month ends below one that starts in
+// it (so a lane can be reused), a one-month branch has some height, and "Now" tops its month.
+const START = 0.1;
+const SHORT_END = 0.7;
+const NOW = 0.99;
+
+const normalise = (skill: string) => skill.toLowerCase().replace(/[^a-z0-9]/g, '');
+const skillSet = (...lists: (readonly string[] | undefined)[]) => new Set(lists.flatMap((l) => l ?? []).map(normalise));
+
+const stopTime = (date: string) => monthIndex(date) + (Number(date.slice(8, 10) || '1') - 1) / 40;
+
+const projectItems = (projects: readonly Project[]): Span[] =>
+  projects.flatMap((p) => {
+    if (!p.period) return [];
+    const major = p.tier === 'major';
+    return [{
+      type: 'span' as const,
+      start: monthIndex(p.period.start),
+      end: p.period.end === null ? null : monthIndex(p.period.end),
+      skills: skillSet(p.techStack),
+      tie: p.code ?? p.slug,
+      card: {
+        ref: p.slug, source: 'project' as const, line: 'proj' as const, category: 'proj' as const, status: p.caseStatus,
+        title: major ? `${p.title} · ${p.caseStatus}` : p.title,
+        subtitle: summaryOf(p), when: periodText(p), major,
+      },
+    }];
+  });
+
+const workItems = (work: readonly Work[]): Span[] =>
+  work.map((w) => {
+    const base = { ref: w.slug, source: 'work' as const, line: 'work' as const, category: 'career' as const, status: 'restricted' as const, major: true };
+    return {
+      type: 'span' as const,
+      start: monthIndex(w.period.start),
+      end: w.period.end === null ? null : monthIndex(w.period.end),
+      skills: skillSet(...w.caseFiles.flatMap((c) => [c.skills, c.stack])),
+      tie: w.slug,
+      card: { ...base, title: w.lineTitle ?? w.company, subtitle: w.tagline, when: formatPeriod(w.period) },
+      promotion: w.promotion && {
+        month: monthIndex(w.promotion.date),
+        card: { ...base, title: w.promotion.title, subtitle: `${w.role} at ${w.company}.`, when: formatMonth(w.promotion.date) },
+      },
+    };
+  });
+
+const timelineItems = (timeline: readonly TimelineItem[], work: readonly Work[]): Item[] =>
+  timeline.flatMap((t): Item[] => {
+    // Jobs listed in work.json are drawn from there.
+    if (t.type === 'WORK' && !t.future && work.some((w) => w.slug === t.slug)) return [];
+    const category: LineCategory = t.type === 'WORK' ? 'career' : t.type === 'EDUCATION' ? 'edu' : 'hack';
+    const span = t.start !== undefined && !t.future && t.type !== 'HACKATHON';
+    const line: LineKey = !span ? 'main' : t.type === 'WORK' ? 'work' : 'edu';
+    const ref = t.slug ?? t.id;
+    const card: Card = {
+      ref, source: 'timeline', line, category, status: t.future ? 'future' : 'record',
+      title: t.lineTitle ?? t.title, subtitle: t.tagline ?? t.description, when: t.date, major: t.highlight === true,
+    };
+    const base = { card, skills: skillSet(t.skills), tie: ref };
+    if (span) return [{ ...base, type: 'span', start: monthIndex(t.start as string), end: t.end ? monthIndex(t.end) : null }];
+    if (!t.startDate) return []; // no date, no place on the line
+    return [{ ...base, type: 'stop', t: stopTime(t.startDate), shape: t.type === 'HACKATHON' ? 'hackathon' : 'milestone', large: false }];
+  });
+
+const achievementItems = (achievements: readonly Achievement[]): Stop[] =>
+  achievements.map((a) => {
+    const category: LineCategory = a.category === 'certification' ? 'cert' : a.category === 'hackathon' ? 'hack' : 'edu';
+    const ref = a.slug ?? a.id;
+    return {
+      type: 'stop',
+      t: stopTime(a.date),
+      shape: category === 'cert' ? 'certificate' : category === 'hack' ? 'hackathon' : 'milestone',
+      large: false,
+      skills: skillSet(),
+      tie: ref,
+      card: {
+        ref, source: 'achievement', line: 'main', category, status: a.future ? 'future' : 'record',
+        title: a.title, subtitle: a.tagline ?? [a.issuer, a.overview].filter(Boolean).join('. '),
+        when: formatMonth(a.date), major: a.highlight === true,
+      },
+    };
+  });
+
+const nowItem = (site: LineContent['site'], now: string): Stop => ({
+  type: 'stop',
+  t: monthIndex(now) + NOW,
+  shape: 'milestone',
+  large: true,
+  skills: skillSet(),
+  tie: '',
+  card: {
+    ref: 'now', source: 'now', line: 'main', category: 'always', status: 'record',
+    title: site.statusLine, subtitle: site.now.tagline, when: formatMonth(now), major: true,
+  },
+});
+
+interface Placed {
+  item: Span;
+  lane: number;
+  from: number; // position of the start
+  to: number | null; // position of the end; null = open
+}
+
+const assignLanes = (spans: readonly Span[], nowMonth: number): Placed[] => {
+  const projectEnds: number[] = []; // per project lane, where its last branch ends
+  return spans
+    .filter((s) => s.start <= nowMonth)
+    .map((item) => {
+      const from = item.start + START;
+      const open = item.end === null || item.end > nowMonth;
+      const end = item.end as number;
+      return { item, from, to: open ? null : end > item.start ? end : item.start + SHORT_END };
+    })
+    .sort((a, b) => a.from - b.from || a.item.tie.localeCompare(b.item.tie, 'en'))
+    .map(({ item, from, to }) => {
+      if (item.card.line === 'edu') return { item, from, to, lane: 1 };
+      if (item.card.line === 'work') return { item, from, to, lane: 2 };
+      let free = projectEnds.findIndex((end) => end < from);
+      if (free === -1) free = projectEnds.length;
+      projectEnds[free] = to ?? Infinity;
+      return { item, from, to, lane: 3 + free };
+    });
+};
+
+type Event = { t: number; rank: number } & (
+  | { type: 'stop'; item: Stop }
+  | { type: 'branch' | 'merge'; placed: Placed }
+  | { type: 'promotion'; placed: Placed; card: Card }
+);
+
+export const buildLine = (content: LineContent, { now, filter, skill, detail = 'highlights' }: LineOptions): Line => {
+  const nowMonth = monthIndex(now);
+  const nowStop = nowItem(content.site, now);
+  const entries: Item[] = [
+    ...timelineItems(content.timeline, content.work),
+    ...achievementItems(content.achievements),
+    ...workItems(content.work),
+    ...projectItems(content.projects),
+  ];
+
+  const counts = Object.fromEntries(LINE_CATEGORIES.map((c) => [c, entries.filter((e) => e.card.category === c).length])) as Record<LineCategory, number>;
+
+  const categories = filter?.length ? new Set<string>(filter) : null;
+  const wanted = skill ? normalise(skill) : null;
+  const visible = entries.filter(
+    (e) =>
+      (!categories || categories.has(e.card.category)) &&
+      (!wanted || e.skills.has(wanted)) &&
+      (categories !== null || wanted !== null || detail === 'everything' || e.card.major),
+  );
+
+  const placed = assignLanes(visible.filter((e): e is Span => e.type === 'span'), nowMonth);
+  const events: Event[] = [
+    ...[nowStop, ...visible.filter((e): e is Stop => e.type === 'stop')].map((item): Event => ({ type: 'stop', item, t: item.t, rank: 1 })),
+    // reversed: of two branches that start in the same month, the newer one goes on top
+    ...[...placed].reverse().flatMap((p): Event[] => {
+      const out: Event[] = [{ type: 'branch', placed: p, t: p.from, rank: 2 }];
+      if (p.to !== null) out.push({ type: 'merge', placed: p, t: p.to, rank: 0 });
+      const promotion = p.item.promotion;
+      if (promotion && promotion.month <= nowMonth) {
+        // inside the branch, even in its first or last month
+        const t = Math.max(p.from + 0.01, Math.min(promotion.month + START, (p.to ?? Infinity) - 0.01));
+        out.push({ type: 'promotion', placed: p, card: promotion.card, t, rank: 1 });
+      }
+      return out;
+    }),
+  ];
+  events.sort((a, b) => b.t - a.t || a.rank - b.rank); // stable: ties keep the content's order
+
+  const rows: Row[] = [];
+  const mergeRow = new Map<Placed, number>();
+  const startRow = new Map<Placed, number>();
+  let nowRow = -1;
+  let year: number | null = null;
+  for (const e of events) {
+    const y = Math.floor(e.t / 12);
+    if (y !== year) {
+      rows.push({ type: 'year', year: y, segments: [] });
+      year = y;
+    }
+    const at = rows.length;
+    if (e.type === 'stop') {
+      if (e.item === nowStop) nowRow = at;
+      rows.push({ type: 'stop', lane: 0, card: e.item.card, segments: [] });
+    } else if (e.type === 'branch') {
+      startRow.set(e.placed, at);
+      rows.push({ type: 'branch', lane: e.placed.lane, card: e.placed.item.card, segments: [] });
+    } else if (e.type === 'promotion') {
+      rows.push({ type: 'promotion', lane: e.placed.lane, card: e.card, segments: [] });
+    } else {
+      mergeRow.set(e.placed, at);
+      const { card, end, start } = e.placed.item;
+      const month = Math.max(start, end as number);
+      const iso = `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`;
+      rows.push({ type: 'merge', lane: e.placed.lane, ref: card.ref, title: card.title, month: formatMonth(iso), segments: [] });
+    }
+  }
+
+  // The main line: dashed after "Now", which is still to come.
+  const last = rows.length - 1;
+  rows.forEach((row, i) => {
+    const rail = (from: 'top' | 'middle', to: 'middle' | 'bottom', dashed: boolean) =>
+      row.segments.push({ kind: 'rail', lane: 0, line: 'main', from, to, dashed });
+    if (i < nowRow) rail(i === 0 ? 'middle' : 'top', 'bottom', true);
+    else if (i === nowRow) {
+      if (i > 0) rail('top', 'middle', true);
+      if (i < last) rail('middle', 'bottom', false);
+    } else rail('top', i === last ? 'middle' : 'bottom', false);
+  });
+
+  for (const p of placed) {
+    const top = p.to === null ? nowRow : (mergeRow.get(p) as number);
+    const bottom = startRow.get(p) as number;
+    const line = p.item.card.line;
+    rows[top].segments.push({ kind: 'merge', lane: p.lane, line });
+    for (let i = top + 1; i < bottom; i++) rows[i].segments.push({ kind: 'rail', lane: p.lane, line, from: 'top', to: 'bottom', dashed: false });
+    rows[bottom].segments.push({ kind: 'fork', lane: p.lane, line });
+  }
+
+  // Marks last, so they are drawn over the lines.
+  for (const p of placed) {
+    const line = p.item.card.line;
+    rows[startRow.get(p) as number].segments.push({ kind: 'mark', lane: 0, line, shape: 'milestone', large: false, future: false });
+  }
+  for (const e of events) {
+    if (e.type === 'stop') {
+      const row = rows.find((r) => r.type === 'stop' && r.card === e.item.card) as Row;
+      row.segments.push({ kind: 'mark', lane: 0, line: 'main', shape: e.item.shape, large: e.item.large, future: e.item.card.status === 'future' });
+    } else if (e.type === 'promotion') {
+      const row = rows.find((r) => r.type === 'promotion' && r.card === e.card) as Row;
+      row.segments.push({ kind: 'mark', lane: e.placed.lane, line: 'work', shape: 'milestone', large: false, future: false });
+    }
+  }
+
+  return {
+    rows,
+    lanes: 1 + Math.max(2, ...placed.map((p) => p.lane)),
+    nowRow,
+    empty: visible.length === 0,
+    counts,
+  };
+};

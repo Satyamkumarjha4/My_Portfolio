@@ -1,83 +1,78 @@
-# v3 content: what the current schema does not hold
+# v3 content: how `content-v3.json` maps onto the schema
 
-Phase 1 maps `docs/v3/content-v3.json` onto the existing schema (`Frontend/src/content/schema.ts`).
-This file lists what was lost, flattened or decided by hand, so phase 2 can add it.
-`content-v3.json` stays the source of truth.
+The schema is `Frontend/src/content/schema.ts`; the content is in `Frontend/src/content/*.json`
+and `Frontend/src/config/site.ts`. Phase 2 added what phase 1 could not hold.
+`content-v3.json` is the source, except where "Content fixes" below says otherwise.
 
-## Projects
+## Projects (`projects.json`)
 
-| Source field | Today | Phase 2 needs |
-|---|---|---|
-| `tier` (major / learning) | `featured: true` for major | a `tier` field |
-| `kind` | dropped | field, if the UI needs it |
-| `code` (P-xx), `opened` (file name shown) | dropped | fields |
-| `statusText` and the status "Learning" | `active` → in-progress; `solved` and `learning` → completed | status values or a label |
-| `period.start` / `end` / ongoing | `period.label` string only | structured dates |
-| `shots` (captions; no image files yet) | dropped | screenshots need `src` and `alt`, so add images |
-| `repoLabel`, `repoUrl` | `githubUrl` taken from `links` | README file label |
-| `links[]` labels, such as "Live app (slow first load)" | `githubUrl` and `demoUrl` only | a list of labelled links |
-| `facts` such as "my part" and "team" | `role` and `teamSize` only | a facts list |
-| `learned` and `concepts` as separate things | both become `learnings` bullets | two fields |
-| `graph` (nodes), `graphNote`, `system` | flattened to text under "## Architecture" inside `approach` | architecture graph structure |
-| `numbers` | split by hand into `metrics` (Socra, MedPredict, Food) | keep the split, or store it in the source |
-| `tagline` | used for both `summary` and `description` | a separate longer description, if wanted |
-| demo videos | the source has none and the schema has no field | a `video` field when videos exist |
+| Source field | Stored as |
+|---|---|
+| `tier` | `tier`. `featured` stays for the current UI |
+| `status` | `caseStatus`. `status` stays for the current UI (`active` → in-progress, the others → completed) |
+| `code`, `opened`, `repoLabel` | same names |
+| `period` | `period: { start, end }` months. The label is derived (`periodText`); `periodLabel` overrides it |
+| `shots` | `screenshots: [{ alt, caption }]`, with `src` added when the images exist |
+| `graph`, `graphNote`, `system` | `architecture: { nodes, edges?, note?, system? }`. No edges = a straight line. The old image field is now `architectureImage` |
+| `learned`, `concepts` | same names. The "What I learned" text is built from them (`learningsText`) |
+| `numbers` | `numbers`. The `metrics` cards of the current UI stay beside them |
+| `links` | `links: [{ label, url, kind }]`. The first repo and live link must equal `githubUrl` and `demoUrl` |
+| `facts` | `facts: [{ k, v }]` |
+| `stack` | `stackDetails: [{ name, purpose }]` (the same shape, so there is one copy) |
+| `video` | `video: { youtubeId, title }`. The source has none |
 
-- Team size is unset for MedPredict AI and Binge+: both are team projects, but the source gives no number.
-- Projects without their own cover use `public/project_images/placeholder.svg`, and share the default social card.
+## Work (`work.json`, new)
 
-## Work (`work[]`)
+One record per company, with its case files. `WORK` timeline entries keep their text for the current
+UI and carry `slug`, `start` and `end`; validation fails if the months disagree with `work.json`.
+Case-file text may not contain digits for Astroraaga.
 
-Each company is one `WORK` timeline entry: company, period label, role, promotion (as text in `remarks`)
-and one paragraph that lists the case-file titles.
+`roleLine` of a case file and `lineTitle` of a company come from the prototype, not the source.
 
-Not held:
-- `slug`, `mode`, structured `period` and `promotion`.
-- All of `caseFiles[]`: `kind`, `status` (restricted), `id`, `code`, `when`, `tagline`, `tags`, `skills`,
-  `stackList`, `topics`, `learned`, `decisions`, `flow`, `flowNote`, `links` (including the JyotiQ Google Play link).
-  Only `title` is shown.
+## Stops and education (`timeline.json`, `achievements.json`)
 
-## Stops (`stops[]`)
+All stops and both education records are stored, with `slug`, `highlight`, `future`, `start`, `end`,
+`tagline`, `overview`, `role`, `skills`, `facts` and `lineTitle` where they apply.
 
-6 events became `HACKATHON` entries, 9 certificate records and 2 sports records became achievements,
-Class X and XII became education, and ION Group became an upcoming `WORK` entry.
+- `now` is `site.now` plus `site.statusLine`. The "Now" stop is generated (`src/content/line.ts`).
+- A certificate's tagline ("issuer. overview") and its issuer and month facts are derived, not stored.
 
-Not held:
-- `kind`, `label`, `future`, `highlight`, `status`, `id`, `when` (kept only as the date text).
-- Event `skills`, most `tagline` and `problem` text, and `facts` such as result, built, level and zone.
-- The `now` stop is not shown anywhere.
-- Certificate links are in `credentialUrl`; the link labels are dropped.
+## Identity (`site.ts`)
 
-## Education
+`roleLine`, `statusLine`, `location`, `terminus`, `now`, `photos`.
+`shortTitle` and `bio` are still written where they are shown (`index.html`, `pages.json`, the hero).
 
-`start` / `end` months and the structured `facts` are folded into the date text, description and remarks.
-JEE preparation carries no details, as requested.
+## Toolkit (`techStacks.json`)
 
-## Identity
+The 8 groups are the categories; `order` is the position inside a group. The current UI still sorts by name.
+Groq, pgvector and Playwright show a generic icon because the icon set has none for them.
 
-Used: `name`, `shortTitle`, `bio`, `email`, `github`, `linkedin`.
+## Not stored
 
-Not held in a field: `roleLine`, `statusLine`, `location`, `terminus`, and `photos`
-(`public/photos/satyam-1..3.jpg` are not in the repository yet).
-`resumeUrl` is marked PENDING, so the current link is kept.
+| What | Why |
+|---|---|
+| `kind`, `statusText`, `repoUrl`, `when` and `label` texts | derived from other fields |
+| `problem` of stops | empty in every record |
+| `end` of the B.Tech | the source gives only the year 2027; the date text keeps it |
+| `identity.resumeUrl` | "PENDING" in the source; the current link is kept |
+| `_readme`, `rules`, `dropped` | not content |
 
-## Toolkit
+## Missing from the source
 
-The 8 groups are the skill categories. Order inside a group is lost (the site sorts by name).
-No proficiency or description is set. Groq, pgvector and Playwright show a generic icon
-because the icon set has none for them.
-
-## Not mapped by design
-
-`_readme`, `rules`, `dropped`.
+- Image files for screenshots, and `public/photos/satyam-1..3.jpg`.
+- Demo videos.
+- Team size for MedPredict AI and Binge+ (both team projects).
+- Tags for a company (only its case files have them).
+- Covers: projects without one use `public/project_images/placeholder.svg` and the default social card.
 
 ## Decisions to check
 
-- Certificates are dated from their `label`. One (`dsb`) has `date` 2026-11 but `label` Dec 2026; Dec 2026 is used.
+- Certificates are dated from their `label`.
 - Smart India Hackathon 2024 and 2025 and Code Nakshatra 2026 have no day, so they start on the 1st of the month.
 - Slugs follow the source (`binge`, `car`, `contact`, `movie`, `ttt`), so the old `/projects/...` URLs changed.
+- JEE preparation carries no details, as requested.
 
-## Changes made after phase 1 (not in `content-v3.json`)
+## Content fixes (not in `content-v3.json`)
 
 Carry these over if content is generated from the source file again.
 

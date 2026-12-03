@@ -41,7 +41,7 @@ if (size.errors.length) {
 }
 console.log('[postbuild] ok: bundle within budget');
 
-// Last: fail the build if any trace of the dev-only admin ended up in dist/.
+// Fail the build if any trace of the dev-only admin ended up in dist/.
 const { checkNoAdmin } = await import('./check-no-admin.mjs');
 const leaked = checkNoAdmin(distDir);
 if (leaked.length) {
@@ -50,3 +50,7 @@ if (leaked.length) {
   process.exit(1);
 }
 console.log('[postbuild] ok: no admin code in dist/');
+
+// Nothing that must never be published (forbidden terms, phone numbers) is in what gets deployed.
+const { checkGuard, DIST_TARGETS } = await import('./content-guard.mjs');
+if (!checkGuard({ root, targets: DIST_TARGETS })) process.exit(1);

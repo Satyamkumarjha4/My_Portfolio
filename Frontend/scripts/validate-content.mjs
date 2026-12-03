@@ -5,12 +5,15 @@
 //  - ids are unique within each file
 //  - every image path starting with "/" (project imageUrl, achievement certificate)
 //    exists in public/
+//  - when run as a script: no forbidden term or phone number in the content or public/
+//    (scripts/content-guard.mjs; postbuild runs the same check on dist/)
 //
 // The checks live in src/content/validate.ts (shared with the dev admin server). It is
 // TypeScript; Node loads it directly via built-in type stripping (Node >= 22.18).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { CONTENT_TARGETS, checkGuard } from './content-guard.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const CONTENT_DIR = path.resolve(here, '../src/content');
@@ -39,9 +42,10 @@ export const publicFileExists = (publicDir, ref) => {
  * @returns {Promise<{ errors: string[], counts: Record<string, number> }>}
  */
 export const validateContent = async ({ contentDir = CONTENT_DIR, publicDir = PUBLIC_DIR } = {}) => {
-  const { CONTENT_NAMES, checkContent } = await loadModules();
+  const { CONTENT_NAMES, checkContent, checkCrossContent } = await loadModules();
   const errors = [];
   const counts = {};
+  const valid = {};
 
   for (const name of CONTENT_NAMES) {
     const file = `${name}.json`;
@@ -61,8 +65,12 @@ export const validateContent = async ({ contentDir = CONTENT_DIR, publicDir = PU
     }
     const problems = checkContent(name, data, (ref) => publicFileExists(publicDir, ref));
     errors.push(...problems);
-    if (!problems.length) counts[name] = data.length;
+    if (!problems.length) {
+      counts[name] = data.length;
+      valid[name] = data;
+    }
   }
+  if (valid.timeline && valid.work) errors.push(...checkCrossContent({ timeline: valid.timeline, work: valid.work }));
   return { errors, counts };
 };
 
@@ -76,6 +84,7 @@ if (isMain) {
       process.exit(1);
     }
     console.log(`[validate-content] ok: ${Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(' ')}`);
+    if (!checkGuard({ root: path.resolve(here, '..'), targets: CONTENT_TARGETS })) process.exit(1);
   } catch (err) {
     console.error(`[validate-content] ${err.message}`);
     process.exit(1);

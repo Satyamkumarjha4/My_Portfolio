@@ -22,7 +22,7 @@ const Footer: React.FC = () => {
           <div>
             <p className="mb-3 text-xl font-bold md:mb-4 md:text-2xl">{site.name}</p>
             <p className="mb-4 text-sm text-gray-300 md:text-base">
-              I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.
+              {site.terminus.line}
             </p>
             <div className="mt-4 flex space-x-4">
               <a href={site.github.url} target="_blank" rel="noreferrer" className={social}>

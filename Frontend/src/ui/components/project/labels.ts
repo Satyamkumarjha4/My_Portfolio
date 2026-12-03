@@ -1,4 +1,5 @@
 import type { Project } from "../../../content/schema"
+import { periodText } from "../../../content/derive"
 
 export const STATUS_LABEL: Record<NonNullable<Project["status"]>, string> = {
   live: "Live",
@@ -37,7 +38,7 @@ export interface GlanceRow {
 export const glanceRows = (p: Project): GlanceRow[] =>
   [
     hasText(p.role) ? { label: "Role", value: p.role } : null,
-    hasText(p.period) ? { label: "Period", value: p.period } : null,
+    periodText(p) ? { label: "Period", value: periodText(p) } : null,
     teamLabel(p.teamSize) ? { label: "Team", value: teamLabel(p.teamSize) as string } : null,
     p.status ? { label: "Status", value: STATUS_LABEL[p.status] } : null,
     p.projectType ? { label: "Type", value: TYPE_LABEL[p.projectType] } : null,

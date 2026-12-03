@@ -11,6 +11,8 @@ const real = projectsJson as unknown as Project[]
 
 // Only the fields every project has to have.
 const minimal: Project = {
+  tier: 'learning',
+  caseStatus: 'learning',
   id: 'min',
   slug: 'minimal',
   title: 'Minimal Project',
@@ -32,11 +34,11 @@ const full: Project = {
   status: 'live',
   projectType: 'personal',
   role: 'Developer',
-  period: 'Mar – May 2025',
+  periodLabel: 'Mar – May 2025',
   teamSize: 1,
   problem: 'People could not find films.',
   approach: 'A content-based recommender.\n\n- tokenise\n- vectorise',
-  architecture: { src: '/project_images/arch.png', alt: 'Architecture diagram', caption: 'Data flow' },
+  architectureImage: { src: '/project_images/arch.png', alt: 'Architecture diagram', caption: 'Data flow' },
   highlights: ['Fast search', 'Offline mode'],
   stackDetails: [{ name: 'React', purpose: 'UI' }],
   metrics: [{ value: 'R² 0.91', label: 'CatBoost', context: 'Held-out set' }, { value: '5k', label: 'rows' }],
@@ -156,7 +158,7 @@ describe('ProjectView with only the required fields', () => {
   it('treats blank strings and empty lists like missing fields', () => {
     const { container } = renderView({
       ...minimal,
-      problem: '  ', approach: '', challenges: ' ', learnings: '', role: ' ', period: '',
+      problem: '  ', approach: '', challenges: ' ', learnings: '', role: ' ', periodLabel: '',
       highlights: [], stackDetails: [], metrics: [], screenshots: [],
     })
     expect(h2s()).toEqual(['Overview'])
@@ -217,7 +219,7 @@ describe('ProjectView parts', () => {
   })
 
   it('shows the architecture figure on its own, and a section with only one of challenges / learnings', () => {
-    const { container } = renderView({ ...minimal, architecture: { src: '/a.png', alt: 'Diagram' }, learnings: 'Plenty.' })
+    const { container } = renderView({ ...minimal, architectureImage: { src: '/a.png', alt: 'Diagram' }, learnings: 'Plenty.' })
     expect(h2s()).toEqual(['Overview', 'Approach & architecture', 'Challenges & learnings', 'On this page'])
     expect(screen.getByRole('img', { name: 'Diagram' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Challenges' })).not.toBeInTheDocument()

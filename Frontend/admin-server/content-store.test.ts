@@ -55,7 +55,7 @@ describe('normalizeItem / applyChange', () => {
 
   it('orders fields like the schema and forces the id', () => {
     const out = normalizeItem('projects', { slug: 'tee', title: 'T', id: 'evil', sortOrder: 1, description: 'd' }, 'p9');
-    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'description', 'sortOrder']);
+    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'description', 'sortOrder', 'tier', 'caseStatus']);
     expect(out.id).toBe('p9');
   });
 
@@ -82,6 +82,37 @@ describe('normalizeItem / applyChange', () => {
   });
 });
 
+describe('normalizeItem: the v3 fields', () => {
+  const base = { slug: 'car', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png' };
+
+  it('gives a new project a tier and a case status from what the admin form knows', () => {
+    expect(normalizeItem('projects', { ...base, featured: true, status: 'completed' }, 'p')).toMatchObject({ tier: 'major', caseStatus: 'solved' });
+    expect(normalizeItem('projects', { ...base, featured: true, status: 'in-progress' }, 'p')).toMatchObject({ tier: 'major', caseStatus: 'active' });
+    expect(normalizeItem('projects', { ...base, status: 'completed' }, 'p')).toMatchObject({ tier: 'learning', caseStatus: 'learning' });
+    expect(normalizeItem('projects', { ...base, featured: true, tier: 'learning', caseStatus: 'active' }, 'p')).toMatchObject({ tier: 'learning', caseStatus: 'active' });
+  });
+
+  it('keeps `end: null` (still going) inside an optional object', () => {
+    const out = normalizeItem('projects', { ...base, period: { start: '2026-06', end: null } }, 'p');
+    expect(out.period).toEqual({ start: '2026-06', end: null });
+  });
+
+  it('moves the repo and live links with githubUrl and demoUrl, keeping their labels and order', () => {
+    const links = [
+      { label: 'Team page', url: 'https://t.dev', kind: 'other' },
+      { label: 'Source', url: 'https://g.dev/old', kind: 'repo' },
+      { label: 'Try it', url: 'https://old.dev', kind: 'live' },
+    ];
+    const moved = normalizeItem('projects', { ...base, githubUrl: 'https://g.dev/new', demoUrl: 'https://new.dev', links }, 'p');
+    expect(moved.links).toEqual([links[0], { ...links[1], url: 'https://g.dev/new' }, { ...links[2], url: 'https://new.dev' }]);
+    const cleared = normalizeItem('projects', { ...base, githubUrl: '', demoUrl: 'https://old.dev', links }, 'p');
+    expect(cleared.links).toEqual([links[0], links[2]]);
+    const added = normalizeItem('projects', { ...base, githubUrl: 'https://g.dev/x', links: [links[0]] }, 'p');
+    expect(added.links).toEqual([links[0], { label: 'Source on GitHub ↗', url: 'https://g.dev/x', kind: 'repo' }]);
+    expect(normalizeItem('projects', { ...base, githubUrl: 'https://g.dev' }, 'p')).not.toHaveProperty('links');
+  });
+});
+
 describe('normalizeItem: blank optional fields and slugs', () => {
   const base = { slug: 'car', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png', githubUrl: 'https://g.dev' };
 
@@ -91,7 +122,7 @@ describe('normalizeItem: blank optional fields and slugs', () => {
       { ...base, summary: '  ', demoUrl: '', role: null, highlights: [], screenshots: [], readme: undefined, status: '', featured: undefined },
       'p1'
     );
-    expect(out).toEqual({ id: 'p1', ...base });
+    expect(out).toEqual({ id: 'p1', ...base, tier: 'learning', caseStatus: 'learning' });
     expect(out.techStack).toEqual([]);
   });
 
@@ -113,7 +144,7 @@ describe('normalizeItem: blank optional fields and slugs', () => {
 
   it('writes new fields in schema order, after the keys that already existed', () => {
     const out = normalizeItem('projects', { sortOrder: 4, role: 'Dev', title: 'T', slug: 'car', summary: 's' }, 'p1');
-    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'summary', 'role', 'sortOrder']);
+    expect(Object.keys(out)).toEqual(['id', 'slug', 'title', 'summary', 'role', 'sortOrder', 'tier', 'caseStatus']);
   });
 
   it('fills a blank slug from the title on create, avoiding the other projects slugs', () => {

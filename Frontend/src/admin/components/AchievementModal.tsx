@@ -8,12 +8,16 @@ import { ImageField } from './fields';
 import { getErrorMessage } from '../hooks';
 import type { Achievement } from '../types';
 import { X, Save, Plus, Award, Calendar, FileText } from 'lucide-react';
+import ReadOnlyFields from './ReadOnlyFields';
 
 interface Props {
     onClose: () => void;
     existingAchievement?: Achievement | null;
     onSuccess?: () => void; // Add callback for successful operations
 }
+
+// The fields this form edits. All others are carried over unchanged on update.
+const ACHIEVEMENT_FIELDS = ['title', 'date', 'overview', 'issuer', 'category', 'credentialUrl', 'credentialId', 'image', 'featured'];
 
 const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuccess }) => {
     useEscapeKey(onClose);
@@ -131,7 +135,7 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
         try {
             const published = await publish(
                 existingAchievement?.id
-                    ? { name: 'achievements', action: 'update', item: { id: existingAchievement.id, ...payload } }
+                    ? { name: 'achievements', action: 'update', item: { ...existingAchievement, ...payload } }
                     : { name: 'achievements', action: 'create', item: payload }
             );
             if (published) {
@@ -341,6 +345,8 @@ const AchievementModal: React.FC<Props> = ({ onClose, existingAchievement, onSuc
                             />
                             Featured
                         </label>
+
+                        <ReadOnlyFields record={existingAchievement} edited={ACHIEVEMENT_FIELDS} />
 
                         {/* Submit Error */}
                         {errors.submit && (

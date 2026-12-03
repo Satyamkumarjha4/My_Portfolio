@@ -29,13 +29,13 @@ export interface ProjectForm {
     sortOrder: string;
     // Case study
     role: string;
-    period: string;
+    periodLabel: string; // empty = the label is made from `period`
     teamSize: string;
     status: '' | Status;
     projectType: '' | ProjectType;
     problem: string;
     approach: string;
-    architecture: FigureRow;
+    architecture: FigureRow; // stored as `architectureImage`
     highlights: { text: string }[];
     stackDetails: { name: string; purpose: string }[];
     metrics: { value: string; label: string; context: string }[];
@@ -66,7 +66,7 @@ export const emptyForm = (sortOrder = 1): ProjectForm => ({
     featured: false,
     sortOrder: String(sortOrder),
     role: '',
-    period: '',
+    periodLabel: '',
     teamSize: '',
     status: '',
     projectType: '',
@@ -103,21 +103,21 @@ export const toForm = (project: Project): ProjectForm => {
         featured: project.featured ?? false,
         sortOrder: String(project.sortOrder ?? 0),
         role: project.role ?? '',
-        period: project.period ?? '',
+        periodLabel: project.periodLabel ?? '',
         teamSize: project.teamSize === undefined ? '' : String(project.teamSize),
         status: project.status ?? '',
         projectType: project.projectType ?? '',
         problem: project.problem ?? '',
         approach: project.approach ?? '',
-        architecture: project.architecture
-            ? { src: project.architecture.src, alt: project.architecture.alt, caption: project.architecture.caption ?? '' }
+        architecture: project.architectureImage
+            ? { src: project.architectureImage.src, alt: project.architectureImage.alt, caption: project.architectureImage.caption ?? '' }
             : emptyFigure(),
         highlights: (project.highlights ?? []).map((text) => ({ text })),
         stackDetails: (project.stackDetails ?? []).map((r) => ({ name: r.name, purpose: r.purpose })),
         metrics: (project.metrics ?? []).map((r) => ({ value: r.value, label: r.label, context: r.context ?? '' })),
         challenges: project.challenges ?? '',
         learnings: project.learnings ?? '',
-        screenshots: (project.screenshots ?? []).map((s) => ({ src: s.src, alt: s.alt, caption: s.caption ?? '' })),
+        screenshots: (project.screenshots ?? []).map((s) => ({ src: s.src ?? '', alt: s.alt, caption: s.caption ?? '' })),
         readmeMode: readme === false ? 'off' : readme ? 'custom' : 'auto',
         readmeRepo: readme ? readme.repo : '',
         readmePath: readme ? readme.path ?? '' : '',
@@ -149,11 +149,11 @@ export const toPayload = (form: ProjectForm): Record<string, unknown> => ({
     status: form.status || undefined,
     projectType: form.projectType || undefined,
     role: trimmed(form.role),
-    period: trimmed(form.period),
+    periodLabel: trimmed(form.periodLabel),
     teamSize: form.teamSize.trim() === '' ? undefined : Number(form.teamSize),
     problem: trimmed(form.problem),
     approach: trimmed(form.approach),
-    architecture: blank(form.architecture.src, form.architecture.alt, form.architecture.caption) ? undefined : figure(form.architecture),
+    architectureImage: blank(form.architecture.src, form.architecture.alt, form.architecture.caption) ? undefined : figure(form.architecture),
     highlights: form.highlights.map((r) => r.text.trim()).filter(Boolean),
     stackDetails: form.stackDetails
         .filter((r) => !blank(r.name, r.purpose))
@@ -237,8 +237,8 @@ export const validateForm = (form: ProjectForm, takenSlugs: readonly string[]): 
         errors.metrics = 'Every metric needs a value and a label';
     }
     if (form.highlights.length > 8) errors.highlights = 'At most 8 highlights';
-    if (form.screenshots.some((r) => !blank(r.src, r.alt, r.caption) && (!r.src.trim() || !r.alt.trim()))) {
-        errors.screenshots = 'Every screenshot needs an image and alt text (for screen readers)';
+    if (form.screenshots.some((r) => !blank(r.src, r.alt, r.caption) && !r.alt.trim())) {
+        errors.screenshots = 'Every screenshot needs alt text (for screen readers)';
     }
     if (form.readmeMode === 'custom' && !/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(form.readmeRepo.trim())) {
         errors.readmeRepo = 'Use owner/repo, for example Satyamkumarjha4/Car_Price_Predictor';
@@ -260,10 +260,20 @@ const compact = (value: unknown): unknown => {
     return value;
 };
 
+// The record an update sends: the form's fields over the stored record, so the fields no form
+// edits yet survive. A cleared form field is '' / undefined here and so replaces the old value.
+export const toItem = (form: ProjectForm, existing: Project): Record<string, unknown> => ({
+    ...existing,
+    ...toPayload(form),
+    id: existing.id,
+});
+
 // What the project page would show for the form as it is now (the admin's Preview tab). Only
 // meant for display: it is not validated, and missing required text stays empty.
-export const formToProject = (form: ProjectForm, id = 'preview'): Project => {
-    const payload = compact(toPayload(form)) as Record<string, unknown>;
+export const formToProject = (form: ProjectForm, id = 'preview', existing?: Project | null): Project => {
+    const edited = toPayload(form);
+    const kept = Object.fromEntries(Object.entries(existing ?? {}).filter(([key]) => !(key in edited)));
+    const payload = compact(edited) as Record<string, unknown>;
     const team = Number(form.teamSize);
     if (!Number.isInteger(team) || team < 1) delete payload.teamSize;
     return {
@@ -274,6 +284,7 @@ export const formToProject = (form: ProjectForm, id = 'preview'): Project => {
         techStack: [],
         tags: [],
         imageUrl: '',
+        ...kept,
         ...payload,
-    } as Project;
+    } as unknown as Project;
 };

@@ -7,6 +7,7 @@ import { deriveStartDate } from '../../content/derive';
 import { getErrorMessage } from '../hooks';
 import type { TimelineItem } from '../types';
 import { X, Save, Plus, Calendar, BookOpen, Trophy, Briefcase } from 'lucide-react';
+import ReadOnlyFields from './ReadOnlyFields';
 
 interface Props {
     onClose: () => void;
@@ -15,6 +16,9 @@ interface Props {
 }
 
 type TimelineType = 'EDUCATION' | 'HACKATHON' | 'WORK';
+
+// The fields this form edits. All others are carried over unchanged on update.
+const TIMELINE_FIELDS = ['title', 'date', 'description', 'type', 'remarks', 'startDate'];
 
 const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) => {
     useEscapeKey(onClose);
@@ -114,7 +118,7 @@ const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) =>
         try {
             const published = await publish(
                 existingItem?.id
-                    ? { name: 'timeline', action: 'update', item: { id: existingItem.id, ...payload } }
+                    ? { name: 'timeline', action: 'update', item: { ...existingItem, ...payload } }
                     : { name: 'timeline', action: 'create', item: payload }
             );
             if (published) {
@@ -320,6 +324,8 @@ const TimelineModal: React.FC<Props> = ({ onClose, existingItem, onSuccess }) =>
                                 className="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 resize-none"
                             />
                         </div>
+
+                        <ReadOnlyFields record={existingItem} edited={TIMELINE_FIELDS} />
 
                         {/* Submit Error */}
                         {errors.submit && (

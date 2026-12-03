@@ -3,7 +3,7 @@ import { sortAchievements, sortProjects, sortTechStacks, sortTimeline } from './
 import type { Achievement, Project, TechStack, TimelineItem } from './schema'
 
 const project = (o: Partial<Project>): Project => ({
-  id: 'x', slug: 'x-project', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png',
+  id: 'x', slug: 'x-project', tier: 'learning', caseStatus: 'learning', title: 'T', description: 'd', techStack: [], tags: [], imageUrl: '/a.png',
   githubUrl: 'https://g.dev', demoUrl: 'https://d.dev', ...o,
 })
 const tech = (o: Partial<TechStack>): TechStack => ({

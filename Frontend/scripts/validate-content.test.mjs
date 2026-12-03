@@ -22,11 +22,12 @@ const fixture = (overrides = {}) => {
 
   const files = {
     projects: [
-      { id: 'p1', slug: 'p-one', title: 'P', description: 'd', techStack: ['A'], tags: [], imageUrl: '/imgs/a.png', githubUrl: 'https://x.dev', demoUrl: 'https://x.dev', sortOrder: 1 },
+      { id: 'p1', slug: 'p-one', title: 'P', description: 'd', techStack: ['A'], tags: [], imageUrl: '/imgs/a.png', githubUrl: 'https://x.dev', demoUrl: 'https://x.dev', sortOrder: 1, tier: 'major', caseStatus: 'solved' },
     ],
     techStacks: [{ id: 't1', name: 'Py', category: 'Languages', proficiency: 90, description: 'd', iconName: 'FaPython' }],
     timeline: [{ id: 'l1', title: 'T', date: '2022', description: 'd', type: 'EDUCATION', remarks: null, startDate: '2022-01-01T00:00:00.000Z' }],
     achievements: [{ id: 'a1', title: 'A', date: '2024-01-01T00:00:00.000Z', overview: 'o', category: 'certification' }],
+    work: [],
     ...overrides,
   };
   for (const [name, data] of Object.entries(files)) {
@@ -39,7 +40,7 @@ describe('validateContent', () => {
   it('accepts the real content files in the repo', async () => {
     const { errors, counts } = await validateContent({ contentDir: path.join(root, 'src/content'), publicDir: path.join(root, 'public') });
     expect(errors).toEqual([]);
-    expect(Object.keys(counts).sort()).toEqual(['achievements', 'projects', 'techStacks', 'timeline']);
+    expect(Object.keys(counts).sort()).toEqual(['achievements', 'projects', 'techStacks', 'timeline', 'work']);
   });
 
   it('accepts a valid fixture', async () => {
@@ -116,7 +117,7 @@ describe('validateContent', () => {
     });
 
     it('treats summary and demoUrl as optional, and limits summary to 160 characters', async () => {
-      expect(await check(([p]) => [{ id: p.id, slug: p.slug, title: p.title, description: p.description, techStack: [], tags: [], imageUrl: p.imageUrl, githubUrl: p.githubUrl }])).toEqual([]);
+      expect(await check(([p]) => [{ id: p.id, slug: p.slug, title: p.title, description: p.description, techStack: [], tags: [], imageUrl: p.imageUrl, githubUrl: p.githubUrl, tier: p.tier, caseStatus: p.caseStatus }])).toEqual([]);
       expect(await check(([p]) => [{ ...p, demoUrl: null, summary: 'x'.repeat(160) }])).toEqual([]);
       expect((await check(([p]) => [{ ...p, summary: 'x'.repeat(161) }])).join('\n')).toMatch(/\.summary/);
     });
@@ -134,14 +135,14 @@ describe('validateContent', () => {
       expect((await check(([p]) => [{ ...p, readme: { repo: 'a/b', extra: 1 } }])).length).toBeGreaterThan(0);
     });
 
-    it('checks nested images: screenshots[].src and architecture.src must exist in public/', async () => {
+    it('checks nested images: screenshots[].src and architectureImage.src must exist in public/', async () => {
       expect(
-        await check(([p]) => [{ ...p, architecture: { src: '/imgs/a.png', alt: 'diagram' }, screenshots: [{ src: '/imgs/a.png', alt: 'one' }, { src: 'https://cdn.example/x.png', alt: 'two' }] }])
+        await check(([p]) => [{ ...p, architectureImage: { src: '/imgs/a.png', alt: 'diagram' }, screenshots: [{ src: '/imgs/a.png', alt: 'one' }, { src: 'https://cdn.example/x.png', alt: 'two' }] }])
       ).toEqual([]);
       expect(
-        await check(([p]) => [{ ...p, architecture: { src: '/imgs/gone.png', alt: 'd' }, screenshots: [{ src: '/imgs/a.png', alt: 'one' }, { src: '/imgs/missing.png', alt: 'two' }] }])
+        await check(([p]) => [{ ...p, architectureImage: { src: '/imgs/gone.png', alt: 'd' }, screenshots: [{ src: '/imgs/a.png', alt: 'one' }, { src: '/imgs/missing.png', alt: 'two' }] }])
       ).toEqual([
-        'projects.json: [0].architecture.src: "/imgs/gone.png" does not exist in public/',
+        'projects.json: [0].architectureImage.src: "/imgs/gone.png" does not exist in public/',
         'projects.json: [0].screenshots[1].src: "/imgs/missing.png" does not exist in public/',
       ]);
     });
