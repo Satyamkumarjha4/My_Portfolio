@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App'
@@ -6,12 +6,17 @@ import projectsJson from '../../content/projects.json'
 import { sortProjects } from '../../content/sort'
 import type { Project } from '../../content/schema'
 
+// The real covers are WebP, which share cards do not use, so one project gets a PNG cover here.
+vi.mock('../../content/projects.json', async (importOriginal) => {
+  const real = (await importOriginal<{ default: Project[] }>()).default
+  return { default: real.map((p) => (p.slug === 'movie' ? { ...p, imageUrl: '/project_images/cover.png', imageAlt: undefined } : p)) }
+})
+
 const projects = sortProjects(projectsJson as unknown as Project[])
 
 // The tags index.html carries, which the page is expected to keep up to date.
-// projects[3] has a cover of its own; projects[0] (placeholder, no repository) does not.
 const withCover = projects.find((p) => p.slug === 'movie')!
-const noCover = projects.find((p) => p.slug === 'med')!
+const webpCover = projects.find((p) => p.slug === 'med')!
 const resetHead = () => {
   document.head.innerHTML = `
     <title>Satyam Kumar Jha - GenAI, multi-agent systems &amp; automation</title>
@@ -62,8 +67,8 @@ describe('/projects/:slug', () => {
     expect(content('meta[property="og:image:alt"]')).toBe(project.title)
   })
 
-  it('keeps the default share card for a project whose cover is the placeholder', () => {
-    renderAt(`/projects/${noCover.slug}`)
+  it('keeps the default share card for a project whose cover is a WebP', () => {
+    renderAt(`/projects/${webpCover.slug}`)
     expect(content('meta[property="og:image"]')).toMatch(/\/og-image\.png$/)
     expect(content('meta[property="og:image:width"]')).toBe('1200')
   })
@@ -118,7 +123,7 @@ describe('structured data in the SPA', () => {
   const ld = () => document.getElementById('route-jsonld')
 
   it('a project page sets its SoftwareSourceCode JSON-LD in <head>, once', () => {
-    const project = noCover
+    const project = webpCover
     renderAt(`/projects/${project.slug}`)
     expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
     expect(ld()?.getAttribute('type')).toBe('application/ld+json')
@@ -136,8 +141,8 @@ describe('structured data in the SPA', () => {
   })
 
   it('follows the page: another project replaces it, the home page removes it', () => {
-    const view = renderAt(`/projects/${noCover.slug}`)
-    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(noCover.title)
+    const view = renderAt(`/projects/${webpCover.slug}`)
+    expect(JSON.parse(ld()?.textContent ?? '').name).toBe(webpCover.title)
     view.unmount()
     renderAt(`/projects/${withCover.slug}`)
     expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
@@ -157,7 +162,7 @@ describe('structured data in the SPA', () => {
   })
 
   it('the not-found page has none', () => {
-    renderAt(`/projects/${noCover.slug}`)
+    renderAt(`/projects/${webpCover.slug}`)
     document.body.innerHTML = ''
     renderAt('/projects/unknown')
     expect(ld()).toBeNull()
@@ -169,14 +174,14 @@ describe('structured data in the SPA', () => {
     existing.type = 'application/ld+json'
     existing.textContent = '{"stale":true}'
     document.head.appendChild(existing)
-    renderAt(`/projects/${noCover.slug}`)
+    renderAt(`/projects/${webpCover.slug}`)
     expect(document.querySelectorAll('#route-jsonld')).toHaveLength(1)
     expect(document.getElementById('route-jsonld')).toBe(existing)
     expect(JSON.parse(existing.textContent ?? '')['@type']).toBe('SoftwareSourceCode')
   })
 
   it('text in a project cannot break out of the script element (it is set as text, never parsed as HTML)', () => {
-    renderAt(`/projects/${noCover.slug}`)
+    renderAt(`/projects/${webpCover.slug}`)
     expect(ld()?.children).toHaveLength(0)
     expect(ld()?.textContent).not.toContain('<')
   })

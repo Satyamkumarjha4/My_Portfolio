@@ -18,6 +18,12 @@ const renderCard = (p: Project) =>
   render(<MemoryRouter><ProjectCard project={p} /></MemoryRouter>)
 
 describe('ProjectCard', () => {
+  it('offers both sizes of a project screenshot as its cover, and none for a single upload', () => {
+    const sized = renderCard({ ...project, imageUrl: '/project_images/x/1.webp' }).container.querySelector('img')
+    expect(sized).toHaveAttribute('srcset', '/project_images/x/1-800.webp 800w, /project_images/x/1.webp 1600w')
+    expect(sized).toHaveAttribute('sizes')
+    expect(renderCard(project).container.querySelector('img')).not.toHaveAttribute('srcset')
+  })
   it('shows a 16:9 picture with its size, lazy loaded, that is decorative (the title is right beside it)', () => {
     const { container } = renderCard(project)
     const img = container.querySelector('img') as HTMLImageElement

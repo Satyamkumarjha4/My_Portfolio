@@ -16,7 +16,8 @@ const extra = [
 ];
 const siteUrl = 'https://example.dev';
 const projects = JSON.parse(fs.readFileSync(path.join(root, 'src/content/projects.json'), 'utf8'));
-const project = projectMeta(projects.find((p) => p.slug === 'movie'));
+// A cover that social sites can show; the real covers are WebP, so they share the default card.
+const project = projectMeta({ ...projects.find((p) => p.slug === 'movie'), imageUrl: '/project_images/cover.png', imageAlt: undefined });
 
 const meta = (html, re) => re.exec(html)?.[1];
 
@@ -76,8 +77,8 @@ describe('project routes', () => {
     expect(meta(html, /<meta name="description" content="([^"]*)"/)).toBe(project.description);
     expect(meta(html, /<link rel="canonical" href="([^"]*)"/)).toBe('https://example.dev/projects/movie');
     expect(meta(html, /property="og:url" content="([^"]*)"/)).toBe('https://example.dev/projects/movie');
-    expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/movie_recomendation_system.png');
-    expect(meta(html, /name="twitter:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/movie_recomendation_system.png');
+    expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/cover.png');
+    expect(meta(html, /name="twitter:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/cover.png');
     expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toBe('Movie Buddy');
   });
 

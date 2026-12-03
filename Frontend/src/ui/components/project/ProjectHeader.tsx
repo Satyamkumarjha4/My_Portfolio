@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { ArrowLeft, ExternalLink, Github } from "lucide-react"
 import type { Project } from "../../../content/schema"
 import { periodText, summaryOf } from "../../../content/derive"
+import { srcSetOf } from "../../../content/images"
 import { safeUrl } from "../../utils/safeUrl"
 import { hasText, STATUS_LABEL, STATUS_STYLE } from "./labels"
 import { StackChips } from "./StackChips"
@@ -79,6 +80,8 @@ export const ProjectHeader: React.FC<Props> = ({ project, showStackChips, linked
         {hasText(project.imageUrl) && (
           <img
             src={safeUrl(project.imageUrl)}
+            srcSet={srcSetOf(project.imageUrl)}
+            sizes="(min-width: 1152px) 544px, (min-width: 768px) 50vw, 100vw"
             alt={hasText(project.imageAlt) ? project.imageAlt : project.title}
             width={1280}
             height={720}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PLACEHOLDER_IMAGE, absoluteUrl, findRouteMeta, notFoundMeta, projectMeta, projectTitle, routeJsonLd, routeMeta, serializeJsonLd, TITLE_MAX } from './meta'
+import { PLACEHOLDER_IMAGE, absoluteUrl, findRouteMeta, notFoundMeta, projectMeta, projectTitle, routeJsonLd, routeMeta, serializeJsonLd, shareImageOf, TITLE_MAX } from './meta'
 import pages from '../config/pages.json'
 import projectsJson from './projects.json'
 import type { Project } from './schema'
@@ -47,8 +47,15 @@ describe('projectMeta', () => {
       expect(m.title).toMatch(/ \| Satyam Kumar Jha$/)
       expect(m.description.length).toBeGreaterThan(20)
       expect(m.description.length).toBeLessThanOrEqual(160)
-      expect(m.image).toBe(p.imageUrl === PLACEHOLDER_IMAGE ? undefined : p.imageUrl)
+      expect(m.image).toBe(shareImageOf(p.imageUrl))
     }
+  })
+})
+
+describe('shareImageOf', () => {
+  it('keeps a PNG or JPEG, and drops what share cards cannot show', () => {
+    for (const keep of ['/a.png', '/a.jpg', 'https://cdn.example/a.jpeg?w=1', 'https://cdn.example/image']) expect(shareImageOf(keep), keep).toBe(keep)
+    for (const drop of [PLACEHOLDER_IMAGE, '/project_images/car/1.webp', 'https://cdn.example/a.WEBP?w=1']) expect(shareImageOf(drop), drop).toBeUndefined()
   })
 })
 
@@ -62,7 +69,7 @@ describe('routeMeta', () => {
     expect(routes.filter((r) => r.path.startsWith('/projects/'))).toHaveLength(projects.length)
   })
   it('only project routes carry their own share image', () => {
-    for (const r of routeMeta(pages, projects)) expect(Boolean(r.image), r.path).toBe(projects.some((p) => r.path === `/projects/${p.slug}` && p.imageUrl !== PLACEHOLDER_IMAGE))
+    for (const r of routeMeta(pages, projects)) expect(Boolean(r.image), r.path).toBe(projects.some((p) => r.path === `/projects/${p.slug}` && shareImageOf(p.imageUrl) !== undefined))
   })
   it('finds a route by path', () => {
     expect(findRouteMeta('/projects/movie', pages, projects)?.title).toContain('Movie Buddy')

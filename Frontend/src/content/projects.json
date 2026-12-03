@@ -32,7 +32,8 @@
       "Celery",
       "PostgreSQL"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/socra/1.webp",
+    "imageAlt": "Socra building a lesson on plate tectonics: a progress bar at 25% above the list of build steps, next to a card showing the learner’s starting level",
     "featured": true,
     "status": "in-progress",
     "role": "Design and build, solo",
@@ -89,20 +90,14 @@
     ],
     "screenshots": [
       {
-        "alt": "Diagnostic quiz, mid-answer",
-        "caption": "Diagnostic quiz, mid-answer"
-      },
-      {
-        "alt": "Lesson with an interactive in use",
-        "caption": "Lesson with an interactive in use"
-      },
-      {
-        "alt": "Run progress while a lesson builds",
+        "src": "/project_images/socra/1.webp",
+        "alt": "Socra building a lesson on plate tectonics: a progress bar at 25% above the list of build steps, next to a card showing the learner’s starting level",
         "caption": "Run progress while a lesson builds"
       },
       {
-        "alt": "Staff console: model routing",
-        "caption": "Staff console: model routing"
+        "src": "/project_images/socra/2.webp",
+        "alt": "Socra’s quick check answers for plate tectonics: a score of 5 out of 10, results by difficulty, and the first question with the chosen answer marked correct",
+        "caption": "Quick check answers after the diagnostic"
       }
     ],
     "readme": false,
@@ -216,7 +211,8 @@
       "FastAPI",
       "React"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/med/1.webp",
+    "imageAlt": "MedPredict AI’s drug interaction map: Warfarin, Aspirin and Ibuprofen joined by red high-risk links, with sample scenarios on the left and a risk count on the right",
     "githubUrl": "https://github.com/Satyamkumarjha4/Med_Predict",
     "featured": true,
     "status": "in-progress",
@@ -268,16 +264,14 @@
     ],
     "screenshots": [
       {
-        "alt": "Analyzer with pairwise results",
-        "caption": "Analyzer with pairwise results"
-      },
-      {
-        "alt": "Interaction network view",
+        "src": "/project_images/med/1.webp",
+        "alt": "MedPredict AI’s drug interaction map: Warfarin, Aspirin and Ibuprofen joined by red high-risk links, with sample scenarios on the left and a risk count on the right",
         "caption": "Interaction network view"
       },
       {
-        "alt": "Patient history (invented data)",
-        "caption": "Patient history (invented data)"
+        "src": "/project_images/med/2.webp",
+        "alt": "MedPredict AI’s results: a “major interaction detected” banner and one card per drug pair, each marked Major with an explanation",
+        "caption": "Analyzer with pairwise results"
       }
     ],
     "readme": false,
@@ -372,7 +366,8 @@
       "SQLAlchemy",
       "Streamlit"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/dbllm/1.webp",
+    "imageAlt": "DBLLM answering a request for revenue per product category with a short list of totals and a bar chart",
     "githubUrl": "https://github.com/Satyamkumarjha4/DBLLM",
     "featured": true,
     "status": "completed",
@@ -419,20 +414,14 @@
     ],
     "screenshots": [
       {
-        "alt": "A join question with its table",
-        "caption": "A join question with its table"
-      },
-      {
-        "alt": "A bar-chart answer",
+        "src": "/project_images/dbllm/1.webp",
+        "alt": "DBLLM answering a request for revenue per product category with a short list of totals and a bar chart",
         "caption": "A bar-chart answer"
       },
       {
-        "alt": "“Delete all rows” refused",
-        "caption": "“Delete all rows” refused"
-      },
-      {
-        "alt": "Insert form filled from a sentence",
-        "caption": "Insert form filled from a sentence"
+        "src": "/project_images/dbllm/2.webp",
+        "alt": "DBLLM answering how many units were sold in each product category with a sentence and a four-row table",
+        "caption": "A join question with its table"
       }
     ],
     "sortOrder": 2,
@@ -512,7 +501,8 @@
       "Streamlit",
       "TMDb API"
     ],
-    "imageUrl": "/project_images/movie_recomendation_system.png",
+    "imageUrl": "/project_images/movie/1.webp",
+    "imageAlt": "Movie Buddy showing a selected film’s poster and details, with a row of four recommended films below",
     "githubUrl": "https://github.com/Satyamkumarjha4/Movie_Recomendation_System",
     "demoUrl": "https://movie-recomendation-system-skj.streamlit.app/",
     "featured": true,
@@ -547,16 +537,9 @@
     ],
     "screenshots": [
       {
-        "alt": "A selected film with details",
+        "src": "/project_images/movie/1.webp",
+        "alt": "Movie Buddy showing a selected film’s poster and details, with a row of four recommended films below",
         "caption": "A selected film with details"
-      },
-      {
-        "alt": "A row of recommendations",
-        "caption": "A row of recommendations"
-      },
-      {
-        "alt": "A non-superhero pick",
-        "caption": "A non-superhero pick"
       }
     ],
     "sortOrder": 3,
@@ -637,7 +620,8 @@
       "Ultralytics",
       "Python"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/food/1.webp",
+    "imageAlt": "A grid of twelve meal-tray photos with labelled boxes and confidence scores around foods such as dal, rice and chapati",
     "githubUrl": "https://github.com/Satyamkumarjha4/FoodDetection",
     "featured": true,
     "status": "completed",
@@ -687,15 +671,13 @@
     ],
     "screenshots": [
       {
-        "alt": "A meal photo with boxes",
-        "caption": "A meal photo with boxes"
+        "src": "/project_images/food/1.webp",
+        "alt": "A grid of twelve meal-tray photos with labelled boxes and confidence scores around foods such as dal, rice and chapati",
+        "caption": "Meal photos with boxes"
       },
       {
-        "alt": "Its JSON list",
-        "caption": "Its JSON list"
-      },
-      {
-        "alt": "Training curves",
+        "src": "/project_images/food/2.webp",
+        "alt": "Ten line charts from model training: losses, precision, recall and mean average precision over about 60 epochs",
         "caption": "Training curves"
       }
     ],
@@ -785,7 +767,8 @@
       "Celery",
       "Next.js"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/lab/1.webp",
+    "imageAlt": "The slot picker for a thyroid test: a row of dates, time slots with places left, and an order summary with the price",
     "status": "completed",
     "period": {
       "start": "2026-09",
@@ -811,11 +794,13 @@
     ],
     "screenshots": [
       {
-        "alt": "Booking flow",
+        "src": "/project_images/lab/1.webp",
+        "alt": "The slot picker for a thyroid test: a row of dates, time slots with places left, and an order summary with the price",
         "caption": "Booking flow"
       },
       {
-        "alt": "Analytics dashboard",
+        "src": "/project_images/lab/2.webp",
+        "alt": "A lab’s dashboard for the last 30 days, with demo data: revenue, bookings and paid rate, a revenue chart and booking outcomes",
         "caption": "Analytics dashboard"
       }
     ],
@@ -852,7 +837,8 @@
       "CatBoost",
       "Flask"
     ],
-    "imageUrl": "/project_images/car_prediction.png",
+    "imageUrl": "/project_images/car/1.webp",
+    "imageAlt": "The Car Price Predictor form: car age, distance driven, seller, fuel and transmission type, mileage, engine, power and seats, with a Predict button",
     "githubUrl": "https://github.com/Satyamkumarjha4/Car_Price_Predictor",
     "demoUrl": "https://car-price-predictor-4aiw.onrender.com/",
     "status": "completed",
@@ -872,8 +858,9 @@
     ],
     "screenshots": [
       {
-        "alt": "A prediction on screen",
-        "caption": "A prediction on screen"
+        "src": "/project_images/car/1.webp",
+        "alt": "The Car Price Predictor form: car age, distance driven, seller, fuel and transmission type, mileage, engine, power and seats, with a Predict button",
+        "caption": "The prediction form"
       }
     ],
     "sortOrder": 6,
@@ -915,7 +902,8 @@
       "Streamlit",
       "Minimax"
     ],
-    "imageUrl": "/project_images/tic-tac-toe.png",
+    "imageUrl": "/project_images/ttt/1.webp",
+    "imageAlt": "A Tic-Tac-Toe game in single-player mode on hard difficulty, with the X and O marks on the board",
     "githubUrl": "https://github.com/Satyamkumarjha4/AI_Projects",
     "demoUrl": "https://minmax-tic-tac-toe.streamlit.app/",
     "status": "completed",
@@ -935,7 +923,8 @@
     ],
     "screenshots": [
       {
-        "alt": "A game against the hard AI",
+        "src": "/project_images/ttt/1.webp",
+        "alt": "A Tic-Tac-Toe game in single-player mode on hard difficulty, with the X and O marks on the board",
         "caption": "A game against the hard AI"
       }
     ],
@@ -988,7 +977,8 @@
       "Prisma",
       "MongoDB"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/binge/1.webp",
+    "imageAlt": "Binge+ browse page with a large banner for a made-up film and a row of placeholder posters under “Latest Uploads”",
     "githubUrl": "https://github.com/binge-plus",
     "status": "completed",
     "role": "Team member",
@@ -1016,11 +1006,13 @@
     ],
     "screenshots": [
       {
-        "alt": "Browse page",
+        "src": "/project_images/binge/1.webp",
+        "alt": "Binge+ browse page with a large banner for a made-up film and a row of placeholder posters under “Latest Uploads”",
         "caption": "Browse page"
       },
       {
-        "alt": "Title details",
+        "src": "/project_images/binge/2.webp",
+        "alt": "Binge+ page for a made-up film: placeholder poster, overview and genres, cast, clips and a review panel",
         "caption": "Title details"
       }
     ],
@@ -1060,7 +1052,8 @@
       "Streamlit",
       "SQLite"
     ],
-    "imageUrl": "/project_images/contact_management.png",
+    "imageUrl": "/project_images/contact/1.webp",
+    "imageAlt": "Contact Manager’s form for adding a contact, with name, phone, email and address fields and a sidebar of actions",
     "demoUrl": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
     "status": "completed",
     "period": {
@@ -1083,8 +1076,9 @@
     ],
     "screenshots": [
       {
-        "alt": "The contact list",
-        "caption": "The contact list"
+        "src": "/project_images/contact/1.webp",
+        "alt": "Contact Manager’s form for adding a contact, with name, phone, email and address fields and a sidebar of actions",
+        "caption": "The add contact form"
       }
     ],
     "readme": false,

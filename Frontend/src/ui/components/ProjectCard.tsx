@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { ArrowRight, ExternalLink, Github } from "lucide-react"
 import type { Project } from "../../content/schema"
 import { summaryOf } from "../../content/derive"
+import { srcSetOf } from "../../content/images"
 import { projectPath } from "../../content/meta"
 import { safeUrl } from "../utils/safeUrl"
 import { STATUS_LABEL, STATUS_STYLE } from "./project/labels"
@@ -23,6 +24,8 @@ export const ProjectCard: React.FC<{ project: Project }> = ({ project }) => {
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-gray-700 bg-gray-800 transition-colors hover:border-indigo-500/60 focus-within:border-indigo-500/60">
       <img
         src={safeUrl(project.imageUrl)}
+        srcSet={srcSetOf(project.imageUrl)}
+        sizes="(min-width: 1024px) 360px, (min-width: 768px) 50vw, 100vw"
         alt=""
         width={640}
         height={360}

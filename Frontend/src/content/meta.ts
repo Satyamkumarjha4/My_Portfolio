@@ -35,15 +35,19 @@ export const projectTitle = (title: string): string => `${truncateAtWord(title, 
 
 export const projectPath = (slug: string): string => `/projects/${slug}`;
 
-// Shown by projects that have no screenshot yet. Social sites do not render SVG, so such a
-// project shares the site's default card instead.
+// Shown by projects that have no screenshot yet.
 export const PLACEHOLDER_IMAGE = '/project_images/placeholder.svg';
+
+// Share cards need a PNG or JPEG: social sites do not render SVG, and not all of them render
+// WebP. A project with such a cover shares the site's default card instead.
+const NOT_FOR_SHARING = /\.(svg|webp)(\?.*)?$/i;
+export const shareImageOf = (imageUrl: string): string | undefined => (NOT_FOR_SHARING.test(imageUrl) ? undefined : imageUrl);
 
 export const projectMeta = (project: Pick<Project, 'slug' | 'title' | 'summary' | 'description' | 'imageUrl' | 'imageAlt' | 'githubUrl'>): RouteMeta => ({
   path: projectPath(project.slug),
   title: projectTitle(project.title),
   description: summaryOf(project),
-  image: project.imageUrl === PLACEHOLDER_IMAGE ? undefined : project.imageUrl,
+  image: shareImageOf(project.imageUrl),
   imageAlt: project.imageAlt?.trim() || project.title,
   name: project.title,
   codeRepository: project.githubUrl,

@@ -2,6 +2,7 @@ import type React from "react"
 import { useState } from "react"
 import { ImageLightbox, type LightboxImage } from "../ImageLightbox"
 import { safeUrl } from "../../utils/safeUrl"
+import { srcSetOf } from "../../../content/images"
 
 interface FigureProps {
   image: LightboxImage
@@ -13,6 +14,8 @@ const Thumb: React.FC<{ image: LightboxImage; onOpen?: () => void }> = ({ image,
   const img = (
     <img
       src={safeUrl(image.src)}
+      srcSet={srcSetOf(image.src)}
+      sizes="(min-width: 640px) 560px, 100vw"
       alt={image.alt}
       loading="lazy"
       decoding="async"

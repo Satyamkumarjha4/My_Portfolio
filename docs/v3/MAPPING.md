@@ -12,7 +12,7 @@ and `Frontend/src/config/site.ts`. Phase 2 added what phase 1 could not hold.
 | `status` | `caseStatus`. `status` stays for the current UI (`active` → in-progress, the others → completed) |
 | `code`, `opened`, `repoLabel` | same names |
 | `period` | `period: { start, end }` months. The label is derived (`periodText`); `periodLabel` overrides it |
-| `shots` | `screenshots: [{ alt, caption }]`, with `src` added when the images exist |
+| `shots` | `screenshots: [{ src, alt, caption }]`, one per image that exists (see Screenshots) |
 | `graph`, `graphNote`, `system` | `architecture: { nodes, edges?, note?, system? }`. No edges = a straight line. The old image field is now `architectureImage` |
 | `learned`, `concepts` | same names. The "What I learned" text is built from them (`learningsText`) |
 | `numbers` | `numbers`. The `metrics` cards of the current UI stay beside them |
@@ -47,6 +47,15 @@ All stops and both education records are stored, with `slug`, `highlight`, `futu
 The 8 groups are the categories; `order` is the position inside a group. The current UI still sorts by name.
 Groq, pgvector and Playwright show a generic icon because the icon set has none for them.
 
+## Screenshots
+
+`public/project_images/<slug>/<n>.webp` is 1600 px wide, with `<n>-800.webp` beside it; the pages build
+the `srcset` from that naming (`src/content/images.ts`). Screenshot 1 is also the cover (`imageUrl`,
+`imageAlt`). A cover added in the admin is a single file and gets no `srcset`.
+
+Share cards need PNG or JPEG, so a project with a WebP cover shares `public/og-image.png`.
+`public/project_images/placeholder.svg` stays for a project added without a picture.
+
 ## Not stored
 
 | What | Why |
@@ -59,11 +68,14 @@ Groq, pgvector and Playwright show a generic icon because the icon set has none 
 
 ## Missing from the source
 
-- Image files for screenshots, and `public/photos/satyam-1..3.jpg`.
+- Screenshots for these `shots` captions (not in `projects.json` until the images exist):
+  Socra “Diagnostic quiz, mid-answer”, “Lesson with an interactive in use”, “Staff console: model routing”;
+  MedPredict AI “Patient history (invented data)”; DBLLM “‘Delete all rows’ refused”, “Insert form filled from a sentence”;
+  Movie Buddy “A row of recommendations”, “A non-superhero pick”; Food item detection “Its JSON list”.
+- `public/photos/satyam-1..3.jpg`.
 - Demo videos.
 - Team size for MedPredict AI and Binge+ (both team projects).
 - Tags for a company (only its case files have them).
-- Covers: projects without one use `public/project_images/placeholder.svg` and the default social card.
 
 ## Decisions to check
 

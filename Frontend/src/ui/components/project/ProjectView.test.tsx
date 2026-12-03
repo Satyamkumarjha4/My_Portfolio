@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { ProjectView } from './ProjectView'
 import { summaryOf } from '../../../content/derive'
 import projectsJson from '../../../content/projects.json'
+import { srcSetOf } from '../../../content/images'
 import type { Project } from '../../../content/schema'
 
 const real = projectsJson as unknown as Project[]
@@ -86,6 +87,7 @@ describe('ProjectView with every field', () => {
     expect(screen.getByRole('link', { name: /Live demo/ })).toHaveAttribute('href', 'https://demo.example.dev')
     const cover = screen.getByRole('img', { name: 'The home screen' })
     expect(cover).toHaveAttribute('src', '/project_images/min.png')
+    expect(cover).not.toHaveAttribute('srcset') // an upload comes in one size
     expect(cover).toHaveAttribute('loading', 'eager')
     expect(cover).toHaveAttribute('fetchpriority', 'high')
   })
@@ -177,7 +179,9 @@ describe('ProjectView with only the required fields', () => {
         if (url) expect(header.getByRole('link', { name })).toHaveAttribute('href', url)
         else expect(header.queryByRole('link', { name })).not.toBeInTheDocument()
       }
-      expect(screen.getByRole('img', { name: project.title })).toHaveAttribute('src', project.imageUrl)
+      const cover = header.getByRole('img', { name: project.imageAlt ?? project.title })
+      expect(cover).toHaveAttribute('src', project.imageUrl)
+      expect(cover).toHaveAttribute('srcset', srcSetOf(project.imageUrl))
       expect(document.querySelector('header p.text-lg')?.textContent).toBe(summaryOf(project))
       expectClean(container)
       unmount()

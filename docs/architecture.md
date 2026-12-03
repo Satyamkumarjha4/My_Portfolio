@@ -51,7 +51,9 @@ inside the admin before it writes anything.
 Derived, never stored: sort order (`src/content/sort.ts`), the card summary (`summaryOf`: the
 `summary`, else the description cut to 160 characters at a word), the "Now" marker on a timeline entry
 (`isCurrentLabel`: the date label says present, expected or current), and each project's page title,
-description and share image (`src/content/meta.ts`).
+description and share image (`src/content/meta.ts`; a WebP or SVG cover is not used for sharing, the
+site's default card is). A screenshot stored as `/project_images/<slug>/<n>.webp` has an `<n>-800.webp`
+beside it, and the pages offer both (`src/content/images.ts`).
 
 ## The public site
 
