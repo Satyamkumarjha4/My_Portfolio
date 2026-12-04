@@ -151,6 +151,8 @@ const CaseFile: React.FC<Props> = ({ doc, sheet, onSheet, nextFile, readme, link
           </p>
 
           <div ref={panel} id={panelId} role="tabpanel" aria-labelledby={tabId(sheets[index])} tabIndex={0} className="focus-visible:outline-offset-8">
+            {/* The cover's title is its h2; the other sheets name themselves here, so the outline runs h1 → h2 → h3. */}
+            {sheets[index] !== "cover" && <h2 className="sr-only">{SHEET_LABEL[sheets[index]]}</h2>}
             <Sheet doc={doc} sheet={sheets[index]} readme={readme} linkState={linkState} preview={preview} />
           </div>
 

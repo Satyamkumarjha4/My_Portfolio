@@ -32,6 +32,9 @@ const renderApp = async (entry: Entry, ready: () => Promise<unknown>) => {
   return view
 }
 
+// The case-file chunk loads on demand: under a busy full test run the import can take over a second.
+const LAZY = { timeout: 5000 }
+
 const sheetTabs = () => within(screen.getByRole('tablist', { name: 'Sheets' })).getAllByRole('tab')
 const selected = () => sheetTabs().find((t) => t.getAttribute('aria-selected') === 'true')!
 const tab = (name: RegExp) => within(screen.getByRole('tablist', { name: 'Sheets' })).getByRole('tab', { name })
@@ -88,6 +91,17 @@ describe('a case file: sheets per kind', () => {
     for (const h of ['THE PROBLEM', 'THE APPROACH', 'HIGHLIGHTS', 'WHAT I LEARNED', 'NUMBERS']) expect(within(panel()).getByRole('heading', { name: h })).toBeInTheDocument()
     expect(within(panel()).getByText('Design and build, solo')).toBeInTheDocument() // the facts
   })
+
+  it.each(['/projects/socra?sheet=stack', '/projects/dbllm?sheet=brief', '/work/astro?sheet=files', '/work/astro/gateway?sheet=learned', '/file/cbs8?sheet=brief'])(
+    '%s keeps the heading outline in order: h1 file, h2 sheet, then h3 sections',
+    (path) => {
+      renderFile(path)
+      const levels = screen.getAllByRole('heading').map((h) => Number(h.tagName.slice(1)))
+      expect(levels[0]).toBe(1)
+      expect(levels[1]).toBe(2)
+      levels.forEach((l, i) => i > 0 && expect(l - levels[i - 1], path).toBeLessThanOrEqual(1))
+    },
+  )
 
   it('leaves out Numbers when a project has none', () => {
     renderFile('/projects/dbllm?sheet=brief')
@@ -277,7 +291,7 @@ describe('a case file: back to the line', () => {
     const user = userEvent.setup()
     await renderApp('/?show=hackathons', async () => screen.findByRole('list', { name: 'The line, newest first' }))
     await user.click(screen.getByRole('link', { name: /hackCBS 8\.0/ }))
-    await screen.findByRole('heading', { level: 1, name: /hackCBS 8\.0/ })
+    await screen.findByRole('heading', { level: 1, name: /hackCBS 8\.0/ }, LAZY)
     expect(location.state).toEqual({ lineSearch: '?show=hackathons' })
     await user.click(backToLine())
     expect(`${location.pathname}${location.search}${location.hash}`).toBe('/?show=hackathons#line-timeline-cbs8')
@@ -289,7 +303,7 @@ describe('a case file: back to the line', () => {
 
   it('company → case file → back to the company file, and still back to the line from there', async () => {
     const user = userEvent.setup()
-    await renderApp({ pathname: '/work/astro', state: { lineSearch: '?show=career' } }, async () => screen.findByRole('heading', { level: 1, name: /Astroraaga AI/ }))
+    await renderApp({ pathname: '/work/astro', state: { lineSearch: '?show=career' } }, async () => screen.findByRole('heading', { level: 1, name: /Astroraaga AI/ }, LAZY))
     await user.click(tab(/Files/))
     expect(location.search).toBe('?sheet=files')
     const files = within(panel()).getAllByRole('link')
@@ -306,7 +320,7 @@ describe('a case file: back to the line', () => {
 
 describe('a case file: unknown paths', () => {
   it.each(['/projects/nope', '/projects/binge-plus', '/work/nope', '/work/astro/nope', '/work/vcare/gateway', '/file/nope', '/file/astro'])('%s is a 404', async (path) => {
-    await renderApp(path, async () => screen.findByRole('heading', { level: 1, name: '404' }))
+    await renderApp(path, async () => screen.findByRole('heading', { level: 1, name: '404' }, LAZY))
     expect(document.title).toMatch(/^Page not found/)
   })
 })
