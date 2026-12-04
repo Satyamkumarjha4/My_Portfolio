@@ -31,7 +31,7 @@ const Home: React.FC = () => {
 
         <section id="toolkit" aria-labelledby="toolkit-heading" className={`${PAGE} pt-6 pb-16`}>
           <h2 id="toolkit-heading" tabIndex={-1} data-section-heading className={`border-t-2 border-ink pt-[18px] text-[44px] leading-none ${headingClass}`}>
-            Toolkit
+            My toolkit
           </h2>
           <Pending what="the toolkit" />
         </section>

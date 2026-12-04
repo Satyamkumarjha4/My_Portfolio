@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Hero from './Hero'
-import { initials, splitName } from '../../utils/names'
+import { splitName } from '../../utils/names'
 import PhotoStack from './PhotoStack'
 import projectsJson from '../../../content/projects.json'
 import { sortProjects } from '../../../content/sort'
@@ -45,7 +45,7 @@ describe('Hero', () => {
 
   it('"Ride the line" goes to the line; "Open the latest case file" opens the latest Major project', () => {
     renderHero()
-    expect(screen.getByRole('link', { name: 'Ride the line ↓' })).toHaveAttribute('href', '/#line')
+    expect(screen.getByRole('link', { name: 'Ride the line ↓' })).toHaveAttribute('href', '/#journey')
     // Worked out here without the code under test: Major projects by start month, newest first,
     // the earlier one in the list on a tie.
     const majors = sortProjects(projectsJson as unknown as Project[]).filter((p) => p.tier === 'major' && p.period)
@@ -60,11 +60,9 @@ describe('Hero', () => {
     expect(screen.getByRole('button', { name: 'Show the next photo' }).children).toHaveLength(3)
   })
 
-  it('splits the name after the first word; the name mark is its initials', () => {
+  it('splits the name after the first word', () => {
     expect(splitName('Satyam Kumar Jha')).toEqual(['Satyam', 'Kumar Jha'])
     expect(splitName('  Plato ')).toEqual(['Plato', ''])
-    expect(initials('Satyam Kumar Jha')).toBe('SKJ')
-    expect(initials(' ada  lovelace ')).toBe('AL')
   })
 })
 

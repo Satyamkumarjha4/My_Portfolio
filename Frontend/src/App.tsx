@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-r
 import Home from './ui/features/Home';
 import NotFound from './ui/components/NotFound';
 import ErrorBoundary from './ui/components/ErrorBoundary';
+import { currentAnchor } from './content/routes';
 
 // The home page is in the main bundle. The case files (projects, companies and their files, and
 // every other entry of the line) load on demand, with the full content: the home page ships only
@@ -68,7 +69,8 @@ export const ScrollToTop: React.FC = () => {
             positions[key] = window.scrollY;
             return;
         }
-        const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+        // Old anchor names (#line) still find their section (content/routes.ts currentAnchor).
+        const target = hash ? document.getElementById(currentAnchor(decodeURIComponent(hash.slice(1)))) : null;
         if (navigationType === 'POP' && saved !== undefined) window.scrollTo(0, saved);
         // A #fragment (e.g. /#terminus) scrolls to that element (the header's height is
         // scroll-padding on <html>); otherwise start at the top.
@@ -98,8 +100,8 @@ const App: React.FC = () => {
                         <Route path="/work/:company/:file" element={<CaseFilePage />} />
                         <Route path="/file/:slug" element={<CaseFilePage />} />
                         {/* Production redirects live in vercel.json; these keep dev and in-app links working. */}
-                        <Route path="/about" element={<Navigate to="/#line" replace />} />
-                        <Route path="/projects" element={<Navigate to="/#line" replace />} />
+                        <Route path="/about" element={<Navigate to="/#journey" replace />} />
+                        <Route path="/projects" element={<Navigate to="/#journey" replace />} />
                         <Route path="/info" element={<Navigate to="/" replace />} />
                         <Route path="/status" element={<Navigate to="/" replace />} />
                         <Route path="/contact" element={<Navigate to="/#terminus" replace />} />

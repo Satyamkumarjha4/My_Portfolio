@@ -12,9 +12,9 @@ export interface SectionConfig {
 
 export const SECTIONS: readonly SectionConfig[] = [
   { id: "top" },
-  { id: "line", label: "The line" },
-  { id: "toolkit", label: "Toolkit" },
-  { id: "terminus", label: "Contact" },
+  { id: "journey", label: "My journey" },
+  { id: "toolkit", label: "My toolkit" },
+  { id: "terminus", label: "Contact me" },
 ]
 
 export const NAV_SECTIONS = SECTIONS.filter((s): s is SectionConfig & { label: string } => Boolean(s.label))

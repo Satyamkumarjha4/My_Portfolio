@@ -57,17 +57,22 @@ beside it, and the pages offer both (`src/content/images.ts`).
 
 ## The public site
 
-- **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line, the toolkit
-  and the terminus (the footer, with the contact details). The same list builds the top bar's links.
+- **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line ("My
+  journey", `#journey`), the toolkit ("My toolkit") and the terminus (the footer, with the contact details). The same list builds the top bar's links.
   All sections share one page width (`components/shell/page.ts`). v3 is being built in stages: after
   stage 3 the toolkit and the terminus are still marked placeholders.
-- **The line** (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
+- **The line**, headed "My journey" (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
   else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px, curves of radius 12,
   lanes 20px apart, 12px below `sm` so six or more lanes fit on a 360px screen) and are aria-hidden.
   The filters live in the URL (`?show=projects,hackathons&skill=LangGraph&view=all`, see
   `line/query.ts`): each change is a history entry that keeps the scroll position (router state
-  `keepScroll`), so a filtered line can be shared and Back undoes a filter. Branches draw in as their
-  rows scroll into view (clip-path only, off for reduced motion). "Now" is `site.asOf`
+  `keepScroll`), so a filtered line can be shared and Back undoes a filter. Motion (index.css, "The
+  line in motion"; none at all for reduced motion, and nothing hidden from find-in-page or screen
+  readers): the main line draws down with the scroll (a CSS scroll-driven animation, or per row where
+  that is missing); as a row comes into view its stop scales in, its card fades up and its branch
+  draws along its elbows, 40ms apart when several arrive; a filter change slides the rows that stay
+  from where they were (FLIP, Web Animations) and fades out the ones that go, without moving the page.
+  Transforms and opacity only. "Now" is `site.asOf`
   (`src/config/now.ts`), the same for every visitor whatever their clock says. The home page draws
   the line from a build-time copy of the content with only the fields the line reads
   (`src/content/lineIndex.ts`, served as `virtual:line-index` by `scripts/line-index.mjs`).
@@ -78,14 +83,22 @@ beside it, and the pages offer both (`src/content/images.ts`).
   Stack, Brief, README and Evidence; learning projects Cover, Stack, Evidence; companies Cover and
   Files; a company's case files Cover, Stack, Learned; everything else Cover and Brief. The open sheet
   is in the URL (`?sheet=stack`, a tab replaces the history entry); the tabs follow the WAI-ARIA tabs
-  pattern. "Back to the line" returns to the filters the visitor came with (router state
-  `lineSearch`, carried from file to file) at the entry's row (`#line-project-socra`); the last sheet
+  pattern. "Back to my journey" (in the top bar) returns to the filters the visitor came with (router
+  state `lineSearch`, carried from file to file) at the entry's row (`#journey-project-socra`; old
+  `#line…` anchors still land, `currentAnchor` in `routes.ts`); the last sheet
   links to the next file of the same kind in the order of the line. The paper keeps its light colours
   in dark mode; the folder follows the theme. A demo video is a click-to-load facade: nothing is
   requested from YouTube until Play, then the youtube-nocookie player (the only `frame-src` the CSP
-  allows).
-- **Top bar** (`components/shell/TopBar.tsx`): a skip link, the name mark, the section links, the
-  résumé and the theme toggle. It scrolls away with the page. Below `md` the links fold into a menu.
+  allows). The file fills the window under the top bar and the page does not scroll (windows at least
+  520px tall): the tabs, the sheet header and the previous/next footer stay put and only the sheet's
+  content scrolls, in a focusable "Sheet content" region that starts at the top of each sheet.
+  Changing sheets turns the page (`casefile/flip.ts`: a copy of the old sheet turns over the left
+  binding onto the new one, or the new one turns back in; Web Animations, transforms only; a 150ms
+  crossfade for reduced motion).
+- **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in
+  three theme colours; `public/S.svg` is the same drawing as the favicon) with the name, the section
+  links, the résumé and the theme toggle. It scrolls away with the page. Below `md` the links fold
+  into a menu (below `lg` on a case file, whose back links sit after the logo).
   A link click scrolls, writes `#section` to the URL without a history entry, and focuses the
   section's heading.
 - **Theme** (`src/ui/theme/`): the colours are CSS variables from `palettes.ts` (three families, one

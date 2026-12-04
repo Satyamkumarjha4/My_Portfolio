@@ -23,5 +23,10 @@ type EntrySource = 'project' | 'work' | 'timeline' | 'achievement' | 'now';
 export const entryPath = ({ source, ref }: { source: EntrySource; ref: string }): string =>
   source === 'project' ? projectPath(ref) : source === 'work' ? workPath(ref) : filePath(ref);
 
-// The id of an entry's row on the line, so a case file can send the reader back to it (/#line-project-socra).
-export const lineRowId = ({ source, ref }: { source: EntrySource; ref: string }): string => `line-${source}-${ref}`;
+// The id of an entry's row on the line ("My journey"), so a case file can send the reader back to it
+// (/#journey-project-socra).
+export const lineRowId = ({ source, ref }: { source: EntrySource; ref: string }): string => `journey-${source}-${ref}`;
+
+// Anchors from before the section was renamed: #line is now #journey, #line-project-socra is
+// #journey-project-socra. Links shared with the old names still land in the right place.
+export const currentAnchor = (id: string): string => (id === 'line' || id.startsWith('line-') ? `journey${id.slice(4)}` : id);

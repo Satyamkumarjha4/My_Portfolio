@@ -76,7 +76,7 @@ export const filterNote = ({ show, skill, everything }: LineQuery): string => {
 export const KEEP_SCROLL = { keepScroll: true }
 
 // The query of the current URL, and a way to change it. Each change is a new history entry
-// (so Back undoes it) that keeps the page where it is, and ends in #line so a shared link opens
+// (so Back undoes it) that keeps the page where it is, and ends in #journey so a shared link opens
 // on the line.
 export function useLineQuery(): [LineQuery, (change: Partial<LineQuery>) => void] {
   const { pathname, search } = useLocation()
@@ -84,7 +84,7 @@ export function useLineQuery(): [LineQuery, (change: Partial<LineQuery>) => void
   const query = useMemo(() => parseLineQuery(search), [search])
   const update = useCallback(
     (change: Partial<LineQuery>) =>
-      navigate({ pathname, search: lineSearch(search, { ...query, ...change }), hash: "#line" }, { state: KEEP_SCROLL }),
+      navigate({ pathname, search: lineSearch(search, { ...query, ...change }), hash: "#journey" }, { state: KEEP_SCROLL }),
     [navigate, pathname, search, query],
   )
   return [query, update]

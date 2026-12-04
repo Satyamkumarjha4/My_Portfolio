@@ -5,7 +5,7 @@ import { site } from "../../../config/site"
 import { NAV_SECTIONS } from "../../../config/sections"
 import SectionLink from "../SectionLink"
 import ThemeToggle from "./ThemeToggle"
-import { initials } from "../../utils/names"
+import Logo from "./Logo"
 import { PAGE } from "./page"
 
 // The ↗ of an external link. Drawn, because Archivo has no ↗ glyph.
@@ -36,9 +36,19 @@ const NavLinks: React.FC<{ onNavigate?: () => void; className: string; itemClass
   </ul>
 )
 
-// The slim bar at the top of every page: the name mark, the section links, the résumé and the
-// theme toggle. Below the md breakpoint the links fold into a small menu.
-const TopBar: React.FC = () => {
+// Class sets for where the section links fold into the menu. Static strings, so Tailwind sees them.
+const FOLD = {
+  // The home page: the links fit from md.
+  md: { inline: "hidden md:block", menu: "md:hidden", name: "sr-only min-[370px]:not-sr-only" },
+  // A case file has its back links in the bar too: the links wait for lg, the name for xl.
+  lg: { inline: "hidden lg:block", menu: "lg:hidden", name: "sr-only xl:not-sr-only" },
+} as const
+
+// The slim bar at the top of every page: the logo and name, the section links, the résumé and the
+// theme toggle. Below a breakpoint the links fold into a small menu. A case file passes its back
+// links (`back`), which sit after the logo; with `backRow`, phones give them a row of their own
+// (two links do not fit beside the logo there).
+const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean }> = ({ back, backRow }) => {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -59,24 +69,24 @@ const TopBar: React.FC = () => {
   }, [open])
 
   const close = () => setOpen(false)
+  const fold = FOLD[back ? "lg" : "md"]
 
   return (
     <header className="border-b border-rule">
-      <div className={`${PAGE} flex items-center justify-between gap-3 py-2.5 md:py-4`}>
-        <SectionLink id="top" className="inline-flex min-h-11 items-center gap-2.5 rounded-sm text-ink no-underline">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-7 items-center rounded-full border-2 border-ink px-[9px] font-mono text-[13px] font-medium"
-          >
-            {initials(site.name)}
+      <div className={`${PAGE} flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 sm:gap-x-4 md:py-4`}>
+        <SectionLink id="top" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-sm text-ink no-underline">
+          <Logo label={`${site.name} — home`} className="h-8 sm:h-9" />
+          {/* The logo names the link; the name beside it is for the eye. Hidden where room is short. */}
+          <span aria-hidden="true" className={`text-[15px] font-bold sm:text-[17px] sm:[font-stretch:118%] ${fold.name}`}>
+            {site.name}
           </span>
-          {/* Narrow phones have room for the initials only; the name is still the link's name. */}
-          <span className="sr-only text-[15px] font-bold min-[370px]:not-sr-only sm:text-[17px] sm:[font-stretch:118%]">{site.name}</span>
         </SectionLink>
+        {/* Takes the room between the logo and the controls, so they stay on the right. */}
+        <div className={`flex min-w-0 flex-1 items-center ${backRow ? "max-sm:order-last max-sm:basis-full" : ""}`}>{back}</div>
 
-        <div className="flex items-center gap-1 md:gap-2">
-          {/* One "Main" nav is shown at a time: this one from md up, the menu below it. */}
-          <nav aria-label="Main" className="hidden md:block">
+        <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+          {/* One "Main" nav is shown at a time: this one from the fold up, the menu below it. */}
+          <nav aria-label="Main" className={fold.inline}>
             <NavLinks className="flex items-center" />
           </nav>
           <ThemeToggle />
@@ -86,14 +96,14 @@ const TopBar: React.FC = () => {
             aria-expanded={open}
             aria-controls={menuId}
             onClick={() => setOpen((o) => !o)}
-            className="inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-rule px-3.5 text-sm text-ink hover:border-ink md:hidden"
+            className={`inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-rule px-3.5 text-sm text-ink hover:border-ink ${fold.menu}`}
           >
             {open ? "Close" : "Menu"}
           </button>
         </div>
       </div>
       {/* The small-screen menu. Hidden (not just invisible) when closed, so it is out of the tab order. */}
-      <nav id={menuId} aria-label="Main" hidden={!open} className="border-t border-rule md:hidden">
+      <nav id={menuId} aria-label="Main" hidden={!open} className={`border-t border-rule ${fold.menu}`}>
         {/* The links' own padding lines their text up with the page edge. */}
         <NavLinks onNavigate={close} className={`${PAGE} flex flex-col py-2`} itemClass="-mx-3 w-[calc(100%+1.5rem)]" />
       </nav>

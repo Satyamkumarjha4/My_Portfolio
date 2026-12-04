@@ -96,11 +96,11 @@ describe('ScrollToTop', () => {
   })
 
   it('stays put for a change that asks to (a filter of the line), and Back still restores', async () => {
-    document.body.innerHTML = '<section id="line"></section>'
+    document.body.innerHTML = '<section id="journey"></section>'
     setup()
     await scrolledTo(1500)
     scrollTo().mockClear()
-    act(() => navigate('/?show=projects#line', { state: { keepScroll: true } }))
+    act(() => navigate('/?show=projects#journey', { state: { keepScroll: true } }))
     expect(scrollTo()).not.toHaveBeenCalled()
     expect(scrollIntoView()).not.toHaveBeenCalled()
     await scrolledTo(1700)

@@ -65,8 +65,8 @@ describe('routing like vercel.json', () => {
   it.each([
     ['/contact', '/#terminus'],
     ['/status', '/'],
-    ['/about', '/#line'],
-    ['/projects', '/#line'],
+    ['/about', '/#journey'],
+    ['/projects', '/#journey'],
     ['/info', '/'],
   ])('redirects the removed page %s to %s (308), with or without a trailing slash', async (from, to) => {
     for (const p of [from, `${from}/`]) {

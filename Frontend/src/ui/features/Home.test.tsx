@@ -24,7 +24,7 @@ beforeEach(() => {
 describe('Home', () => {
   it('renders the sections in the order of config/sections.ts: hero, the line, toolkit, terminus', () => {
     renderHome()
-    expect(SECTIONS.map((s) => s.id)).toEqual(['top', 'line', 'toolkit', 'terminus'])
+    expect(SECTIONS.map((s) => s.id)).toEqual(['top', 'journey', 'toolkit', 'terminus'])
     const found = SECTIONS.map((s) => document.getElementById(s.id))
     expect(found.every(Boolean)).toBe(true)
     for (let i = 1; i < found.length; i++) {
@@ -35,7 +35,7 @@ describe('Home', () => {
   it('has one main landmark with the hero, the line and the toolkit, and the terminus as the footer after it', () => {
     renderHome()
     const main = screen.getByRole('main')
-    for (const id of ['top', 'line', 'toolkit']) expect(main).toContainElement(document.getElementById(id))
+    for (const id of ['top', 'journey', 'toolkit']) expect(main).toContainElement(document.getElementById(id))
     expect(main).not.toContainElement(document.getElementById('terminus'))
     expect(document.getElementById('terminus')?.tagName).toBe('FOOTER')
     expect(document.querySelectorAll('main')).toHaveLength(1)
@@ -44,12 +44,12 @@ describe('Home', () => {
   it('has one h1 (the name) and one h2 per section, the terminus title from site.ts', () => {
     renderHome()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['The line', 'Toolkit', site.terminus.title])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['My journey', 'My toolkit', site.terminus.title])
   })
 
   it('names each section by its heading, which can take focus', () => {
     renderHome()
-    for (const [id, name] of [['line', 'The line'], ['toolkit', 'Toolkit'], ['terminus', site.terminus.title]]) {
+    for (const [id, name] of [['journey', 'My journey'], ['toolkit', 'My toolkit'], ['terminus', site.terminus.title]]) {
       const section = document.getElementById(id) as HTMLElement
       const heading = within(section).getByRole('heading', { level: 2, name })
       expect(heading).toHaveAttribute('tabindex', '-1')
@@ -62,7 +62,7 @@ describe('Home', () => {
     const boxes = [
       screen.getByRole('banner').firstElementChild,
       document.getElementById('top'),
-      document.getElementById('line'),
+      document.getElementById('journey'),
       document.getElementById('toolkit'),
       document.getElementById('terminus')!.firstElementChild,
     ] as HTMLElement[]
@@ -90,18 +90,22 @@ describe('the top bar', () => {
     expect(document.getElementById('main-content')).toHaveAttribute('tabindex', '-1')
   })
 
-  it('has the name mark, the section links, the résumé and the theme toggle', () => {
+  it('has the logo, the section links, the résumé and the theme toggle', () => {
     renderHome()
     const banner = screen.getByRole('banner')
-    expect(within(banner).getByRole('link', { name: /Satyam Kumar Jha/ })).toHaveAttribute('href', '/')
-    expect(within(banner).getByText('SKJ')).toBeInTheDocument()
+    // The logo names the home link; the name beside it is decoration for the eye.
+    const home = within(banner).getByRole('link', { name: 'Satyam Kumar Jha — home' })
+    expect(home).toHaveAttribute('href', '/')
+    expect(within(home).getByRole('img', { name: 'Satyam Kumar Jha — home' }).tagName.toLowerCase()).toBe('svg')
+    expect(within(home).getByText('Satyam Kumar Jha')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(banner).queryByText('SKJ')).not.toBeInTheDocument()
     // Both "Main" navs are in the DOM; CSS shows one of them (jsdom applies no CSS).
     const nav = screen.getAllByRole('navigation', { name: 'Main', hidden: true })[0]
     const links = within(nav).getAllByRole('link')
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-      ['The line', '/#line'],
-      ['Toolkit', '/#toolkit'],
-      ['Contact', '/#terminus'],
+      ['My journey', '/#journey'],
+      ['My toolkit', '/#toolkit'],
+      ['Contact me', '/#terminus'],
       ['Résumé (opens in a new tab)', site.resumeUrl],
     ])
     expect(links[3]).toHaveAttribute('target', '_blank')
@@ -127,20 +131,20 @@ describe('the top bar', () => {
     expect(document.activeElement).toBe(button)
 
     await user.click(button)
-    await user.click(within(menu).getByRole('link', { name: 'Toolkit' }))
+    await user.click(within(menu).getByRole('link', { name: 'My toolkit' }))
     expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('a section link scrolls to the section in place', async () => {
     renderHome()
-    await userEvent.click(within(screen.getAllByRole('navigation', { name: 'Main', hidden: true })[0]).getByRole('link', { name: 'The line' }))
-    expect(scrollIntoView().mock.contexts).toContain(document.getElementById('line'))
-    expect(window.location.hash).toBe('#line')
+    await userEvent.click(within(screen.getAllByRole('navigation', { name: 'Main', hidden: true })[0]).getByRole('link', { name: 'My journey' }))
+    expect(scrollIntoView().mock.contexts).toContain(document.getElementById('journey'))
+    expect(window.location.hash).toBe('#journey')
   })
 })
 
 describe('deep links', () => {
-  it.each(['line', 'toolkit', 'terminus'])('/#%s scrolls to that section once, when the page first shows', (id) => {
+  it.each(['journey', 'toolkit', 'terminus'])('/#%s scrolls to that section once, when the page first shows', (id) => {
     window.history.replaceState(null, '', `/#${id}`)
     render(
       <MemoryRouter initialEntries={[`/#${id}`]}>
@@ -152,9 +156,18 @@ describe('deep links', () => {
     expect(scrollIntoView()).toHaveBeenCalledWith()
   })
 
-  it('does not move focus on first load (only after a user action)', () => {
+  it('an old link to /#line still lands on the renamed section, My journey', () => {
     render(
       <MemoryRouter initialEntries={['/#line']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(scrollIntoView().mock.contexts).toContain(document.getElementById('journey'))
+  })
+
+  it('does not move focus on first load (only after a user action)', () => {
+    render(
+      <MemoryRouter initialEntries={['/#journey']}>
         <App />
       </MemoryRouter>,
     )

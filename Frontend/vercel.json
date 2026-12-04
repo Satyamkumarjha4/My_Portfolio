@@ -72,22 +72,22 @@
     },
     {
       "source": "/about",
-      "destination": "/#line",
+      "destination": "/#journey",
       "permanent": true
     },
     {
       "source": "/about/",
-      "destination": "/#line",
+      "destination": "/#journey",
       "permanent": true
     },
     {
       "source": "/projects",
-      "destination": "/#line",
+      "destination": "/#journey",
       "permanent": true
     },
     {
       "source": "/projects/",
-      "destination": "/#line",
+      "destination": "/#journey",
       "permanent": true
     },
     {

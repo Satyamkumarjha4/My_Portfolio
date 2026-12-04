@@ -41,7 +41,7 @@ All stops and both education records are stored, with `slug`, `highlight`, `futu
 
 ## Identity (`site.ts`)
 
-`roleLine`, `statusLine`, `bio` (the hero's paragraph), `lineIntro` (under "The line"), `location`, `terminus`, `now`, `photos`.
+`roleLine`, `statusLine`, `bio` (the hero's paragraph), `lineIntro` (under "My journey"), `location`, `terminus`, `now`, `photos`.
 `shortTitle` is still written where it is shown (`index.html`, `pages.json`).
 
 ## Toolkit (`techStacks.json`)

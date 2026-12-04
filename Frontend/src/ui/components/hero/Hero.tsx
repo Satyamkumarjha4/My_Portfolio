@@ -35,7 +35,7 @@ const Hero: React.FC = () => {
         <p className="mt-6 max-w-[30ch] text-[clamp(20px,2.2vw,26px)] leading-[1.3] font-medium">{site.roleLine}</p>
         <p className="mt-3.5 max-w-[56ch] text-base leading-[1.6] text-muted">{site.bio}</p>
         <div className="mt-7 flex flex-wrap gap-2.5">
-          <SectionLink id="line" className={`${button} bg-ink text-bg`}>
+          <SectionLink id="journey" className={`${button} bg-ink text-bg`}>
             Ride the line ↓
           </SectionLink>
           {latest && (

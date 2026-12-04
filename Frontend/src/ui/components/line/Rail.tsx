@@ -17,8 +17,11 @@ const STYLE: Record<LineKey, string> = { main: "border-solid", edu: "border-soli
 
 const lineClass = (line: LineKey, dashed = false) => `${COLOR[line]} ${dashed ? "border-dashed" : STYLE[line]}`
 
-// Branches (not the main line) draw themselves in as their row scrolls into view (index.css).
-const drawClass = (lane: number) => (lane > 0 ? " line-draw" : "")
+// How a piece draws itself in (index.css, "The line in motion"): the main line grows down with the
+// scroll; a branch draws along its elbows as its row comes into view, bottom to top, the way time
+// runs on the line: out of the main line at the fork, up the lane, back in at the merge.
+type Draw = "main" | "up" | "up-late" | "up-first" | "fork" | "merge"
+const draw = (lane: number, role: Exclude<Draw, "main">): Draw => (lane === 0 ? "main" : role)
 
 // The stop marks: the fill hides the line behind them.
 const SHAPE: Record<StopShape, string> = {
@@ -45,8 +48,9 @@ const Piece: React.FC<{ s: Segment }> = ({ s }) => {
       return (
         <span
           data-seg="rail"
+          data-draw={draw(s.lane, "up")}
           style={lane}
-          className={`absolute ${left} ${s.from === "top" ? "top-0" : "top-1/2"} ${s.to === "bottom" ? "bottom-0" : "bottom-1/2"} ${lineClass(s.line, s.dashed)}${drawClass(s.lane)}`}
+          className={`absolute ${left} ${s.from === "top" ? "top-0" : "top-1/2"} ${s.to === "bottom" ? "bottom-0" : "bottom-1/2"} ${lineClass(s.line, s.dashed)}`}
         />
       )
     case "merge":
@@ -55,21 +59,23 @@ const Piece: React.FC<{ s: Segment }> = ({ s }) => {
         <>
           <span
             data-seg="merge"
+            data-draw="merge"
             style={lane}
-            className={`absolute top-[calc(50%-2px)] left-[var(--x0)] h-[var(--r)] w-[calc(var(--l)*var(--gap)+2px)] rounded-tr-[var(--r)] border-t-4 border-r-4 ${lineClass(s.line)}${drawClass(s.lane)}`}
+            className={`absolute top-[calc(50%-2px)] left-[var(--x0)] h-[var(--r)] w-[calc(var(--l)*var(--gap)+2px)] rounded-tr-[var(--r)] border-t-4 border-r-4 ${lineClass(s.line)}`}
           />
-          <span style={lane} className={`absolute ${left} top-[calc(50%+var(--r)-2px)] bottom-0 ${lineClass(s.line)}${drawClass(s.lane)}`} />
+          <span data-draw="up-first" style={lane} className={`absolute ${left} top-[calc(50%+var(--r)-2px)] bottom-0 ${lineClass(s.line)}`} />
         </>
       )
     case "fork":
       // Where a branch starts: the lane comes down and curves into the main line.
       return (
         <>
-          <span style={lane} className={`absolute ${left} top-0 bottom-[calc(50%+var(--r)-2px)] ${lineClass(s.line)}${drawClass(s.lane)}`} />
+          <span data-draw="up-late" style={lane} className={`absolute ${left} top-0 bottom-[calc(50%+var(--r)-2px)] ${lineClass(s.line)}`} />
           <span
             data-seg="fork"
+            data-draw="fork"
             style={lane}
-            className={`absolute top-[calc(50%-var(--r)+2px)] left-[var(--x0)] h-[var(--r)] w-[calc(var(--l)*var(--gap)+2px)] rounded-br-[var(--r)] border-r-4 border-b-4 ${lineClass(s.line)}${drawClass(s.lane)}`}
+            className={`absolute top-[calc(50%-var(--r)+2px)] left-[var(--x0)] h-[var(--r)] w-[calc(var(--l)*var(--gap)+2px)] rounded-br-[var(--r)] border-r-4 border-b-4 ${lineClass(s.line)}`}
           />
         </>
       )

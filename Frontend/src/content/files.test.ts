@@ -93,7 +93,7 @@ describe('the case files: what they say', () => {
     const gateway = file('/work/astro/gateway')
     if (gateway.kind !== 'restricted') throw new Error('not a case file')
     expect(gateway.company).toEqual({ path: '/work/astro', title: 'Astroraaga AI' })
-    expect(gateway.lineRow).toBe('line-work-astro')
+    expect(gateway.lineRow).toBe('journey-work-astro')
     expect(gateway.flow.nodes[0]).toBe('Client')
   })
 

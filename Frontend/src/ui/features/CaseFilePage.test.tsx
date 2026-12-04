@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import App from '../../App'
 import CaseFilePage from './CaseFilePage'
+import { animations } from '../../test/animate'
 
 // The current URL and history state, so tests can see where the page sent the visitor.
 let location = { pathname: '', search: '', hash: '', state: null as unknown }
@@ -39,7 +40,7 @@ const sheetTabs = () => within(screen.getByRole('tablist', { name: 'Sheets' })).
 const selected = () => sheetTabs().find((t) => t.getAttribute('aria-selected') === 'true')!
 const tab = (name: RegExp) => within(screen.getByRole('tablist', { name: 'Sheets' })).getByRole('tab', { name })
 const panel = () => screen.getByRole('tabpanel')
-const backToLine = () => screen.getByRole('link', { name: /Back to the line/ })
+const backToLine = () => screen.getByRole('link', { name: /Back to my journey/ })
 
 describe('a case file: sheets per kind', () => {
   it.each([
@@ -66,7 +67,7 @@ describe('a case file: sheets per kind', () => {
     expect(within(cover).getByText('OPENED').nextElementSibling).toHaveTextContent('Sep 2026')
     expect(within(within(cover).getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['LangGraph', 'Django', 'Next.js', 'Celery', 'PostgreSQL'])
     expect(within(cover).getByText('ACTIVE INVESTIGATION')).toBeInTheDocument()
-    expect(screen.getByText('FILE NO. P-10')).toBeInTheDocument()
+    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'FILE NO. P-10')).toBeInTheDocument()
     expect(screen.getByText('SHEET 1 OF 5 · COVER')).toBeInTheDocument()
   })
 
@@ -156,7 +157,7 @@ describe('a case file: the sheet is in the URL', () => {
   it('keeps the way back to the line when the sheet changes', async () => {
     renderFile({ pathname: '/file/cbs8', state: { lineSearch: '?show=hackathons' } })
     await userEvent.click(tab(/Brief/))
-    expect(backToLine()).toHaveAttribute('href', '/?show=hackathons#line-timeline-cbs8')
+    expect(backToLine()).toHaveAttribute('href', '/?show=hackathons#journey-timeline-cbs8')
   })
 
   it('steps through the sheets with the buttons under the paper', async () => {
@@ -164,9 +165,11 @@ describe('a case file: the sheet is in the URL', () => {
     expect(screen.getByRole('button', { name: 'Previous sheet' })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Next sheet' }))
     expect(selected()).toHaveTextContent('Stack')
-    expect(panel()).toHaveFocus()
+    // Focus goes to the new sheet's heading, so a screen reader starts reading the new sheet.
+    expect(screen.getByRole('heading', { level: 2, name: 'Stack' })).toHaveFocus()
     await userEvent.click(screen.getByRole('button', { name: 'Previous sheet' }))
     expect(selected()).toHaveTextContent('Cover')
+    expect(screen.getByRole('heading', { level: 2, name: 'Tic-Tac-Toe' })).toHaveFocus()
   })
 })
 
@@ -193,12 +196,14 @@ describe('a case file: the tabs follow the WAI-ARIA tabs pattern', () => {
     expect(sheetTabs().map((t) => t.tabIndex)).toEqual([0, -1, -1, -1, -1])
   })
 
-  it('Tab moves from the selected tab into the sheet', async () => {
+  it('Tab moves from the selected tab into the sheet, whose content scrolls with the keyboard', async () => {
     renderFile('/file/cbs8')
     const user = userEvent.setup()
     selected().focus()
     await user.tab()
-    expect(panel()).toHaveFocus()
+    const region = screen.getByRole('region', { name: 'Sheet content' })
+    expect(region).toHaveFocus()
+    expect(region).toContainElement(panel())
   })
 })
 
@@ -264,38 +269,38 @@ describe('a case file: next file', () => {
     await userEvent.click(screen.getByRole('link', { name: /Next file/ }))
     expect(location.pathname).toBe('/file/cbs8')
     expect(location.state).toEqual({ lineSearch: '?show=hackathons' })
-    expect(backToLine()).toHaveAttribute('href', '/?show=hackathons#line-timeline-cbs8')
+    expect(backToLine()).toHaveAttribute('href', '/?show=hackathons#journey-timeline-cbs8')
   })
 })
 
 describe('a case file: back to the line', () => {
   it('returns to the filters the visitor came with, at the row of the file', () => {
     renderFile({ pathname: '/projects/dbllm', state: { lineSearch: '?show=projects&skill=LangGraph' } })
-    expect(backToLine()).toHaveAttribute('href', '/?show=projects&skill=LangGraph#line-project-dbllm')
+    expect(backToLine()).toHaveAttribute('href', '/?show=projects&skill=LangGraph#journey-project-dbllm')
   })
 
   it('keeps the filters but opens the line at its top when they hide the row (after Next file)', () => {
     renderFile({ pathname: '/projects/med', state: { lineSearch: '?show=projects&skill=LangGraph' } })
-    expect(backToLine()).toHaveAttribute('href', '/?show=projects&skill=LangGraph#line')
+    expect(backToLine()).toHaveAttribute('href', '/?show=projects&skill=LangGraph#journey')
   })
 
   it('from a direct visit, goes to the row in Highlights, or in Everything when only Everything shows it', () => {
     const { unmount } = renderFile('/projects/socra')
-    expect(backToLine()).toHaveAttribute('href', '/#line-project-socra')
+    expect(backToLine()).toHaveAttribute('href', '/#journey-project-socra')
     unmount()
     renderFile('/projects/ttt')
-    expect(backToLine()).toHaveAttribute('href', '/?view=all#line-project-ttt')
+    expect(backToLine()).toHaveAttribute('href', '/?view=all#journey-project-ttt')
   })
 
   it('opens the line on that row, with its link focused (whole app)', async () => {
     const user = userEvent.setup()
-    await renderApp('/?show=hackathons', async () => screen.findByRole('list', { name: 'The line, newest first' }))
+    await renderApp('/?show=hackathons', async () => screen.findByRole('list', { name: 'My journey, newest first' }))
     await user.click(screen.getByRole('link', { name: /hackCBS 8\.0/ }))
     await screen.findByRole('heading', { level: 1, name: /hackCBS 8\.0/ }, LAZY)
     expect(location.state).toEqual({ lineSearch: '?show=hackathons' })
     await user.click(backToLine())
-    expect(`${location.pathname}${location.search}${location.hash}`).toBe('/?show=hackathons#line-timeline-cbs8')
-    const row = document.getElementById('line-timeline-cbs8')!
+    expect(`${location.pathname}${location.search}${location.hash}`).toBe('/?show=hackathons#journey-timeline-cbs8')
+    const row = document.getElementById('journey-timeline-cbs8')!
     expect(row).not.toBeNull()
     expect(within(row).getByRole('link')).toHaveFocus()
     expect(screen.getByRole('button', { name: /Hackathons/ })).toHaveAttribute('aria-pressed', 'true')
@@ -310,11 +315,11 @@ describe('a case file: back to the line', () => {
     expect(files.map((a) => a.getAttribute('href'))).toEqual(['/work/astro/jyotiq', '/work/astro/poco', '/work/astro/core', '/work/astro/gateway', '/work/astro/dwh'])
     await user.click(within(panel()).getByRole('link', { name: /^W-02 \/ D/ }))
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('W-02 / D · API gateway')
-    expect(backToLine()).toHaveAttribute('href', '/?show=career#line-work-astro')
-    await user.click(screen.getByRole('link', { name: '← Astroraaga AI file' }))
+    expect(backToLine()).toHaveAttribute('href', '/?show=career#journey-work-astro')
+    await user.click(screen.getByRole('link', { name: 'Back to the Astroraaga AI file' }))
     expect(`${location.pathname}${location.search}`).toBe('/work/astro?sheet=files')
     expect(selected()).toHaveTextContent('Files')
-    expect(backToLine()).toHaveAttribute('href', '/?show=career#line-work-astro')
+    expect(backToLine()).toHaveAttribute('href', '/?show=career#journey-work-astro')
   })
 })
 
@@ -324,3 +329,144 @@ describe('a case file: unknown paths', () => {
     expect(document.title).toMatch(/^Page not found/)
   })
 })
+
+describe('a case file: the frame', () => {
+  it('puts "Back to my journey" (and, in a company case file, the company file) in the top bar, not above the folder', async () => {
+    await renderApp({ pathname: '/work/astro/gateway', state: { lineSearch: '?show=career' } }, async () => screen.findByRole('heading', { level: 1, name: /API gateway/ }, LAZY))
+    const banner = screen.getByRole('banner')
+    const back = within(banner).getByRole('navigation', { name: 'Back' })
+    expect(within(back).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual(['Back to my journey', 'Back to the Astroraaga AI file'])
+    expect(within(banner).getByRole('link', { name: 'Satyam Kumar Jha — home' })).toBeInTheDocument()
+    expect(within(screen.getByRole('main')).queryByRole('navigation', { name: 'Back' })).not.toBeInTheDocument()
+  })
+
+  it('locks the page scroll while a case file is open, and gives it back on leaving', async () => {
+    const user = userEvent.setup()
+    const html = document.documentElement
+    await renderApp('/projects/socra', async () => screen.findByRole('heading', { level: 1, name: /Socra/ }, LAZY))
+    expect(html).toHaveClass('casefile-open')
+    await user.click(backToLine())
+    await screen.findByRole('list', { name: 'My journey, newest first' })
+    expect(html).not.toHaveClass('casefile-open')
+  })
+
+  it('does not lock the page on a 404', async () => {
+    await renderApp('/file/nope', async () => screen.findByRole('heading', { level: 1, name: '404' }, LAZY))
+    expect(document.documentElement).not.toHaveClass('casefile-open')
+  })
+
+  it("starts each sheet at the top of its scrolling content", async () => {
+    renderFile('/projects/socra?sheet=stack')
+    const region = screen.getByRole('region', { name: 'Sheet content' })
+    region.scrollTop = 400
+    await userEvent.click(screen.getByRole('button', { name: 'Next sheet' }))
+    expect(selected()).toHaveTextContent('Brief')
+    expect(region.scrollTop).toBe(0)
+    region.scrollTop = 250
+    await userEvent.click(tab(/Cover/))
+    expect(region.scrollTop).toBe(0)
+  })
+})
+
+describe('a case file: the page flip', () => {
+  const host = () => document.querySelector('[data-flip-host]') as HTMLElement
+  const turns = (calls: ReturnType<typeof animations>['calls']) =>
+    calls.filter((c) => (c.el as HTMLElement).classList.contains('flip-leaf')).map((c) => c.keyframes.map((k) => String(k.transform).replace(/^perspective\(\d+px\) /, '')))
+  const settle = () => act(async () => {})
+
+  it('next: the old sheet turns over the left binding (0 → -180deg) onto the new one, already in place', async () => {
+    const anim = animations()
+    try {
+      renderFile('/projects/socra')
+      await userEvent.click(screen.getByRole('button', { name: 'Next sheet' }))
+      // The URL and the real sheet change when the flip starts.
+      expect(location.search).toBe('?sheet=stack')
+      expect(within(panel()).getByRole('columnheader', { name: 'TECHNOLOGY' })).toBeInTheDocument()
+      await settle()
+      expect(turns(anim.calls)).toEqual([['rotateY(0deg)', 'rotateY(-180deg)']])
+      expect(anim.calls.find((c) => (c.el as HTMLElement).classList.contains('flip-leaf'))!.options).toMatchObject({ duration: 450, easing: 'ease-in-out' })
+      // The turning copy is the cover, hidden from assistive tech and the pointer.
+      const leaf = host().querySelector('.flip-leaf')!
+      expect(leaf).toHaveTextContent('ACTIVE INVESTIGATION')
+      expect(host()).toHaveAttribute('aria-hidden', 'true')
+      expect(leaf.querySelector('[id]')).toBeNull()
+      await act(async () => anim.finishAll())
+      expect(host().children).toHaveLength(0)
+    } finally {
+      anim.restore()
+    }
+  })
+
+  it('previous: the new sheet turns back in from the left (-180 → 0deg) over the old one', async () => {
+    const anim = animations()
+    try {
+      renderFile('/projects/socra?sheet=brief')
+      await userEvent.click(screen.getByRole('button', { name: 'Previous sheet' }))
+      await settle()
+      expect(location.search).toBe('?sheet=stack')
+      expect(turns(anim.calls)).toEqual([['rotateY(-180deg)', 'rotateY(0deg)']])
+      const [old, , incoming] = host().children
+      expect(old).toHaveTextContent('THE PROBLEM') // the brief, still showing underneath
+      expect(incoming).toHaveTextContent('TECHNOLOGY') // the stack, turning in
+    } finally {
+      anim.restore()
+    }
+  })
+
+  it('a jump over several sheets with a tab is one flip, in its direction', async () => {
+    const anim = animations()
+    try {
+      renderFile('/projects/socra')
+      await userEvent.click(tab(/Evidence/))
+      await settle()
+      expect(turns(anim.calls)).toEqual([['rotateY(0deg)', 'rotateY(-180deg)']])
+      await act(async () => anim.finishAll())
+      await userEvent.click(tab(/Cover/))
+      await settle()
+      expect(turns(anim.calls).slice(1)).toEqual([['rotateY(-180deg)', 'rotateY(0deg)']])
+    } finally {
+      anim.restore()
+    }
+  })
+
+  it('a click mid-flip hurries the running flip to its end, then turns the next page', async () => {
+    const anim = animations()
+    try {
+      renderFile('/projects/socra')
+      await userEvent.click(screen.getByRole('button', { name: 'Next sheet' }))
+      await settle()
+      const first = anim.calls.filter((c) => c.el.closest('[data-flip-host]'))
+      await userEvent.click(screen.getByRole('button', { name: 'Next sheet' }))
+      await settle()
+      expect(location.search).toBe('?sheet=brief')
+      for (const c of first) expect(c.anim.updatePlaybackRate).toHaveBeenCalledWith(5)
+      // The second flip waits for the first…
+      expect(turns(anim.calls)).toHaveLength(1)
+      await act(async () => first.forEach((c) => c.finish()))
+      // …then turns the stack over onto the brief.
+      expect(turns(anim.calls)).toHaveLength(2)
+      expect(host().querySelector('.flip-leaf')).toHaveTextContent('TECHNOLOGY')
+    } finally {
+      anim.restore()
+    }
+  })
+
+  it('asking for less motion: a 150ms crossfade, no turning', async () => {
+    const anim = animations()
+    const original = window.matchMedia
+    window.matchMedia = vi.fn((q: string) => ({ ...original(q), matches: q.includes('reduce') })) as typeof window.matchMedia
+    try {
+      renderFile('/projects/socra')
+      await userEvent.click(screen.getByRole('button', { name: 'Next sheet' }))
+      await settle()
+      expect(anim.calls).toHaveLength(1)
+      expect(anim.calls[0].keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }])
+      expect(anim.calls[0].options).toMatchObject({ duration: 150 })
+      expect(anim.calls.some((c) => c.keyframes.some((k) => String(k.transform ?? '').includes('rotateY')))).toBe(false)
+    } finally {
+      window.matchMedia = original
+      anim.restore()
+    }
+  })
+})
+

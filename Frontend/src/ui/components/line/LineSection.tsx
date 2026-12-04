@@ -39,7 +39,7 @@ const pill = (on: boolean) =>
 
 const headingClass = "font-extrabold tracking-[-0.015em] [font-stretch:118%] focus:outline-none"
 
-// The line: its header, the filters (kept in the URL, see query.ts) and the graph. "Now" is
+// "My journey", the line: its header, the filters (kept in the URL, see query.ts) and the graph. "Now" is
 // site.asOf, the same for every visitor.
 const LineSection: React.FC = () => {
   const [query, update] = useLineQuery()
@@ -58,11 +58,11 @@ const LineSection: React.FC = () => {
   const all = query.show.length === 0
 
   return (
-    <section id="line" aria-labelledby="line-heading" className={`${PAGE} pt-10 pb-14`}>
+    <section id="journey" aria-labelledby="journey-heading" className={`${PAGE} pt-10 pb-14`}>
       <div className="mb-[18px] flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 id="line-heading" tabIndex={-1} data-section-heading className={`text-[44px] leading-none ${headingClass}`}>
-            The line
+          <h2 id="journey-heading" tabIndex={-1} data-section-heading className={`text-[44px] leading-none ${headingClass}`}>
+            My journey
           </h2>
           <p className="mt-2 max-w-[52ch] text-[15px] leading-normal text-muted">{site.lineIntro}</p>
         </div>
@@ -86,7 +86,7 @@ const LineSection: React.FC = () => {
         </div>
       </div>
 
-      <div role="group" aria-label="Filter the line" className="mb-4 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filter my journey" className="mb-4 flex flex-wrap gap-2">
         <button type="button" aria-pressed={all} onClick={() => !all && update({ show: [] })} className={pill(all)}>
           All
           <span className="font-mono text-[11px] opacity-70">{total}</span>

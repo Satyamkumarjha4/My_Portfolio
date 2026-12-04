@@ -9,6 +9,7 @@ import { entryPath } from '../../../content/routes'
 import { FILES } from '../casefile/data'
 import { site } from '../../../config/site'
 import { MockIntersectionObserver } from '../../../test/intersection'
+import { animations } from '../../../test/animate'
 
 // The current URL, and Back / Forward buttons, so tests can see and drive the history.
 let location = { pathname: '', search: '', hash: '' }
@@ -38,9 +39,9 @@ const renderLine = (url = '/') =>
 const expected = (o: Partial<LineOptions> = {}) => buildLine(LINE_CONTENT, o)
 const cardsOf = (rows: Row[]): Card[] => rows.flatMap((r) => ('card' in r ? [r.card] : []))
 
-const list = () => screen.getByRole('list', { name: 'The line, newest first' })
+const list = () => screen.getByRole('list', { name: 'My journey, newest first' })
 const rowLinks = () => within(list()).getAllByRole('link')
-const chip = (name: RegExp) => within(screen.getByRole('group', { name: 'Filter the line' })).getByRole('button', { name })
+const chip = (name: RegExp) => within(screen.getByRole('group', { name: 'Filter my journey' })).getByRole('button', { name })
 const view = (name: string) => within(screen.getByRole('group', { name: 'How much to show' })).getByRole('button', { name })
 const live = () => document.querySelector('[aria-live="polite"]') as HTMLElement
 
@@ -147,7 +148,7 @@ describe('the line: Highlights and Everything', () => {
     expect(view('Everything')).toHaveAttribute('aria-pressed', 'true')
     expect(view('Highlights')).toHaveAttribute('aria-pressed', 'false')
     expect(location.search).toBe('?view=all')
-    expect(location.hash).toBe('#line')
+    expect(location.hash).toBe('#journey')
     expect(rowLinks()).toHaveLength(cardsOf(expected({ detail: 'everything' }).rows).length)
     expect(screen.getByText('Showing everything.')).toBeInTheDocument()
   })
@@ -228,7 +229,7 @@ describe('the line: filters', () => {
 
 describe('the line: the URL', () => {
   it('opens a shared link with its filters, view and skill', () => {
-    renderLine('/?show=hackathons,projects&skill=LangGraph&view=all#line')
+    renderLine('/?show=hackathons,projects&skill=LangGraph&view=all#journey')
     expect(chip(/^Projects/)).toHaveAttribute('aria-pressed', 'true')
     expect(chip(/^Hackathons/)).toHaveAttribute('aria-pressed', 'true')
     expect(view('Everything')).toHaveAttribute('aria-pressed', 'true')
@@ -288,15 +289,32 @@ describe('the line: keyboard', () => {
 })
 
 describe('the line: motion', () => {
-  it('draws a branch in when its row comes into view', () => {
+  it('marks a row seen when it comes into view, which draws its stop, card and branch in', () => {
     renderLine()
-    expect(list()).toHaveAttribute('data-draw')
+    expect(list()).toHaveAttribute('data-motion')
     const observer = MockIntersectionObserver.live[0]
     const li = within(list()).getAllByRole('listitem')[3]
-    expect(li).not.toHaveAttribute('data-drawn')
+    expect(li).not.toHaveAttribute('data-seen')
     act(() => observer.trigger([[li, true]]))
-    expect(li).toHaveAttribute('data-drawn')
+    expect(li).toHaveAttribute('data-seen')
     expect(observer.elements.has(li)).toBe(false)
+  })
+
+  it('staggers rows that come into view together by 40ms each, capped', () => {
+    renderLine()
+    const observer = MockIntersectionObserver.live[0]
+    const rows = within(list()).getAllByRole('listitem').slice(0, 10)
+    act(() => observer.trigger(rows.map((li) => [li, true] as [Element, boolean])))
+    expect(rows.map((li) => li.style.getPropertyValue('--stagger'))).toEqual(['0ms', '40ms', '80ms', '120ms', '160ms', '200ms', '240ms', '240ms', '240ms', '240ms'])
+  })
+
+  it('hides nothing from find-in-page or screen readers while rows wait to come in', () => {
+    renderLine()
+    for (const li of within(list()).getAllByRole('listitem')) {
+      expect(li).not.toHaveAttribute('hidden')
+      expect(li.style.display).not.toBe('none')
+    }
+    expect(within(list()).getAllByRole('link').length).toBeGreaterThan(5)
   })
 
   it('does not animate for people who ask for less motion', () => {
@@ -304,10 +322,105 @@ describe('the line: motion', () => {
     window.matchMedia = vi.fn((q: string) => ({ ...original(q), matches: q.includes('reduce') })) as typeof window.matchMedia
     try {
       renderLine()
-      expect(list()).not.toHaveAttribute('data-draw')
+      expect(list()).not.toHaveAttribute('data-motion')
       expect(MockIntersectionObserver.live).toHaveLength(0)
     } finally {
       window.matchMedia = original
+    }
+  })
+})
+
+// A stand-in layout: each row of the list is 50px below the one before it.
+const rowLayout = () =>
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const at = this.tagName === 'LI' && this.parentElement ? [...this.parentElement.children].indexOf(this) * 50 : 0
+    return { top: at, bottom: at + 50, left: 0, right: 0, width: 0, height: 50, x: 0, y: at, toJSON: () => ({}) } as DOMRect
+  })
+
+describe('the line: rows moving when the filters change', () => {
+  it('still filters as before: the rows on show are exactly the filtered line, the leaving ones are not in the list', async () => {
+    const anim = animations()
+    const layout = rowLayout()
+    try {
+      renderLine()
+      await userEvent.click(chip(/Hackathons/))
+      const want = expected({ filter: ['hack'] })
+      // Only the rows of the new line are list items (the leaving ones are aria-hidden and inert).
+      expect(within(list()).getAllByRole('listitem')).toHaveLength(want.rows.length)
+      expect(rowLinks().map((a) => a.getAttribute('href'))).toEqual(cardsOf(want.rows).map(entryPath))
+      const leaving = list().querySelectorAll('li[data-leaving]')
+      const key = (r: Row) => (r.type === 'year' ? `year-${r.year}` : r.type === 'merge' ? `merge-${r.source}-${r.ref}` : `${r.type}-${r.card.source}-${r.card.ref}`)
+      const staying = new Set(want.rows.map(key))
+      expect([...leaving].map((li) => li.getAttribute('data-key') ?? li.textContent)).toHaveLength(expected().rows.filter((r) => !staying.has(key(r))).length)
+      for (const li of leaving) {
+        expect(li).toHaveAttribute('aria-hidden', 'true')
+        expect(li).toHaveAttribute('inert')
+      }
+      // They fade and slide out where they were…
+      const fades = anim.calls.filter((c) => (c.el as HTMLElement).hasAttribute('data-leaving'))
+      expect(fades).toHaveLength(leaving.length)
+      expect(fades[0].keyframes.at(-1)).toMatchObject({ opacity: 0 })
+      // …and are gone once they have faded.
+      await act(async () => fades.forEach((f) => f.finish()))
+      expect(list().querySelectorAll('li[data-leaving]')).toHaveLength(0)
+    } finally {
+      anim.restore()
+      layout.mockRestore()
+    }
+  })
+
+  it('slides the rows that stay from where they were (FLIP), and never scrolls the page', async () => {
+    const anim = animations()
+    const layout = rowLayout()
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    try {
+      renderLine()
+      const target = expected({ filter: ['hack'] }).rows.find((r) => r.type === 'stop')!
+      const key = (r: Row) => ('card' in r ? `${r.type}-${r.card.source}-${r.card.ref}` : '')
+      const before = expected().rows.findIndex((r) => key(r) === key(target))
+      const after = expected({ filter: ['hack'] }).rows.findIndex((r) => key(r) === key(target))
+      await userEvent.click(chip(/Hackathons/))
+      const li = list().querySelector(`li[data-key="${key(target)}"]`)!
+      const move = anim.calls.find((c) => c.el === li)!
+      expect(move.keyframes[0]).toEqual({ transform: `translateY(${(before - after) * 50}px)` })
+      expect(move.keyframes[1]).toEqual({ transform: 'none' })
+      expect(scrollTo).not.toHaveBeenCalled()
+    } finally {
+      anim.restore()
+      layout.mockRestore()
+      scrollTo.mockRestore()
+    }
+  })
+
+  it('Highlights ↔ Everything moves the rows the same way', async () => {
+    const anim = animations()
+    const layout = rowLayout()
+    try {
+      renderLine()
+      await userEvent.click(view('Everything'))
+      expect(within(list()).getAllByRole('listitem')).toHaveLength(expected({ detail: 'everything' }).rows.length)
+      expect(anim.calls.some((c) => (c.keyframes[0] as Keyframe).transform?.toString().startsWith('translateY('))).toBe(true)
+    } finally {
+      anim.restore()
+      layout.mockRestore()
+    }
+  })
+
+  it('moves nothing for people who ask for less motion: the new rows are simply there', async () => {
+    const anim = animations()
+    const layout = rowLayout()
+    const original = window.matchMedia
+    window.matchMedia = vi.fn((q: string) => ({ ...original(q), matches: q.includes('reduce') })) as typeof window.matchMedia
+    try {
+      renderLine()
+      await userEvent.click(chip(/Hackathons/))
+      expect(anim.calls).toHaveLength(0)
+      expect(list().querySelectorAll('li[data-leaving]')).toHaveLength(0)
+      expect(within(list()).getAllByRole('listitem')).toHaveLength(expected({ filter: ['hack'] }).rows.length)
+    } finally {
+      window.matchMedia = original
+      anim.restore()
+      layout.mockRestore()
     }
   })
 })
