@@ -155,6 +155,10 @@
 .readme a { color: var(--file-ink); text-decoration: underline; text-underline-offset: 2px; }
 .readme a:hover { color: var(--file-accent); }
 .readme img { max-width: 100%; height: auto; }
+/* Shields badges are always 20px tall: hold that space before they load (no layout shift), and pad
+   a badge link to a 24px target. */
+.readme img[src^="https://img.shields.io/"] { height: 20px; width: auto; vertical-align: middle; }
+.readme a:has(> img:only-child) { display: inline-block; padding-block: 2px; line-height: 0; vertical-align: middle; }
 .readme blockquote { padding: 0.25rem 1rem; border-left: 4px solid var(--file-paper-edge); color: var(--file-muted); }
 .readme hr { border: 0; border-top: 1px dashed var(--file-paper-edge); margin: 2rem 0; }
 .readme code {
