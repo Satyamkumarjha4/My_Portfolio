@@ -60,18 +60,30 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line, the toolkit
   and the terminus (the footer, with the contact details). The same list builds the top bar's links.
   All sections share one page width (`components/shell/page.ts`). v3 is being built in stages: after
-  stage 2 the toolkit and the terminus are still marked placeholders.
+  stage 3 the toolkit and the terminus are still marked placeholders.
 - **The line** (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
   else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px, curves of radius 12,
   lanes 20px apart, 12px below `sm` so six or more lanes fit on a 360px screen) and are aria-hidden.
   The filters live in the URL (`?show=projects,hackathons&skill=LangGraph&view=all`, see
   `line/query.ts`): each change is a history entry that keeps the scroll position (router state
   `keepScroll`), so a filtered line can be shared and Back undoes a filter. Branches draw in as their
-  rows scroll into view (clip-path only, off for reduced motion). "Now" is the visitor's current month.
+  rows scroll into view (clip-path only, off for reduced motion). "Now" is `site.asOf`
+  (`src/config/now.ts`), the same for every visitor whatever their clock says. The home page draws
+  the line from a build-time copy of the content with only the fields the line reads
+  (`src/content/lineIndex.ts`, served as `virtual:line-index` by `scripts/line-index.mjs`).
 - **Where entries open** (`src/content/routes.ts`): projects `/projects/:slug`, companies
-  `/work/:company`, their case files `/work/:company/:file`, everything else `/file/:slug`. Until
-  stage 3 the /work and /file paths show a placeholder page; the build writes their HTML with
-  `noindex` and leaves them out of the sitemap.
+  `/work/:company`, their case files `/work/:company/:file`, everything else `/file/:slug`.
+- **Case files** (`src/content/files.ts`, `components/casefile/`, `features/CaseFilePage.tsx`): every
+  one of those paths is a folder of sheets built from the content alone. Major projects get Cover,
+  Stack, Brief, README and Evidence; learning projects Cover, Stack, Evidence; companies Cover and
+  Files; a company's case files Cover, Stack, Learned; everything else Cover and Brief. The open sheet
+  is in the URL (`?sheet=stack`, a tab replaces the history entry); the tabs follow the WAI-ARIA tabs
+  pattern. "Back to the line" returns to the filters the visitor came with (router state
+  `lineSearch`, carried from file to file) at the entry's row (`#line-project-socra`); the last sheet
+  links to the next file of the same kind in the order of the line. The paper keeps its light colours
+  in dark mode; the folder follows the theme. A demo video is a click-to-load facade: nothing is
+  requested from YouTube until Play, then the youtube-nocookie player (the only `frame-src` the CSP
+  allows).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the name mark, the section links, the
   résumé and the theme toggle. It scrolls away with the page. Below `md` the links fold into a menu.
   A link click scrolls, writes `#section` to the URL without a history entry, and focuses the
@@ -84,24 +96,22 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **Fonts**: Archivo (variable, with a width axis) and JetBrains Mono, self-hosted Latin subsets (with
   the arrows the content uses) made by `scripts/subset-fonts.sh` from the Google Fonts repository at a
   pinned commit, preloaded, with metric-matched local fallbacks.
-- **Project pages** (`/projects/:slug`): `ProjectView` is built from one list of sections, each
-  included only when its data is not empty, and "On this page" is built from the same list. A project
-  with only the required fields shows a hero, its stack, the overview and links to the neighbouring
-  projects. The README section is passed in separately (below).
 - **Old URLs**: `/about`, `/projects`, `/info`, `/status` and `/contact` redirect (308) to the matching
   place on the home page (`vercel.json`; `App.tsx` repeats them for the dev server).
 - **Scroll**: `ScrollToTop` (in `App.tsx`) scrolls to a `#fragment`, restores the position on
   Back/Forward (kept in `sessionStorage`), stays put for a navigation with `keepScroll` state (the
   line's filters), and otherwise starts at the top.
-- **Motion**: the home page uses CSS transitions only, so framer-motion stays out of the main
-  bundle. The project pages and the admin load it in their own chunks: components use the small `m`
-  element inside `MotionProvider` (`<LazyMotion>` and `<MotionConfig reducedMotion="user">`).
+- **Motion**: the home page and the case files use CSS transitions only, so framer-motion stays out
+  of the site. The admin loads it in its own chunk: components use the small `m` element inside
+  `MotionProvider` (`<LazyMotion>` and `<MotionConfig reducedMotion="user">`).
   `index.css` turns transitions off for people who ask for less motion.
-- **Code splitting**: the project pages are a lazily loaded chunk; their static HTML preloads it
-  (`route-pages.mjs`), so landing on one directly does not wait for the main bundle first.
+- **Code splitting**: the case files are a lazily loaded chunk with the full content; their static
+  HTML preloads it (`postbuild.mjs`), so landing on one directly does not wait for the main bundle
+  first. Each cached README is a chunk of its own, loaded by the file that shows it.
 - **Head tags** come from `src/content/meta.ts`, used by the build (static HTML) and by `usePageMeta`
   (when you move around inside the page), so the two cannot drift. A project page also carries
-  schema.org `SoftwareSourceCode` JSON-LD.
+  schema.org JSON-LD: `SoftwareSourceCode` with its repository, or `CreativeWork` when the code is
+  not public.
 
 ## The build
 
@@ -111,10 +121,10 @@ beside it, and the pages offer both (`src/content/images.ts`).
 2. `tsc -b && vite build`: type-check, then bundle. A small Vite plugin records which source files
    went into each chunk (`Frontend/.build/chunk-modules.json`, not deployed).
 3. `postbuild` (`scripts/postbuild.mjs`):
-   - `robots.txt` and `sitemap.xml` (the home page plus one URL per project);
-   - one static HTML file per route (`dist/projects/<slug>/index.html`) with that route's title,
-     description, canonical URL, share image and JSON-LD, plus `dist/404.html` (`noindex`), and the
-     placeholder pages of the line (`dist/work/...`, `dist/file/...`, `noindex`);
+   - `robots.txt` and `sitemap.xml` (the home page plus one URL per case file);
+   - one static HTML file per route (`dist/projects/<slug>/index.html`, `dist/work/...`,
+     `dist/file/...`) with that route's title, description, canonical URL, share image and JSON-LD,
+     plus `dist/404.html` (`noindex`);
    - the bundle budget (`check-bundle-size.mjs`);
    - the admin leak check (`check-no-admin.mjs`).
 
@@ -122,15 +132,16 @@ Any failing step fails the build, so a broken page never deploys.
 
 ## Project READMEs
 
-A project page can show its GitHub README. It is never fetched in the browser:
+A major project's case file can show its GitHub README. It is never fetched in the browser:
 
 1. `npm run readmes` (or the weekly `readmes.yml` workflow) reads each project's README from the GitHub
    API, renders it to sanitised HTML (`src/content/readme/render.ts`) and writes
    `src/generated/readmes/<slug>.json`. Unchanged READMEs cost nothing (ETag) and touch no file.
 2. Those files are committed. The Vercel build only **reads** them, so GitHub being down cannot break a
    deploy: the last committed copy keeps serving.
-3. `ReadmeSection` loads one small chunk per project (`import.meta.glob`, lazy) and shows it in a
-   collapsible "From the repository" section, only when it has at least 200 characters of text.
+3. The README sheet (`components/casefile/Readme.tsx`) loads one small chunk per project
+   (`import.meta.glob`, lazy) and shows it on the paper, only when it has at least 200 characters of
+   text; otherwise it says the README isn't published yet, with the repository link if there is one.
 
 Which README a project uses is set by its `readme` field: unset (use the repository in `githubUrl`),
 `false` (none), or `{ repo, path, ref }`. Details: [decisions/0002](decisions/0002-readmes-at-build-time.md).
@@ -170,15 +181,16 @@ Why it is built this way: [decisions/0001](decisions/0001-content-in-git-publish
 ```
 src/
   App.tsx, main.tsx        routes, scroll handling
-  config/                  site.ts (contact details, URL), sections.ts, pages.json (the home page's head)
-  content/                 schema, validate, sort, derive, slug, meta, enums; readme/ (render, source, cache)
+  config/                  site.ts (contact details, URL), now.ts (asOf, Now), sections.ts, pages.json
+  content/                 schema, validate, sort, derive, slug, meta, enums, line, lineIndex, routes,
+                           files (the case files); readme/ (render, source, cache)
   generated/readmes/       cached READMEs
-  ui/features/             Home, ProjectPage
-  ui/components/           Navbar, Hero, Section, ProjectCard, Timeline, AchievementGrid, Footer, ...
-  ui/components/project/   ProjectView and its parts, ReadmeSection
-  ui/hooks/                useContent, useProject, useReadme, useScrollSpy, usePageMeta, ...
+  ui/features/             Home, CaseFilePage
+  ui/components/           shell/ (top bar), hero/, line/, casefile/ (folder, sheets, README, prints,
+                           video facade), ImageLightbox, ...
+  ui/hooks/                useContent, useReadme, useScrollSpy, usePageMeta, ...
   admin/                   dev-only admin UI (tables, tabbed project editor, publish dialog)
 admin-server/              dev-only admin API (publish, git, upload, deploy watch, guard)
 scripts/                   postbuild, route-pages, seo-files, check-bundle-size, check-no-admin,
-                           validate-content, readmes, preview-prod, vercel-emulator
+                           validate-content, readmes, preview-prod, vercel-emulator, line-index
 ```

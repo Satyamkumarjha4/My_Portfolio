@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { useContent, useProject } from './useContent'
+import { useContent } from './useContent'
 import { sortAchievements, sortProjects, sortTechStacks, sortTimeline } from '../../content/sort'
 import projects from '../../content/projects.json'
 import techStacks from '../../content/techStacks.json'
@@ -27,28 +27,9 @@ describe('useContent', () => {
   })
 })
 
-describe('useProject', () => {
-  const list = useContent('projects')
-
-  it('finds a project by slug, with its neighbours in list order', () => {
-    const middle = useProject(list[1].slug)
-    expect(middle.project).toBe(list[1])
-    expect(middle.prev).toBe(list[0])
-    expect(middle.next).toBe(list[2])
-  })
-
-  it('has no prev for the first project and no next for the last (no wrap-around)', () => {
-    expect(useProject(list[0].slug).prev).toBeNull()
-    expect(useProject(list[0].slug).next).toBe(list[1])
-    expect(useProject(list[list.length - 1].slug).next).toBeNull()
-  })
-
-  it('returns nothing for an unknown or missing slug', () => {
-    expect(useProject('unknown')).toEqual({ project: undefined, prev: null, next: null })
-    expect(useProject(undefined)).toEqual({ project: undefined, prev: null, next: null })
-  })
-
+describe('the projects', () => {
   it('every project has a distinct slug', () => {
+    const list = useContent('projects')
     expect(new Set(list.map((p) => p.slug)).size).toBe(list.length)
   })
 })

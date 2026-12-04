@@ -1,0 +1,177 @@
+import type React from "react"
+import { useEffect, useId, useRef } from "react"
+import { SHEET_LABEL, SHEETS, type FileDoc, type SheetId } from "../../../content/files"
+import type { ReadmeCache } from "../../../content/readme/cache"
+import Readme from "./Readme"
+import { Cover, Evidence, Files, Learned, ProjectBrief, ProjectStack, RecordBrief, RestrictedStack } from "./sheets"
+
+interface Props {
+  doc: FileDoc
+  sheet: SheetId
+  onSheet: (sheet: SheetId) => void
+  // The "Next file →" link, shown on the last sheet.
+  nextFile?: React.ReactNode
+  readme?: ReadmeCache | null
+  // Router state for links inside the file (a company's case files), so they keep the way back.
+  linkState?: unknown
+  // The admin's live preview: no lightbox, no video player.
+  preview?: boolean
+}
+
+const Sheet: React.FC<Pick<Props, "doc" | "sheet" | "readme" | "linkState" | "preview">> = ({ doc, sheet, readme, linkState, preview }) => {
+  switch (sheet) {
+    case "cover":
+      return <Cover doc={doc} />
+    case "stack":
+      if (doc.kind === "major" || doc.kind === "learning") return <ProjectStack doc={doc} />
+      if (doc.kind === "restricted") return <RestrictedStack doc={doc} />
+      return null
+    case "brief":
+      if (doc.kind === "major" || doc.kind === "learning") return <ProjectBrief doc={doc} />
+      if (doc.kind === "event" || doc.kind === "record") return <RecordBrief doc={doc} />
+      return null
+    case "readme":
+      return doc.kind === "major" ? <Readme doc={doc} cache={readme} /> : null
+    case "evidence":
+      return doc.kind === "major" || doc.kind === "learning" ? <Evidence doc={doc} preview={preview} /> : null
+    case "files":
+      return doc.kind === "company" ? <Files doc={doc} linkState={linkState} /> : null
+    case "learned":
+      return doc.kind === "restricted" ? <Learned doc={doc} /> : null
+  }
+}
+
+const pill = "inline-flex h-11 items-center rounded-full border border-file-paper-edge px-4 text-file-ink"
+
+// A case file: a folder with its tab (code and title), two papers stacked behind, and the top
+// sheet with punch holes, a margin line and a paper clip (docs/v3/CaseFile.dc.html). The sheets
+// are tabs (WAI-ARIA tabs: arrow keys, Home and End move between them). The folder follows the
+// theme; the paper stays light.
+const CaseFile: React.FC<Props> = ({ doc, sheet, onSheet, nextFile, readme, linkState, preview }) => {
+  const sheets = SHEETS[doc.kind]
+  const index = Math.max(0, sheets.indexOf(sheet))
+  const id = useId()
+  const tabId = (s: SheetId) => `${id}-tab-${s}`
+  const panelId = `${id}-panel`
+  const tabs = useRef<(HTMLButtonElement | null)[]>([])
+  const folder = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  // Set when the change came from the buttons under the sheet: bring the new sheet's top into view.
+  const fromFoot = useRef(false)
+
+  useEffect(() => {
+    if (!fromFoot.current) return
+    fromFoot.current = false
+    const top = folder.current?.getBoundingClientRect().top ?? 0
+    if (top < 0) folder.current?.scrollIntoView({ block: "start" })
+    panel.current?.focus({ preventScroll: true })
+  }, [sheet])
+
+  const select = (i: number, focus: boolean) => {
+    const s = sheets[(i + sheets.length) % sheets.length]
+    onSheet(s)
+    if (focus) tabs.current[sheets.indexOf(s)]?.focus()
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const to: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: sheets.length - 1 }
+    if (!(e.key in to)) return
+    e.preventDefault()
+    select(to[e.key], true)
+  }
+
+  const step = (by: -1 | 1) => {
+    fromFoot.current = true
+    onSheet(sheets[index + by])
+  }
+
+  const last = index === sheets.length - 1
+
+  return (
+    <div ref={folder} className="relative scroll-mt-4">
+      <div className="inline-flex max-w-full min-h-11 items-center rounded-t-xl border border-b-0 border-file-folder-edge bg-file-folder px-4 py-2.5 sm:px-[22px]">
+        <h1 className="m-0 font-mono text-[13px] font-medium tracking-[0.08em] text-ink uppercase">
+          {doc.code} · {doc.title}
+        </h1>
+      </div>
+      {/* overflow-x-clip: on a long sheet the tilted papers behind would swing past the folder's sides. */}
+      <div className="relative overflow-x-clip rounded-tr-xl rounded-b-xl border border-file-folder-edge bg-file-folder p-2.5 pt-4 min-[480px]:p-5 sm:p-7 sm:pb-[34px]">
+        <div aria-hidden="true" className="absolute top-5 right-4 bottom-4 left-10 hidden rotate-[1.2deg] rounded-[3px] border border-file-paper-edge bg-file-paper-back min-[480px]:block" />
+        <div aria-hidden="true" className="absolute top-6 right-[22px] bottom-[22px] left-[34px] hidden -rotate-[0.8deg] rounded-[3px] border border-file-paper-edge bg-file-paper-back min-[480px]:block" />
+
+        <div
+          role="tablist"
+          aria-label="Sheets"
+          data-paper=""
+          onKeyDown={onKeyDown}
+          className="relative z-[1] -mb-px flex gap-1.5 overflow-x-auto overflow-y-hidden [scrollbar-width:thin] min-[480px]:pl-14"
+        >
+          {sheets.map((s, i) => {
+            const on = i === index
+            return (
+              <button
+                key={s}
+                ref={(el) => {
+                  tabs.current[i] = el
+                }}
+                id={tabId(s)}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-controls={on ? panelId : undefined}
+                tabIndex={on ? 0 : -1}
+                onClick={() => select(i, false)}
+                className={`h-[38px] shrink-0 rounded-t-lg border border-b-0 border-file-paper-edge px-4 text-sm whitespace-nowrap text-file-ink focus-visible:outline-offset-[-4px] ${
+                  on ? "relative z-[2] bg-file-paper font-bold" : "bg-file-tab-off font-medium hover:bg-file-paper-back"
+                }`}
+              >
+                <span className="font-mono text-[11px] opacity-75">{String(i + 1).padStart(2, "0")}</span> {SHEET_LABEL[s]}
+              </button>
+            )
+          })}
+        </div>
+
+        <div
+          data-paper=""
+          className="relative rounded-tr-[3px] rounded-b-[3px] border border-file-paper-edge bg-file-paper pt-6 pr-4 pb-6 pl-8 text-file-ink min-[480px]:pr-8 min-[480px]:pl-20 sm:min-h-[620px] sm:pt-11 sm:pr-11 sm:pb-10"
+        >
+          {/* Punch holes, the margin line and the paper clip: drawing only. */}
+          {["top-[90px]", "top-1/2", "bottom-[90px]"].map((at) => (
+            <span key={at} aria-hidden="true" className={`absolute left-[26px] hidden size-[18px] rounded-full border border-file-paper-edge bg-file-folder min-[480px]:block ${at}`} />
+          ))}
+          <span aria-hidden="true" className="absolute inset-y-0 left-5 border-l border-file-margin min-[480px]:left-[62px]" />
+          <span aria-hidden="true" className="absolute -top-[22px] right-14 hidden h-[68px] w-5 rotate-[8deg] rounded-[10px] border-[3px] border-file-clip min-[480px]:block" />
+          <span aria-hidden="true" className="absolute -top-3 right-[61px] hidden h-[46px] w-2.5 rotate-[8deg] rounded-md border-[3px] border-file-clip min-[480px]:block" />
+
+          <p className="mb-7 flex flex-wrap justify-between gap-3 font-mono text-xs text-file-muted">
+            <span>FILE NO. {doc.code}</span>
+            <span>
+              SHEET {index + 1} OF {sheets.length} · {SHEET_LABEL[sheets[index]].toUpperCase()}
+            </span>
+          </p>
+
+          <div ref={panel} id={panelId} role="tabpanel" aria-labelledby={tabId(sheets[index])} tabIndex={0} className="focus-visible:outline-offset-8">
+            <Sheet doc={doc} sheet={sheets[index]} readme={readme} linkState={linkState} preview={preview} />
+          </div>
+
+          <nav aria-label="Previous and next sheet" className="mt-10 flex flex-wrap items-center justify-between gap-2.5 border-t border-dashed border-file-paper-edge pt-[18px]">
+            <button type="button" aria-label="Previous sheet" onClick={() => step(-1)} disabled={index === 0} className={`${pill} disabled:opacity-40`}>
+              {/* "sheet" is hidden on small phones, so both buttons fit on one row. */}
+              ← Previous<span className="max-[479px]:hidden">&nbsp;sheet</span>
+            </button>
+            <span className="font-mono text-xs text-file-muted">— {index + 1} —</span>
+            {last && nextFile ? (
+              nextFile
+            ) : (
+              <button type="button" aria-label="Next sheet" onClick={() => step(1)} disabled={last} className={`${pill} disabled:opacity-40`}>
+                Next<span className="max-[479px]:hidden">&nbsp;sheet</span> →
+              </button>
+            )}
+          </nav>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default CaseFile

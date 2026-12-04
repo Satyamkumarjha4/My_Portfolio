@@ -11,7 +11,7 @@ import CardTab from './project/CardTab';
 import CaseStudyTab from './project/CaseStudyTab';
 import MediaTab from './project/MediaTab';
 import ReadmeTab from './project/ReadmeTab';
-import { ProjectView } from '../../ui/components/project/ProjectView';
+import CaseFilePreview from './project/CaseFilePreview';
 import { emptyForm, ERROR_TAB, formToProject, toForm, toItem, toPayload, validateForm, type ProjectForm } from './project/projectForm';
 import ReadOnlyFields from './ReadOnlyFields';
 
@@ -180,9 +180,9 @@ const ProjectModal: React.FC<Props> = ({ onClose, existingProject, onSuccess, ne
                             {tab === 'media' && <MediaTab form={form} errors={errors} set={set} />}
                             {tab === 'readme' && <ReadmeTab form={form} errors={errors} set={set} />}
                             {tab === 'preview' && (
-                                <div className="-mx-6 -my-6 bg-gray-900">
-                                    {/* The public project page, built from the form as it is now (not saved yet). */}
-                                    <ProjectView project={formToProject(form, existingProject?.id, existingProject)} mode="preview" />
+                                <div className="-mx-6 -my-6 bg-bg p-4 text-ink sm:p-6">
+                                    {/* The public case file, built from the form as it is now (not saved yet). */}
+                                    <CaseFilePreview project={formToProject(form, existingProject?.id, existingProject)} />
                                 </div>
                             )}
                         </div>

@@ -3,13 +3,12 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import LineSection from './LineSection'
-import { LINE_CONTENT, PLACEHOLDERS, monthOf } from './data'
+import { LINE_CONTENT } from './data'
 import { buildLine, type Card, type LineOptions, type Row } from '../../../content/line'
 import { entryPath } from '../../../content/routes'
-import projectsJson from '../../../content/projects.json'
+import { FILES } from '../casefile/data'
+import { site } from '../../../config/site'
 import { MockIntersectionObserver } from '../../../test/intersection'
-
-const NOW = '2026-12'
 
 // The current URL, and Back / Forward buttons, so tests can see and drive the history.
 let location = { pathname: '', search: '', hash: '' }
@@ -31,12 +30,12 @@ const Probe = () => {
 const renderLine = (url = '/') =>
   render(
     <MemoryRouter initialEntries={[url]}>
-      <LineSection now={NOW} />
+      <LineSection />
       <Probe />
     </MemoryRouter>,
   )
 
-const expected = (o: Partial<LineOptions> = {}) => buildLine(LINE_CONTENT, { now: NOW, ...o })
+const expected = (o: Partial<LineOptions> = {}) => buildLine(LINE_CONTENT, o)
 const cardsOf = (rows: Row[]): Card[] => rows.flatMap((r) => ('card' in r ? [r.card] : []))
 
 const list = () => screen.getByRole('list', { name: 'The line, newest first' })
@@ -93,14 +92,18 @@ describe('the line: rendering from buildLine', () => {
     expect(within(socra).getByText('Socra · active').className).toContain('text-[19px]')
   })
 
-  it('puts "Now" at this month by default', () => {
-    expect(monthOf(new Date(2027, 0, 15))).toBe('2027-01')
-    render(
-      <MemoryRouter>
-        <LineSection />
-      </MemoryRouter>,
-    )
-    expect(screen.getByRole('link', { name: new RegExp(LINE_CONTENT.site.statusLine) })).toHaveAttribute('href', '/file/now')
+  it('puts "Now" at site.asOf, whatever the visitor\'s clock says', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2030-06-15T12:00:00Z'))
+      renderLine()
+      const now = screen.getByRole('link', { name: new RegExp(site.statusLine) })
+      expect(now).toHaveAttribute('href', '/file/now')
+      expect(now).toHaveTextContent('Dec 2026')
+      expect(site.asOf).toBe('2026-12')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
@@ -120,9 +123,9 @@ describe('the line: where each entry opens', () => {
     expect(href(LINE_CONTENT.site.statusLine)).toBe('/file/now')
   })
 
-  it('links only to pages that exist: a project page or a placeholder', () => {
+  it('links only to case files that exist', () => {
     renderLine('/?view=all')
-    const pages = new Set([...projectsJson.map((p) => `/projects/${p.slug}`), ...PLACEHOLDERS.map((p) => p.path)])
+    const pages = new Set(FILES.map((f) => f.path))
     for (const a of rowLinks()) expect(pages.has(a.getAttribute('href')!), a.getAttribute('href')!).toBe(true)
   })
 

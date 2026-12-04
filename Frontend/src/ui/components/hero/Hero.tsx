@@ -2,7 +2,8 @@ import type React from "react"
 import { Link } from "react-router-dom"
 import { site } from "../../../config/site"
 import { latestCaseFile } from "../../../content/caseFiles"
-import { useContent } from "../../hooks/useContent"
+import { LINE_CONTENT } from "../line/data"
+import { projectPath } from "../../../content/meta"
 import SectionLink from "../SectionLink"
 import PhotoStack from "./PhotoStack"
 import { splitName } from "../../utils/names"
@@ -10,9 +11,10 @@ import { PAGE } from "../shell/page"
 
 const button = "inline-flex h-12 items-center rounded-full px-5 text-base font-semibold no-underline"
 
-// The first screen of the home page. Everything it says comes from site.ts and the projects.
+// The first screen of the home page. Everything it says comes from site.ts and the projects
+// (the line's copy of them, so the hero adds no content to the main bundle).
 const Hero: React.FC = () => {
-  const latest = latestCaseFile(useContent("projects"))
+  const latest = latestCaseFile(LINE_CONTENT.projects)
   const [first, rest] = splitName(site.name)
 
   return (
@@ -37,7 +39,7 @@ const Hero: React.FC = () => {
             Ride the line ↓
           </SectionLink>
           {latest && (
-            <Link to={`/projects/${latest.slug}`} className={`${button} border-[1.5px] border-ink text-ink`}>
+            <Link to={projectPath(latest.slug)} className={`${button} border-[1.5px] border-ink text-ink`}>
               Open the latest case file
               <span className="sr-only">: {latest.title}</span>
             </Link>

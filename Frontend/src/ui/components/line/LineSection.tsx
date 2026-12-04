@@ -4,7 +4,7 @@ import { site } from "../../../config/site"
 import { buildLine, LINE_CATEGORIES, type LineCategory } from "../../../content/line"
 import { PAGE } from "../shell/page"
 import LineGraph from "./LineGraph"
-import { LINE_CONTENT, monthOf } from "./data"
+import { LINE_CONTENT } from "./data"
 import { CATEGORY_LABEL as LABEL, filterNote, toggleCategory, useLineQuery } from "./query"
 
 // Swatches for the chips and the legend: a short piece of line, or a stop mark. On a pressed
@@ -39,20 +39,18 @@ const pill = (on: boolean) =>
 
 const headingClass = "font-extrabold tracking-[-0.015em] [font-stretch:118%] focus:outline-none"
 
-// The line: its header, the filters (kept in the URL, see query.ts) and the graph.
-// `now` ("YYYY-MM") is today's month unless a test passes one.
-const LineSection: React.FC<{ now?: string }> = ({ now }) => {
+// The line: its header, the filters (kept in the URL, see query.ts) and the graph. "Now" is
+// site.asOf, the same for every visitor.
+const LineSection: React.FC = () => {
   const [query, update] = useLineQuery()
-  const month = now ?? monthOf(new Date())
   const line = useMemo(
     () =>
       buildLine(LINE_CONTENT, {
-        now: month,
         filter: query.show,
         skill: query.skill,
         detail: query.everything ? "everything" : "highlights",
       }),
-    [month, query],
+    [query],
   )
   // Entries shown, as the chips count them: not "Now", and a promotion is part of its job.
   const shown = line.rows.filter((r) => (r.type === "stop" || r.type === "branch") && r.card.source !== "now").length

@@ -2,15 +2,14 @@ import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 
 import Home from './ui/features/Home';
-import FilePlaceholder from './ui/features/FilePlaceholder';
 import NotFound from './ui/components/NotFound';
 import ErrorBoundary from './ui/components/ErrorBoundary';
 
-// The home page is in the main bundle. The project pages (the old v2 pages until v3 stage 3
-// replaces them) load on demand: they are not needed for the first screen of the home page.
-// route-pages.mjs preloads their chunk on the /projects/... pages, so landing there directly
-// does not wait for the main bundle before asking for it.
-const ProjectPage = lazy(() => import('./ui/features/ProjectPage'));
+// The home page is in the main bundle. The case files (projects, companies and their files, and
+// every other entry of the line) load on demand, with the full content: the home page ships only
+// the line's copy of it (src/content/lineIndex.ts). The build's HTML for those pages preloads
+// the chunk (scripts/postbuild.mjs), so landing there directly does not wait for the main bundle.
+const CaseFilePage = lazy(() => import('./ui/features/CaseFilePage'));
 // The local admin exists only in the dev server. `import.meta.env.DEV` is a build-time false
 // in production, so the lazy import below is dead code and its chunk is never emitted.
 const Admin = import.meta.env.DEV ? lazy(() => import('./admin/Page/Admin')) : null;
@@ -94,11 +93,10 @@ const App: React.FC = () => {
                 <Suspense fallback={<Fallback />}>
                     <Routes>
                         <Route path="/" element={<Home />} />
-                        <Route path="/projects/:slug" element={<ProjectPage />} />
-                        {/* The pages of the line's other entries: placeholders until v3 stage 3. */}
-                        <Route path="/work/:company" element={<FilePlaceholder />} />
-                        <Route path="/work/:company/:file" element={<FilePlaceholder />} />
-                        <Route path="/file/:slug" element={<FilePlaceholder />} />
+                        <Route path="/projects/:slug" element={<CaseFilePage />} />
+                        <Route path="/work/:company" element={<CaseFilePage />} />
+                        <Route path="/work/:company/:file" element={<CaseFilePage />} />
+                        <Route path="/file/:slug" element={<CaseFilePage />} />
                         {/* Production redirects live in vercel.json; these keep dev and in-app links working. */}
                         <Route path="/about" element={<Navigate to="/#line" replace />} />
                         <Route path="/projects" element={<Navigate to="/#line" replace />} />

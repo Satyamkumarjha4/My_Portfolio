@@ -89,7 +89,7 @@ describe('absoluteUrl / notFoundMeta', () => {
   })
 })
 
-describe('routeJsonLd (SoftwareSourceCode for a project page)', () => {
+describe('routeJsonLd (SoftwareSourceCode or CreativeWork for a project page)', () => {
   const site = 'https://example.dev'
 
   it('names the software, describes it with summaryOf, links the code and the page, and has a Person as author', () => {
@@ -115,10 +115,20 @@ describe('routeJsonLd (SoftwareSourceCode for a project page)', () => {
     for (const meta of [...pages, notFoundMeta]) expect(routeJsonLd(meta, site), meta.path).toBeNull()
   })
 
-  it('has no JSON-LD for a project without a repository', () => {
+  it('describes a project without a public repository as a CreativeWork, with no code link', () => {
     const closed = projects.filter((p) => !p.githubUrl)
     expect(closed.map((p) => p.slug).sort()).toEqual(['contact', 'lab', 'socra'])
-    for (const p of closed) expect(routeJsonLd(projectMeta(p), site), p.slug).toBeNull()
+    for (const p of closed) {
+      const ld = routeJsonLd(projectMeta(p), site)
+      expect(ld, p.slug).toEqual({
+        '@context': 'https://schema.org',
+        '@type': 'CreativeWork',
+        name: p.title,
+        description: projectMeta(p).description,
+        url: `https://example.dev/projects/${p.slug}`,
+        author: { '@type': 'Person', name: 'Satyam Kumar Jha', url: 'https://example.dev/' },
+      })
+    }
   })
 
   it('has the right shape for every real project with a repository: only strings, an absolute https url, a Person', () => {

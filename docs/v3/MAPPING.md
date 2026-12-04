@@ -34,7 +34,8 @@ Case-file text may not contain digits for Astroraaga.
 All stops and both education records are stored, with `slug`, `highlight`, `future`, `start`, `end`,
 `tagline`, `overview`, `role`, `skills`, `facts` and `lineTitle` where they apply.
 
-- `now` is `site.now` plus `site.statusLine`. The "Now" stop is generated (`src/content/line.ts`).
+- `now` is `now` plus `statusLine` in `src/config/now.ts` (re-exported by `site.ts`). The "Now" stop is
+  generated (`src/content/line.ts`) in the month of `asOf`, not the visitor's clock.
 - Each line card's tag line ("PROJECT · ACTIVE") and plain name are derived in `buildLine`, not stored.
 - A certificate's tagline ("issuer. overview") and its issuer and month facts are derived, not stored.
 
@@ -63,6 +64,19 @@ Where a shot did not come from the app as deployed or committed (December 2026):
   The app clears its form on submit, so the same values were typed back in beside the price.
 - Contact Manager: run locally with an empty database, because the live one is shared by all visitors.
 - DBLLM: run locally with another planner model, because the committed ones answered 404.
+
+## Case files (`src/content/files.ts`)
+
+Each case file is derived from the records above; nothing is stored for it.
+
+- Cover fields follow the prototype: OPENED/DATE, STATUS, ROLE for projects; PERIOD, ROLE, PROMOTED, MODE
+  for a company; PERIOD, COMPANY, ROLE for a company's case file; DATE, ROLE, RESULT for a hackathon (RESULT
+  is the `result` fact, else "Participation"); DATE and TYPE (or ISSUER, DATE, TYPE) for the rest; FROM and
+  ROLE for the next station.
+- A company's code is the prefix of its case files' codes (`W-02 / A` → `W-02`); its tags are the first tag
+  of each of its case files.
+- Files with no code of their own are numbered oldest first per group: `E-` education, `H-` hackathons,
+  `C-` certificates, `M-` milestones (sport records, Now, the next station).
 
 ## Not stored
 

@@ -146,7 +146,7 @@ describe('headers from vercel.json', () => {
     expect(served).toBe(original);
     expect(served).toContain("connect-src 'self';");
     // nothing on the site is framed any more (certificates open in a new tab), so nothing may be
-    expect(served).toContain("frame-src 'none';");
+    expect(served).toContain('frame-src https://www.youtube-nocookie.com;');
     expect(served).not.toMatch(/google\.com|usercontent/);
     expect(served).toContain("frame-ancestors 'none'");
     expect(served).not.toContain('onrender.com');

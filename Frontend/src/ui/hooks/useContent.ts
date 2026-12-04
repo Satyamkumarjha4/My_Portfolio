@@ -22,17 +22,3 @@ const content: Pick<ContentMap, UiContentName> = {
 export function useContent<N extends UiContentName>(name: N): Pick<ContentMap, UiContentName>[N] {
   return content[name]
 }
-
-export interface ProjectLookup {
-  project: ContentMap["projects"][number] | undefined
-  // Neighbours in the order the projects are listed in. No wrap-around: the first project has no prev.
-  prev: ContentMap["projects"][number] | null
-  next: ContentMap["projects"][number] | null
-}
-
-export function useProject(slug: string | undefined): ProjectLookup {
-  const projects = content.projects
-  const index = slug ? projects.findIndex((p) => p.slug === slug) : -1
-  if (index === -1) return { project: undefined, prev: null, next: null }
-  return { project: projects[index], prev: projects[index - 1] ?? null, next: projects[index + 1] ?? null }
-}

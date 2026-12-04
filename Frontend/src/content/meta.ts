@@ -24,10 +24,10 @@ export interface RouteMeta extends PageConfig {
   image?: string;
   imageAlt?: string;
   // Only on project routes: the project's own name (the title adds the site name) and the
-  // address of its code, for the SoftwareSourceCode structured data.
+  // address of its code, for the structured data (see routeJsonLd).
   name?: string;
   codeRepository?: string;
-  // Kept out of search results and the sitemap (the placeholder pages of src/content/routes.ts).
+  // Kept out of search results and the sitemap.
   noindex?: boolean;
 }
 
@@ -73,18 +73,19 @@ export const findRouteMeta = (path: string, pages: readonly PageConfig[], projec
 // A /path becomes siteUrl + path; absolute URLs are left alone.
 export const absoluteUrl = (siteUrl: string, ref: string): string => (ref.startsWith('/') ? `${siteUrl}${ref}` : ref);
 
-// Structured data (schema.org) for a project page: a piece of software with its code
-// repository and its author. null for routes that are not projects.
+// Structured data (schema.org) for a project page, with its author: a piece of software with its
+// code repository, or, for a project whose code is not public, a creative work. null for routes
+// that are not projects.
 export const ROUTE_JSON_LD_ID = 'route-jsonld';
 
 export const routeJsonLd = (meta: RouteMeta, siteUrl: string): Record<string, unknown> | null => {
-  if (!meta.name || !meta.codeRepository) return null;
+  if (!meta.name) return null;
   return {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareSourceCode',
+    '@type': meta.codeRepository ? 'SoftwareSourceCode' : 'CreativeWork',
     name: meta.name,
     description: meta.description,
-    codeRepository: meta.codeRepository,
+    ...(meta.codeRepository ? { codeRepository: meta.codeRepository } : {}),
     url: `${siteUrl}${meta.path}`,
     author: { '@type': 'Person', name: SITE_NAME, url: `${siteUrl}/` },
   };

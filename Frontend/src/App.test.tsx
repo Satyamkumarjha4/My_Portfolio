@@ -131,13 +131,12 @@ describe('reduced motion', () => {
   it('the pages that use framer-motion wrap it in <MotionConfig reducedMotion="user"> (MotionProvider)', async () => {
     const provider = await import('./ui/components/MotionProvider?raw')
     expect(provider.default).toMatch(/<MotionConfig reducedMotion="user">/)
-    for (const page of [await import('./ui/features/ProjectPage?raw'), await import('./admin/Page/Admin?raw')]) {
-      expect(page.default).toMatch(/<MotionProvider>/)
-    }
+    expect((await import('./admin/Page/Admin?raw')).default).toMatch(/<MotionProvider>/)
   })
 
-  it('the home page does without framer-motion (it is not in the main bundle)', async () => {
-    const app = await import('./App?raw')
-    expect(app.default).not.toMatch(/framer-motion/)
+  it('the home page and the case files do without framer-motion', async () => {
+    for (const page of [await import('./App?raw'), await import('./ui/features/CaseFilePage?raw'), await import('./ui/components/casefile/CaseFile?raw')]) {
+      expect(page.default).not.toMatch(/framer-motion|MotionProvider/)
+    }
   })
 })

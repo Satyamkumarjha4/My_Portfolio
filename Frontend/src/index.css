@@ -116,27 +116,34 @@
   outline-offset: 3px;
 }
 
-/* ---- A README from GitHub, shown on a project page (ReadmeSection) -------------------------
+/* The case-file paper (components/casefile) is light in both themes, so focus on it uses the light
+   theme's ring, which is visible on the paper. */
+[data-paper] :focus-visible,
+[data-paper]:focus-visible {
+  outline-color: #2f6feb;
+}
+
+/* ---- A README from GitHub, on the README sheet of a case file (casefile/Readme.tsx) ----------
    The HTML is made at build time (src/content/readme/render.ts) and has no inline styles, so
-   everything about how it looks is here. Wide things scroll inside the box, not the page. */
+   everything about how it looks is here, in the paper's colours (the paper is light in both
+   themes). Wide things scroll inside the box, not the page. */
 .readme {
   overflow-wrap: anywhere;
-  color: #d1d5db;
+  color: var(--file-ink);
   line-height: 1.7;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 .readme > :first-child { margin-top: 0; }
 .readme > :last-child { margin-bottom: 0; }
 .readme h3, .readme h4, .readme h5, .readme h6 {
-  color: #fff;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.3;
   margin: 2rem 0 0.75rem;
 }
-.readme h3 { font-size: 1.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid #374151; }
-.readme h4 { font-size: 1.25rem; padding-bottom: 0.3rem; border-bottom: 1px solid #1f2937; }
-.readme h5 { font-size: 1.1rem; }
-.readme h6 { font-size: 1rem; color: #9ca3af; }
+.readme h3 { font-size: 1.45rem; font-stretch: 110%; padding-bottom: 0.4rem; border-bottom: 1px solid var(--file-paper-edge); }
+.readme h4 { font-size: 1.2rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--file-paper-edge); }
+.readme h5 { font-size: 1.05rem; }
+.readme h6 { font-size: 1rem; color: var(--file-muted); }
 .readme p, .readme ul, .readme ol, .readme blockquote, .readme pre, .readme table, .readme details, .readme dl { margin: 0 0 1rem; }
 .readme ul, .readme ol { padding-left: 1.5rem; }
 .readme ul { list-style: disc; }
@@ -144,25 +151,25 @@
 .readme li > ul, .readme li > ol { margin: 0.25rem 0; }
 .readme li + li { margin-top: 0.25rem; }
 .readme li.task-list-item { list-style: none; margin-left: -1.25rem; }
-.readme input[type="checkbox"] { margin-right: 0.5rem; accent-color: #6366f1; }
-.readme a { color: #818cf8; text-decoration: underline; text-underline-offset: 2px; }
-.readme a:hover { color: #a5b4fc; }
-.readme img { max-width: 100%; height: auto; border-radius: 0.5rem; }
-.readme blockquote { padding: 0.25rem 1rem; border-left: 4px solid #4b5563; color: #9ca3af; }
-.readme hr { border: 0; border-top: 1px solid #374151; margin: 2rem 0; }
+.readme input[type="checkbox"] { margin-right: 0.5rem; accent-color: var(--file-accent); }
+.readme a { color: var(--file-ink); text-decoration: underline; text-underline-offset: 2px; }
+.readme a:hover { color: var(--file-accent); }
+.readme img { max-width: 100%; height: auto; }
+.readme blockquote { padding: 0.25rem 1rem; border-left: 4px solid var(--file-paper-edge); color: var(--file-muted); }
+.readme hr { border: 0; border-top: 1px dashed var(--file-paper-edge); margin: 2rem 0; }
 .readme code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.85em;
-  background: #111827;
+  background: var(--file-paper-back);
   padding: 0.15em 0.4em;
-  border-radius: 0.3rem;
+  border-radius: 3px;
 }
 .readme pre {
   overflow-x: auto;
   padding: 1rem;
-  background: #0b1020;
-  border: 1px solid #1f2937;
-  border-radius: 0.5rem;
+  background: var(--file-paper-back);
+  border: 1px solid var(--file-paper-edge);
+  border-radius: 3px;
   line-height: 1.5;
 }
 .readme pre code { background: none; padding: 0; font-size: 0.85rem; white-space: pre; overflow-wrap: normal; }
@@ -173,24 +180,24 @@
   overflow-x: auto;
   border-collapse: collapse;
 }
-.readme th, .readme td { padding: 0.5rem 0.9rem; border: 1px solid #374151; }
-.readme th { background: #1f2937; color: #fff; text-align: left; }
-.readme tr:nth-child(even) td { background: rgba(31, 41, 55, 0.4); }
-.readme summary { cursor: pointer; color: #fff; }
-.readme kbd { padding: 0.1em 0.4em; border: 1px solid #4b5563; border-radius: 0.3rem; background: #111827; font-size: 0.85em; }
+.readme th, .readme td { padding: 0.5rem 0.9rem; border: 1px solid var(--file-paper-edge); }
+.readme th { background: var(--file-paper-back); text-align: left; }
+.readme summary { cursor: pointer; }
+.readme kbd { padding: 0.1em 0.4em; border: 1px solid var(--file-paper-edge); border-radius: 3px; background: var(--file-paper-back); font-size: 0.85em; }
 .readme [align="center"] { text-align: center; }
 .readme [align="right"] { text-align: right; }
 
-/* Syntax colours: classes from rehype-highlight (hljs-*), no inline styles */
-.readme .hljs-comment, .readme .hljs-quote { color: #8b949e; font-style: italic; }
-.readme .hljs-keyword, .readme .hljs-selector-tag, .readme .hljs-literal, .readme .hljs-doctag, .readme .hljs-meta .hljs-keyword { color: #ff7b72; }
-.readme .hljs-string, .readme .hljs-regexp, .readme .hljs-meta .hljs-string, .readme .hljs-addition { color: #a5d6ff; }
-.readme .hljs-number, .readme .hljs-symbol, .readme .hljs-bullet { color: #79c0ff; }
-.readme .hljs-title, .readme .hljs-title.function_, .readme .hljs-section { color: #d2a8ff; }
-.readme .hljs-title.class_, .readme .hljs-type, .readme .hljs-built_in { color: #ffa657; }
-.readme .hljs-attr, .readme .hljs-attribute, .readme .hljs-variable, .readme .hljs-template-variable, .readme .hljs-property { color: #79c0ff; }
-.readme .hljs-name, .readme .hljs-tag { color: #7ee787; }
-.readme .hljs-meta { color: #8b949e; }
-.readme .hljs-deletion { color: #ffa198; background: rgba(248, 81, 73, 0.15); }
+/* Syntax colours: classes from rehype-highlight (hljs-*), no inline styles. Light colours, each at
+   least 4.5:1 on the paper. */
+.readme .hljs-comment, .readme .hljs-quote { color: #5c6570; font-style: italic; }
+.readme .hljs-keyword, .readme .hljs-selector-tag, .readme .hljs-literal, .readme .hljs-doctag, .readme .hljs-meta .hljs-keyword { color: #b3261e; }
+.readme .hljs-string, .readme .hljs-regexp, .readme .hljs-meta .hljs-string, .readme .hljs-addition { color: #0a3069; }
+.readme .hljs-number, .readme .hljs-symbol, .readme .hljs-bullet { color: #0550ae; }
+.readme .hljs-title, .readme .hljs-title.function_, .readme .hljs-section { color: #6639ba; }
+.readme .hljs-title.class_, .readme .hljs-type, .readme .hljs-built_in { color: #8a3a00; }
+.readme .hljs-attr, .readme .hljs-attribute, .readme .hljs-variable, .readme .hljs-template-variable, .readme .hljs-property { color: #0550ae; }
+.readme .hljs-name, .readme .hljs-tag { color: #116329; }
+.readme .hljs-meta { color: #5c6570; }
+.readme .hljs-deletion { color: #82071e; background: #ffebe9; }
 .readme .hljs-emphasis { font-style: italic; }
 .readme .hljs-strong { font-weight: 700; }

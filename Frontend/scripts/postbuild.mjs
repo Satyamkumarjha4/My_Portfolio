@@ -1,6 +1,6 @@
 // Runs after `vite build` (npm postbuild): generates the files that depend on the site URL
 // (VITE_SITE_URL) so no URL is hardcoded in public/, writes the static HTML of every route
-// (one per project, too), and runs the guards on what was built.
+// (every case file too), and runs the guards on what was built.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,41 +10,41 @@ import { writeSeoFiles } from './seo-files.mjs';
 import { writeRoutePages } from './route-pages.mjs';
 import { checkBundleSize, LIMITS, readChunkModules } from './check-bundle-size.mjs';
 
-const PROJECT_PAGE_MODULE = 'src/ui/features/ProjectPage.tsx';
+export const CASE_FILE_MODULE = 'src/ui/features/CaseFilePage.tsx';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = path.join(root, 'dist');
 const env = loadEnv('production', root, 'VITE_');
 const siteUrl = resolveSiteUrl(process.env.VITE_SITE_URL ?? env.VITE_SITE_URL);
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
 const pages = readJson('src/config/pages.json');
-const projects = readJson('src/content/projects.json');
-const placeholderContent = {
+
+// The same modules the browser uses decide every route's title, description and structured data:
+// the case files of src/content/files.ts carry their own (src/content/meta.ts).
+const [{ routeMeta }, { buildFiles }, { asOf, now, statusLine }] = await Promise.all([
+  import('../src/content/meta.ts'),
+  import('../src/content/files.ts'),
+  import('../src/config/now.ts'),
+]);
+const files = buildFiles({
+  projects: readJson('src/content/projects.json'),
   work: readJson('src/content/work.json'),
   timeline: readJson('src/content/timeline.json'),
   achievements: readJson('src/content/achievements.json'),
-};
+  site: { asOf, now, statusLine },
+});
+const routes = [...routeMeta(pages, []), ...files.map((f) => f.meta)];
 
-// The same module the browser uses (usePageMeta) decides every route's title, description and image.
-const [{ routeMeta }, { sortProjects }, { placeholderRoutes, placeholderMeta }] = await Promise.all([
-  import('../src/content/meta.ts'),
-  import('../src/content/sort.ts'),
-  import('../src/content/routes.ts'),
-]);
-const routes = routeMeta(pages, sortProjects(projects));
-// The /work and /file pages the line links to (placeholders until v3 stage 3): written, but
-// marked noindex and left out of the sitemap.
-const placeholders = placeholderRoutes(placeholderContent).map(placeholderMeta);
-
-writeSeoFiles({ distDir, siteUrl, paths: routes.map((r) => r.path) });
+writeSeoFiles({ distDir, siteUrl, paths: routes.filter((r) => !r.noindex).map((r) => r.path) });
 console.log(`[postbuild] site URL ${siteUrl}: wrote robots.txt and sitemap.xml (${routes.length} URLs)`);
 
-// The project pages are a lazily loaded chunk; their HTML asks for it at once, next to the main bundle.
+// The case files are a lazily loaded chunk; their HTML asks for it at once, next to the main bundle.
 const chunkModules = readChunkModules(path.join(root, '.build/chunk-modules.json'));
-const projectChunk = Object.entries(chunkModules ?? {}).find(([, modules]) => modules.includes(PROJECT_PAGE_MODULE))?.[0];
-if (!projectChunk) console.warn(`[postbuild] warning: no chunk holds ${PROJECT_PAGE_MODULE}, so project pages preload nothing`);
-const preloadFor = (page) => (projectChunk && page.path.startsWith('/projects/') ? [`/${projectChunk}`] : []);
-const written = writeRoutePages({ distDir, siteUrl, pages: [...routes, ...placeholders], preloadFor });
-console.log(`[postbuild] wrote per-route HTML: ${written.length} pages (${placeholders.length} placeholders)`);
+const caseFileChunk = Object.entries(chunkModules ?? {}).find(([, modules]) => modules.includes(CASE_FILE_MODULE))?.[0];
+if (!caseFileChunk) console.warn(`[postbuild] warning: no chunk holds ${CASE_FILE_MODULE}, so case-file pages preload nothing`);
+const casePaths = new Set(files.map((f) => f.path));
+const preloadFor = (page) => (caseFileChunk && casePaths.has(page.path) ? [`/${caseFileChunk}`] : []);
+const written = writeRoutePages({ distDir, siteUrl, pages: routes, preloadFor });
+console.log(`[postbuild] wrote per-route HTML: ${written.length} pages (${files.length} case files)`);
 
 // Fail the build if a page has an inline script the CSP would block (the theme script, see scripts/csp.mjs).
 const { cspOf, missingScriptHashes } = await import('./csp.mjs');

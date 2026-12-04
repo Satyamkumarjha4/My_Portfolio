@@ -1,28 +1,43 @@
 // The "line": the v3 timeline as plain data, ported from the prototype's algorithm
-// (docs/v3/Main.dc.html). Pure: the content, the filters and today's month are all passed in.
-// Nothing in the current UI imports this file.
+// (docs/v3/Main.dc.html). Pure: the content and the filters are passed in. "Now" is the month
+// of `site.asOf`, never the visitor's clock, so every visitor sees the same line.
 //
 // Rows run from newest (top) to oldest. Lane 0 is the main line, where one-off events are stops.
 // Anything with a duration is a branch from its start to its end: education in lane 1, work in
 // lane 2, projects in the first free lane from 3. A branch that is still open ends at "Now".
 import { formatMonth, formatPeriod, periodText, summaryOf } from './derive.ts';
-import type { Achievement, Project, TimelineItem, Work } from './schema.ts';
+import type { Achievement, CaseFile, Project, TimelineItem, Work } from './schema.ts';
 
 export const LINE_CATEGORIES = ['career', 'edu', 'proj', 'hack', 'cert'] as const;
 export type LineCategory = (typeof LINE_CATEGORIES)[number];
 export type LineKey = 'main' | 'edu' | 'work' | 'proj';
 export type StopShape = 'milestone' | 'hackathon' | 'certificate';
 
+// The fields of each record the line reads. Full records fit; so does the smaller copy the home
+// page ships (src/content/lineIndex.ts), where texts the line derives are already derived.
+export type LineProject = Pick<Project, 'slug' | 'title' | 'tier' | 'caseStatus' | 'code' | 'period' | 'periodLabel' | 'techStack' | 'summary'> &
+  Partial<Pick<Project, 'description'>>;
+export type LineWork = Pick<Work, 'slug' | 'company' | 'role' | 'tagline' | 'period' | 'promotion' | 'lineTitle'> & {
+  caseFiles: readonly (Pick<CaseFile, 'skills'> & Partial<Pick<CaseFile, 'stack'>>)[];
+};
+export type LineTimelineItem = Pick<
+  TimelineItem,
+  'id' | 'slug' | 'type' | 'title' | 'lineTitle' | 'tagline' | 'date' | 'startDate' | 'start' | 'end' | 'future' | 'highlight' | 'skills'
+> &
+  Partial<Pick<TimelineItem, 'description'>>;
+export type LineAchievement = Pick<Achievement, 'id' | 'slug' | 'title' | 'tagline' | 'date' | 'category' | 'future' | 'highlight'> &
+  Partial<Pick<Achievement, 'issuer' | 'overview'>>;
+
 export interface LineContent {
-  projects: readonly Project[];
-  work: readonly Work[];
-  timeline: readonly TimelineItem[];
-  achievements: readonly Achievement[];
-  site: { statusLine: string; now: { tagline: string } };
+  projects: readonly LineProject[];
+  work: readonly LineWork[];
+  timeline: readonly LineTimelineItem[];
+  achievements: readonly LineAchievement[];
+  // `asOf` ("YYYY-MM") places "Now".
+  site: { statusLine: string; asOf: string; now: { tagline: string } };
 }
 
 export interface LineOptions {
-  now: string; // "YYYY-MM"
   filter?: readonly LineCategory[] | null; // none = every category
   skill?: string | null;
   detail?: 'highlights' | 'everything'; // only matters without a filter or a skill
@@ -105,9 +120,14 @@ const stopTag = (shape: StopShape, future: boolean | undefined) => (future ? 'NE
 const normalise = (skill: string) => skill.toLowerCase().replace(/[^a-z0-9]/g, '');
 const skillSet = (...lists: (readonly string[] | undefined)[]) => new Set(lists.flatMap((l) => l ?? []).map(normalise));
 
+// The line under a timeline entry's or an achievement's title (the prototype's tagline rules).
+export const lineSubtitle = (t: Pick<LineTimelineItem, 'tagline' | 'description'>): string => t.tagline ?? t.description ?? '';
+export const achievementTagline = (a: Pick<LineAchievement, 'tagline' | 'issuer' | 'overview'>): string =>
+  a.tagline ?? [a.issuer, a.overview].filter(Boolean).join('. ');
+
 const stopTime = (date: string) => monthIndex(date) + (Number(date.slice(8, 10) || '1') - 1) / 40;
 
-const projectItems = (projects: readonly Project[]): Span[] =>
+const projectItems = (projects: readonly LineProject[]): Span[] =>
   projects.flatMap((p) => {
     if (!p.period) return [];
     const major = p.tier === 'major';
@@ -120,12 +140,12 @@ const projectItems = (projects: readonly Project[]): Span[] =>
       card: {
         ref: p.slug, source: 'project' as const, line: 'proj' as const, category: 'proj' as const, status: p.caseStatus,
         title: major ? `${p.title} · ${p.caseStatus}` : p.title, name: p.title, tag: branchTag('proj', p.caseStatus),
-        subtitle: summaryOf(p), when: periodText(p), major,
+        subtitle: summaryOf({ summary: p.summary, description: p.description ?? '' }), when: periodText(p), major,
       },
     }];
   });
 
-const workItems = (work: readonly Work[]): Span[] =>
+const workItems = (work: readonly LineWork[]): Span[] =>
   work.map((w) => {
     const base = { ref: w.slug, source: 'work' as const, line: 'work' as const, category: 'career' as const, status: 'restricted' as const, major: true };
     return {
@@ -142,7 +162,7 @@ const workItems = (work: readonly Work[]): Span[] =>
     };
   });
 
-const timelineItems = (timeline: readonly TimelineItem[], work: readonly Work[]): Item[] =>
+const timelineItems = (timeline: readonly LineTimelineItem[], work: readonly LineWork[]): Item[] =>
   timeline.flatMap((t): Item[] => {
     // Jobs listed in work.json are drawn from there.
     if (t.type === 'WORK' && !t.future && work.some((w) => w.slug === t.slug)) return [];
@@ -153,7 +173,7 @@ const timelineItems = (timeline: readonly TimelineItem[], work: readonly Work[])
     const shape: StopShape = t.type === 'HACKATHON' ? 'hackathon' : 'milestone';
     const card: Card = {
       ref, source: 'timeline', line, category, status: t.future ? 'future' : 'record',
-      title: t.lineTitle ?? t.title, name: t.title, tag: line === 'main' ? stopTag(shape, t.future) : branchTag(line, 'record'), subtitle: t.tagline ?? t.description, when: t.date, major: t.highlight === true,
+      title: t.lineTitle ?? t.title, name: t.title, tag: line === 'main' ? stopTag(shape, t.future) : branchTag(line, 'record'), subtitle: lineSubtitle(t), when: t.date, major: t.highlight === true,
     };
     const base = { card, skills: skillSet(t.skills), tie: ref };
     if (span) return [{ ...base, type: 'span', start: monthIndex(t.start as string), end: t.end ? monthIndex(t.end) : null }];
@@ -161,7 +181,7 @@ const timelineItems = (timeline: readonly TimelineItem[], work: readonly Work[])
     return [{ ...base, type: 'stop', t: stopTime(t.startDate), shape, large: false }];
   });
 
-const achievementItems = (achievements: readonly Achievement[]): Stop[] =>
+const achievementItems = (achievements: readonly LineAchievement[]): Stop[] =>
   achievements.map((a) => {
     const category: LineCategory = a.category === 'certification' ? 'cert' : a.category === 'hackathon' ? 'hack' : 'edu';
     const ref = a.slug ?? a.id;
@@ -175,7 +195,7 @@ const achievementItems = (achievements: readonly Achievement[]): Stop[] =>
       tie: ref,
       card: {
         ref, source: 'achievement', line: 'main', category, status: a.future ? 'future' : 'record',
-        title: a.title, name: a.title, tag: stopTag(shape, a.future), subtitle: a.tagline ?? [a.issuer, a.overview].filter(Boolean).join('. '),
+        title: a.title, name: a.title, tag: stopTag(shape, a.future), subtitle: achievementTagline(a),
         when: formatMonth(a.date), major: a.highlight === true,
       },
     };
@@ -228,7 +248,8 @@ type Event = { t: number; rank: number } & (
   | { type: 'promotion'; placed: Placed; card: Card }
 );
 
-export const buildLine = (content: LineContent, { now, filter, skill, detail = 'highlights' }: LineOptions): Line => {
+export const buildLine = (content: LineContent, { filter, skill, detail = 'highlights' }: LineOptions = {}): Line => {
+  const now = content.site.asOf;
   const nowMonth = monthIndex(now);
   const nowStop = nowItem(content.site, now);
   const entries: Item[] = [

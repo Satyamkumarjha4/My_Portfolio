@@ -4,7 +4,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderRoutePage, outputFileFor, writeRoutePages } from './route-pages.mjs';
 import { notFoundMeta, projectMeta, routeMeta, routeJsonLd } from '../src/content/meta.ts';
-import { placeholderMeta } from '../src/content/routes.ts';
+import { buildFiles } from '../src/content/files.ts';
+import { asOf, now, statusLine } from '../src/config/now.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const template = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll('__SITE_URL__', 'https://example.dev');
@@ -18,6 +19,14 @@ const extra = [
 const siteUrl = 'https://example.dev';
 const projects = JSON.parse(fs.readFileSync(path.join(root, 'src/content/projects.json'), 'utf8'));
 // A cover that social sites can show; the real covers are WebP, so they share the default card.
+const readContent = (name) => JSON.parse(fs.readFileSync(path.join(root, `src/content/${name}.json`), 'utf8'));
+const files = buildFiles({
+  projects,
+  work: readContent('work'),
+  timeline: readContent('timeline'),
+  achievements: readContent('achievements'),
+  site: { asOf, now, statusLine },
+});
 const project = projectMeta({ ...projects.find((p) => p.slug === 'movie'), imageUrl: '/project_images/cover.png', imageAlt: undefined });
 
 const meta = (html, re) => re.exec(html)?.[1];
@@ -138,31 +147,31 @@ describe('writeRoutePages with projects', () => {
     fs.rmSync(dist, { recursive: true });
   });
 
-  it('writes the placeholder pages of the line (/work, /file) with noindex', () => {
+  it('writes a real, indexable page for every case file, with its own title, description and canonical', () => {
     const dist = setup();
-    const placeholders = [
-      { path: '/work/acme', title: 'Acme' },
-      { path: '/work/acme/billing', title: 'Billing' },
-      { path: '/file/c10', title: 'Class X' },
-    ].map(placeholderMeta);
-    const written = writeRoutePages({ distDir: dist, siteUrl, pages: [...routeMeta(pages, projects), ...placeholders] });
-    for (const rel of ['work/acme/index.html', 'work/acme/billing/index.html', 'file/c10/index.html']) {
+    const written = writeRoutePages({ distDir: dist, siteUrl, pages: [...routeMeta(pages, []), ...files.map((f) => f.meta)] });
+    for (const f of files) {
+      const rel = `${f.path.slice(1)}/index.html`;
       expect(written).toContain(rel);
       const html = fs.readFileSync(path.join(dist, rel), 'utf8');
-      expect(html, rel).toContain('<meta name="robots" content="noindex" />');
-      expect(html, rel).toContain('This file opens in the next update.');
+      expect(html, rel).not.toContain('noindex');
+      expect(html, rel).toContain(`<link rel="canonical" href="https://example.dev${f.path}" />`);
+      expect(meta(html, /<title>([^<]*)<\/title>/), rel).toBe(f.meta.title.replace(/&/g, '&amp;'));
+      expect(meta(html, /<meta name="description" content="([^"]*)"/)?.length, rel).toBeGreaterThan(20);
     }
-    expect(fs.readFileSync(path.join(dist, 'file/c10/index.html'), 'utf8')).toContain('<title>Class X | Satyam Kumar Jha</title>');
+    const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
+    expect(read('work/astro/gateway/index.html')).toContain('<title>API gateway | Satyam Kumar Jha</title>');
+    expect(read('file/cbs8/index.html')).toContain('<title>hackCBS 8.0 | Satyam Kumar Jha</title>');
     fs.rmSync(dist, { recursive: true });
   });
 
   it('preloads the files preloadFor gives a route, inside <head>, and nothing on the others', () => {
     const dist = setup();
-    const preloadFor = (page) => (page.path.startsWith('/projects/') ? ['/assets/ProjectPage-abc.js'] : []);
+    const preloadFor = (page) => (page.path.startsWith('/projects/') ? ['/assets/CaseFilePage-abc.js'] : []);
     writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects), preloadFor });
     const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
     const project = read(`projects/${projects[0].slug}/index.html`);
-    const tag = '<link rel="modulepreload" crossorigin href="/assets/ProjectPage-abc.js" />';
+    const tag = '<link rel="modulepreload" crossorigin href="/assets/CaseFilePage-abc.js" />';
     expect(project.split(tag)).toHaveLength(2);
     expect(project.indexOf(tag)).toBeLessThan(project.indexOf('</head>'));
     for (const rel of ['index.html', '404.html']) expect(read(rel)).not.toContain('modulepreload');
@@ -232,14 +241,14 @@ describe('structured data (JSON-LD) in the static HTML', () => {
     writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects) });
     for (const p of projects) {
       const tags = ldTags(fs.readFileSync(path.join(dist, 'projects', p.slug, 'index.html'), 'utf8'));
-      // a project without a repository carries only the site-wide Person data
-      expect(tags, p.slug).toHaveLength(p.githubUrl ? 2 : 1);
-      if (!p.githubUrl) continue;
+      expect(tags, p.slug).toHaveLength(2);
       const own = JSON.parse(tags[1].body);
-      expect(own['@type']).toBe('SoftwareSourceCode');
+      // software with its code when the repository is public, otherwise a creative work
+      expect(own['@type']).toBe(p.githubUrl ? 'SoftwareSourceCode' : 'CreativeWork');
       expect(own.name).toBe(p.title);
       expect(own.url).toBe(`https://example.dev/projects/${p.slug}`);
       expect(own.codeRepository).toBe(p.githubUrl);
+      expect(own.author).toMatchObject({ '@type': 'Person', name: 'Satyam Kumar Jha' });
     }
     expect(ldTags(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))).toHaveLength(1);
     fs.rmSync(dist, { recursive: true });

@@ -2,7 +2,8 @@ import type React from "react"
 import { useEffect, useRef } from "react"
 import { Link, useLocation } from "react-router-dom"
 import type { Card, Line, Row } from "../../../content/line"
-import { entryPath } from "../../../content/routes"
+import { entryPath, lineRowId } from "../../../content/routes"
+import type { FromLine } from "../casefile/back"
 import Rail from "./Rail"
 
 // The arrow at the end of a card. Drawn, so it can sit optically centred and slide on hover.
@@ -19,12 +20,8 @@ const Arrow: React.FC = () => (
   </svg>
 )
 
-// Router state a card passes to the page it opens, so that page's "Back to the line" link can
-// return to the same filters.
-export interface FromLine {
-  lineSearch: string
-}
-
+// The card passes the line's query to the page it opens, so that page's "Back to the line" link
+// can return to the same filters.
 const RowCard: React.FC<{ card: Card; search: string }> = ({ card, search }) => (
   <Link
     to={entryPath(card)}
@@ -69,7 +66,14 @@ const minHeight = (row: Row) =>
 // column on the left is decoration.
 const LineGraph: React.FC<{ line: Line }> = ({ line }) => {
   const list = useRef<HTMLOListElement>(null)
-  const { search } = useLocation()
+  const { search, hash } = useLocation()
+
+  // Back from a case file (/#line-project-socra): App's ScrollToTop scrolls to the row; keyboard
+  // focus goes to its link, so the reader carries on from where they left.
+  useEffect(() => {
+    if (!hash.startsWith("#line-")) return
+    document.getElementById(decodeURIComponent(hash.slice(1)))?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true })
+  }, [hash])
 
   // Branches draw themselves in as their rows scroll into view: a row gets data-drawn once seen,
   // and CSS (index.css) clips its branch pieces until then. Only clip-path changes, so nothing
@@ -102,7 +106,12 @@ const LineGraph: React.FC<{ line: Line }> = ({ line }) => {
       className="m-0 list-none p-0 [--gap:12px] [--r:8px] [--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+10px)] [--x0:12px] sm:[--gap:20px] sm:[--r:12px] sm:[--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+14px)] sm:[--x0:18px]"
     >
       {line.rows.map((row) => (
-        <li key={rowKey(row)} data-row={row.type} className={`flex items-stretch ${minHeight(row)}`}>
+        <li
+          key={rowKey(row)}
+          id={row.type === "stop" || row.type === "branch" ? lineRowId(row.card) : undefined}
+          data-row={row.type}
+          className={`flex items-stretch ${minHeight(row)}`}
+        >
           <Rail segments={row.segments} />
           <div className="flex min-w-0 flex-1 items-center py-1 pl-1 sm:pl-2">
             <RowBody row={row} search={search} />

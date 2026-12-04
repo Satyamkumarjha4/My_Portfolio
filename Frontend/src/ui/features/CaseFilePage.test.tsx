@@ -1,0 +1,312 @@
+import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import App from '../../App'
+import CaseFilePage from './CaseFilePage'
+
+// The current URL and history state, so tests can see where the page sent the visitor.
+let location = { pathname: '', search: '', hash: '', state: null as unknown }
+const Probe = () => {
+  location = useLocation()
+  return null
+}
+
+type Entry = string | { pathname: string; search?: string; state?: unknown }
+const renderFile = (entry: Entry) =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <CaseFilePage />
+      <Probe />
+    </MemoryRouter>,
+  )
+// The whole app: the case files load on demand, so wait for them.
+const renderApp = async (entry: Entry, ready: () => Promise<unknown>) => {
+  const view = render(
+    <MemoryRouter initialEntries={[entry]}>
+      <App />
+      <Probe />
+    </MemoryRouter>,
+  )
+  await ready()
+  return view
+}
+
+const sheetTabs = () => within(screen.getByRole('tablist', { name: 'Sheets' })).getAllByRole('tab')
+const selected = () => sheetTabs().find((t) => t.getAttribute('aria-selected') === 'true')!
+const tab = (name: RegExp) => within(screen.getByRole('tablist', { name: 'Sheets' })).getByRole('tab', { name })
+const panel = () => screen.getByRole('tabpanel')
+const backToLine = () => screen.getByRole('link', { name: /Back to the line/ })
+
+describe('a case file: sheets per kind', () => {
+  it.each([
+    ['/projects/socra', 'P-10 · Socra', ['01 Cover', '02 Stack', '03 Brief', '04 README', '05 Evidence']],
+    ['/projects/ttt', 'P-04 · Tic-Tac-Toe', ['01 Cover', '02 Stack', '03 Evidence']],
+    ['/work/astro', 'W-02 · Astroraaga AI', ['01 Cover', '02 Files']],
+    ['/work/astro/gateway', 'W-02 / D · API gateway', ['01 Cover', '02 Stack', '03 Learned']],
+    ['/file/cbs8', 'H-05 · hackCBS 8.0', ['01 Cover', '02 Brief']],
+    ['/file/pyds', 'C-03 · Python for Data Science', ['01 Cover', '02 Brief']],
+    ['/file/ion/', 'M-04 · ION Group', ['01 Cover', '02 Brief']],
+  ])('%s: "%s" with %j', (path, heading, tabs) => {
+    renderFile(path)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(heading)
+    expect(sheetTabs().map((t) => t.textContent)).toEqual(tabs)
+    expect(selected()).toHaveTextContent('Cover')
+    expect(document.title).toMatch(/ \| Satyam Kumar Jha$/)
+  })
+
+  it('opens on the cover: subject, title, tagline, the form fields, the tags and the stamp', () => {
+    renderFile('/projects/socra')
+    const cover = panel()
+    expect(within(cover).getByText('SUBJECT')).toBeInTheDocument()
+    expect(within(cover).getByRole('heading', { level: 2, name: 'Socra' })).toBeInTheDocument()
+    expect(within(cover).getByText('OPENED').nextElementSibling).toHaveTextContent('Sep 2026')
+    expect(within(within(cover).getByRole('list', { name: 'Tags' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['LangGraph', 'Django', 'Next.js', 'Celery', 'PostgreSQL'])
+    expect(within(cover).getByText('ACTIVE INVESTIGATION')).toBeInTheDocument()
+    expect(screen.getByText('FILE NO. P-10')).toBeInTheDocument()
+    expect(screen.getByText('SHEET 1 OF 5 · COVER')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['/projects/dbllm', 'CASE SOLVED'],
+    ['/projects/ttt', 'LEARNING FILE'],
+    ['/work/astro', 'RESTRICTED FILE'],
+    ['/file/cbs8', 'ON RECORD'],
+    ['/file/ion', 'UNDER CONSTRUCTION'],
+  ])('%s is stamped %s', (path, stamp) => {
+    renderFile(path)
+    expect(within(panel()).getByText(stamp)).toBeInTheDocument()
+  })
+
+  it('a major project: the stack table beside the architecture as a metro line, and the brief', async () => {
+    renderFile('/projects/socra?sheet=stack')
+    expect(within(panel()).getByRole('columnheader', { name: 'TECHNOLOGY' })).toBeInTheDocument()
+    expect(within(panel()).getByRole('cell', { name: 'The API and sign-in' })).toBeInTheDocument()
+    const metro = within(panel()).getByRole('list', { name: 'How it works, in order' })
+    expect(within(metro).getAllByRole('listitem')[0]).toHaveTextContent('Load context')
+    await userEvent.click(tab(/Brief/))
+    for (const h of ['THE PROBLEM', 'THE APPROACH', 'HIGHLIGHTS', 'WHAT I LEARNED', 'NUMBERS']) expect(within(panel()).getByRole('heading', { name: h })).toBeInTheDocument()
+    expect(within(panel()).getByText('Design and build, solo')).toBeInTheDocument() // the facts
+  })
+
+  it('leaves out Numbers when a project has none', () => {
+    renderFile('/projects/dbllm?sheet=brief')
+    expect(within(panel()).queryByRole('heading', { name: 'NUMBERS' })).not.toBeInTheDocument()
+  })
+
+  it('a learning project: the concepts it taught under the stack table', () => {
+    renderFile('/projects/ttt?sheet=stack')
+    expect(within(panel()).getByRole('heading', { name: 'CONCEPTS I LEARNED' })).toBeInTheDocument()
+    expect(within(panel()).getByText('Minimax search')).toBeInTheDocument()
+  })
+
+  it('a case file: stack and topics as tags with the company-work line, then what was learned and the flow', async () => {
+    renderFile('/work/astro/gateway?sheet=stack')
+    expect(within(within(panel()).getByRole('list', { name: 'Stack' })).getByText('FastAPI')).toBeInTheDocument()
+    expect(within(within(panel()).getByRole('list', { name: 'Topics' })).getByText('Circuit breaking')).toBeInTheDocument()
+    expect(within(panel()).getByText('Company work: no internal code, data, client names or figures.')).toBeInTheDocument()
+    await userEvent.click(tab(/Learned/))
+    for (const h of ['WHAT I LEARNED', 'ARCHITECTURE DECISIONS', 'THE FLOW']) expect(within(panel()).getByRole('heading', { name: h })).toBeInTheDocument()
+    expect(within(within(panel()).getByRole('list', { name: 'The flow, in order' })).getAllByRole('listitem')).toHaveLength(8)
+  })
+
+  it('a hackathon: overview and facts; a certificate: its credential link', () => {
+    const { unmount } = renderFile('/file/cbs8?sheet=brief')
+    expect(within(panel()).getByText(/We built WorkersHub/)).toBeInTheDocument()
+    expect(within(panel()).getByText('Lead, presentation, AI')).toBeInTheDocument()
+    unmount()
+    renderFile('/file/pyds?sheet=brief')
+    const link = within(panel()).getByRole('link', { name: /View the certificate/ })
+    expect(link).toHaveAttribute('href', expect.stringMatching(/^https:\/\/drive\.google\.com\//))
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+})
+
+describe('a case file: the sheet is in the URL', () => {
+  it('opens the sheet the URL names, and writes the sheet chosen back to it', async () => {
+    renderFile('/projects/socra?sheet=evidence')
+    expect(selected()).toHaveTextContent('Evidence')
+    await userEvent.click(tab(/Stack/))
+    expect(location.search).toBe('?sheet=stack')
+    expect(selected()).toHaveTextContent('Stack')
+    await userEvent.click(tab(/Cover/))
+    expect(location.search).toBe('')
+  })
+
+  it('falls back to the cover for a sheet the file does not have', () => {
+    renderFile('/work/astro?sheet=readme')
+    expect(selected()).toHaveTextContent('Cover')
+  })
+
+  it('keeps the way back to the line when the sheet changes', async () => {
+    renderFile({ pathname: '/file/cbs8', state: { lineSearch: '?show=hackathons' } })
+    await userEvent.click(tab(/Brief/))
+    expect(backToLine()).toHaveAttribute('href', '/?show=hackathons#line-timeline-cbs8')
+  })
+
+  it('steps through the sheets with the buttons under the paper', async () => {
+    renderFile('/projects/ttt')
+    expect(screen.getByRole('button', { name: 'Previous sheet' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Next sheet' }))
+    expect(selected()).toHaveTextContent('Stack')
+    expect(panel()).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Previous sheet' }))
+    expect(selected()).toHaveTextContent('Cover')
+  })
+})
+
+describe('a case file: the tabs follow the WAI-ARIA tabs pattern', () => {
+  it('has one tab stop; the arrow keys move and wrap, Home and End jump to the ends', async () => {
+    renderFile('/projects/socra')
+    const user = userEvent.setup()
+    expect(sheetTabs().map((t) => t.tabIndex)).toEqual([0, -1, -1, -1, -1])
+    expect(selected()).toHaveAttribute('aria-controls', panel().id)
+    expect(panel()).toHaveAttribute('aria-labelledby', selected().id)
+    selected().focus()
+    await user.keyboard('{ArrowRight}')
+    expect(tab(/Stack/)).toHaveFocus()
+    expect(tab(/Stack/)).toHaveAttribute('aria-selected', 'true')
+    expect(location.search).toBe('?sheet=stack')
+    await user.keyboard('{End}')
+    expect(tab(/Evidence/)).toHaveFocus()
+    await user.keyboard('{ArrowRight}')
+    expect(tab(/Cover/)).toHaveFocus()
+    await user.keyboard('{ArrowLeft}')
+    expect(tab(/Evidence/)).toHaveFocus()
+    await user.keyboard('{Home}')
+    expect(tab(/Cover/)).toHaveFocus()
+    expect(sheetTabs().map((t) => t.tabIndex)).toEqual([0, -1, -1, -1, -1])
+  })
+
+  it('Tab moves from the selected tab into the sheet', async () => {
+    renderFile('/file/cbs8')
+    const user = userEvent.setup()
+    selected().focus()
+    await user.tab()
+    expect(panel()).toHaveFocus()
+  })
+})
+
+describe('a case file: the README sheet', () => {
+  it("says the README isn't published yet, with no link, when there is no repository (Socra)", () => {
+    renderFile('/projects/socra?sheet=readme')
+    expect(within(panel()).getByText('The README isn’t published yet.')).toBeInTheDocument()
+    expect(within(panel()).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('says so with the repository link when the README is switched off but the code is public (MedPredict AI)', () => {
+    renderFile('/projects/med?sheet=readme')
+    expect(within(panel()).getByText('The README isn’t published yet.')).toBeInTheDocument()
+    expect(within(panel()).getByRole('link', { name: /readme\.md · Med_Predict/ })).toHaveAttribute('href', 'https://github.com/Satyamkumarjha4/Med_Predict')
+  })
+
+  it('shows the cached README on the paper (DBLLM)', async () => {
+    renderFile('/projects/dbllm?sheet=readme')
+    expect(await within(panel()).findByText(/Talk to your database in plain English/)).toBeInTheDocument()
+    expect(panel().querySelector('.readme')).not.toBeNull()
+    expect(within(panel()).getByRole('link', { name: /README\.md · DBLLM/ })).toHaveAttribute('href', 'https://github.com/Satyamkumarjha4/DBLLM/blob/main/README.md')
+  })
+})
+
+describe('a case file: evidence', () => {
+  it('lays the screenshots out as prints that open the lightbox, with real alt text, loaded lazily at two sizes', async () => {
+    renderFile('/projects/socra?sheet=evidence')
+    const images = within(panel()).getAllByRole('img')
+    expect(images).toHaveLength(2)
+    expect(images[0]).toHaveAttribute('alt', expect.stringContaining('quick check on binary search'))
+    expect(images[0]).toHaveAttribute('loading', 'lazy')
+    expect(images[0]).toHaveAttribute('srcset', '/project_images/socra/1-800.webp 800w, /project_images/socra/1.webp 1600w')
+    await userEvent.click(within(panel()).getAllByRole('button', { name: /^Enlarge:/ })[1])
+    expect(screen.getByRole('dialog', { name: 'Image 2 of 2' })).toBeInTheDocument()
+  })
+
+  it('says when there is no public link (Socra), and shows a note among the links as plain text (Movie Buddy)', () => {
+    const { unmount } = renderFile('/projects/socra?sheet=evidence')
+    expect(within(panel()).getByText('No public link for this one.')).toBeInTheDocument()
+    unmount()
+    renderFile('/projects/movie?sheet=evidence')
+    expect(within(panel()).getByRole('link', { name: /Live app/ })).toHaveAttribute('href', 'https://movie-recomendation-system-skj.streamlit.app/')
+    const note = within(panel()).getByText('This product uses the TMDB API but is not endorsed or certified by TMDB.')
+    expect(note.closest('a')).toBeNull()
+  })
+})
+
+describe('a case file: next file', () => {
+  it('on the last sheet, links to the next file of the same kind in the order of the line', () => {
+    renderFile('/projects/socra?sheet=evidence')
+    expect(screen.queryByRole('button', { name: 'Next sheet' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Next file →: MedPredict AI' })).toHaveAttribute('href', '/projects/med')
+  })
+
+  it('shows "Next sheet" before the last sheet', () => {
+    renderFile('/file/cbs8')
+    expect(screen.getByRole('button', { name: 'Next sheet' })).toBeEnabled()
+    expect(screen.queryByRole('link', { name: /Next file/ })).not.toBeInTheDocument()
+  })
+
+  it('carries the way back to the line to the next file', async () => {
+    renderFile({ pathname: '/file/cn26', search: '?sheet=brief', state: { lineSearch: '?show=hackathons' } })
+    await userEvent.click(screen.getByRole('link', { name: /Next file/ }))
+    expect(location.pathname).toBe('/file/cbs8')
+    expect(location.state).toEqual({ lineSearch: '?show=hackathons' })
+    expect(backToLine()).toHaveAttribute('href', '/?show=hackathons#line-timeline-cbs8')
+  })
+})
+
+describe('a case file: back to the line', () => {
+  it('returns to the filters the visitor came with, at the row of the file', () => {
+    renderFile({ pathname: '/projects/dbllm', state: { lineSearch: '?show=projects&skill=LangGraph' } })
+    expect(backToLine()).toHaveAttribute('href', '/?show=projects&skill=LangGraph#line-project-dbllm')
+  })
+
+  it('keeps the filters but opens the line at its top when they hide the row (after Next file)', () => {
+    renderFile({ pathname: '/projects/med', state: { lineSearch: '?show=projects&skill=LangGraph' } })
+    expect(backToLine()).toHaveAttribute('href', '/?show=projects&skill=LangGraph#line')
+  })
+
+  it('from a direct visit, goes to the row in Highlights, or in Everything when only Everything shows it', () => {
+    const { unmount } = renderFile('/projects/socra')
+    expect(backToLine()).toHaveAttribute('href', '/#line-project-socra')
+    unmount()
+    renderFile('/projects/ttt')
+    expect(backToLine()).toHaveAttribute('href', '/?view=all#line-project-ttt')
+  })
+
+  it('opens the line on that row, with its link focused (whole app)', async () => {
+    const user = userEvent.setup()
+    await renderApp('/?show=hackathons', async () => screen.findByRole('list', { name: 'The line, newest first' }))
+    await user.click(screen.getByRole('link', { name: /hackCBS 8\.0/ }))
+    await screen.findByRole('heading', { level: 1, name: /hackCBS 8\.0/ })
+    expect(location.state).toEqual({ lineSearch: '?show=hackathons' })
+    await user.click(backToLine())
+    expect(`${location.pathname}${location.search}${location.hash}`).toBe('/?show=hackathons#line-timeline-cbs8')
+    const row = document.getElementById('line-timeline-cbs8')!
+    expect(row).not.toBeNull()
+    expect(within(row).getByRole('link')).toHaveFocus()
+    expect(screen.getByRole('button', { name: /Hackathons/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('company → case file → back to the company file, and still back to the line from there', async () => {
+    const user = userEvent.setup()
+    await renderApp({ pathname: '/work/astro', state: { lineSearch: '?show=career' } }, async () => screen.findByRole('heading', { level: 1, name: /Astroraaga AI/ }))
+    await user.click(tab(/Files/))
+    expect(location.search).toBe('?sheet=files')
+    const files = within(panel()).getAllByRole('link')
+    expect(files.map((a) => a.getAttribute('href'))).toEqual(['/work/astro/jyotiq', '/work/astro/poco', '/work/astro/core', '/work/astro/gateway', '/work/astro/dwh'])
+    await user.click(within(panel()).getByRole('link', { name: /^W-02 \/ D/ }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('W-02 / D · API gateway')
+    expect(backToLine()).toHaveAttribute('href', '/?show=career#line-work-astro')
+    await user.click(screen.getByRole('link', { name: '← Astroraaga AI file' }))
+    expect(`${location.pathname}${location.search}`).toBe('/work/astro?sheet=files')
+    expect(selected()).toHaveTextContent('Files')
+    expect(backToLine()).toHaveAttribute('href', '/?show=career#line-work-astro')
+  })
+})
+
+describe('a case file: unknown paths', () => {
+  it.each(['/projects/nope', '/projects/binge-plus', '/work/nope', '/work/astro/nope', '/work/vcare/gateway', '/file/nope', '/file/astro'])('%s is a 404', async (path) => {
+    await renderApp(path, async () => screen.findByRole('heading', { level: 1, name: '404' }))
+    expect(document.title).toMatch(/^Page not found/)
+  })
+})

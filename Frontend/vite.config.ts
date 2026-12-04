@@ -5,6 +5,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolveSiteUrl } from './scripts/site-url.mjs'
+import { lineIndexPlugin } from './scripts/line-index.mjs'
 import { adminPlugin } from './admin-server/plugin.ts'
 import { ACTIVE_PALETTE, PALETTES, paletteCss } from './src/ui/theme/palettes.ts'
 
@@ -49,6 +50,8 @@ export default defineConfig(({ mode }) => {
       // Dev-only local admin API (apply: 'serve'); never part of `vite build`.
       adminPlugin(),
       chunkModules(),
+      // The home page's small copy of the content (src/content/lineIndex.ts).
+      lineIndexPlugin(),
       {
         name: 'site-url-in-html',
         transformIndexHtml: (html: string) => html.replaceAll('__SITE_URL__', siteUrl),

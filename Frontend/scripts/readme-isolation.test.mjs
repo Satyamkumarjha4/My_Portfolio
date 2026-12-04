@@ -44,7 +44,7 @@ describe('the README pipeline stays out of the browser', () => {
 
   it('only the README section ever sets inner HTML: dangerouslySetInnerHTML appears in exactly one file', () => {
     const users = source('src').filter((f) => fs.readFileSync(f, 'utf8').includes('dangerouslySetInnerHTML'));
-    expect(users.map((f) => rel(f).split(path.sep).join('/'))).toEqual(['src/ui/components/project/ReadmeSection.tsx']);
+    expect(users.map((f) => rel(f).split(path.sep).join('/'))).toEqual(['src/ui/components/casefile/Readme.tsx']);
     const other = walk(path.join(root, 'src')).filter((f) => /\.(tsx?|jsx?)$/.test(f) && !/\.test\./.test(f) && /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML|document\.write\(/.test(fs.readFileSync(f, 'utf8')));
     expect(other.map(rel)).toEqual([]);
   });

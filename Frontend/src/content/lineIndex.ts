@@ -1,0 +1,52 @@
+// The home page's copy of the content: only the fields the line (and the hero's "latest case
+// file" link) read, with the texts the line derives already derived. The build makes it from the
+// JSON files (scripts/line-index.mjs serves it as the module "virtual:line-index"), so the full
+// records, the case-file text and the READMEs load only with the case-file route.
+//
+// Used by the build and by tests, so keep it to erasable TypeScript and use ".ts" on relative imports.
+import { summaryOf } from './derive.ts';
+import { achievementTagline, lineSubtitle, type LineAchievement, type LineProject, type LineTimelineItem, type LineWork } from './line.ts';
+import type { Achievement, Project, TimelineItem, Work } from './schema.ts';
+
+export interface LineIndex {
+  projects: LineProject[];
+  work: LineWork[];
+  timeline: LineTimelineItem[];
+  achievements: LineAchievement[];
+}
+
+export interface FullContent {
+  projects: readonly Project[];
+  work: readonly Work[];
+  timeline: readonly TimelineItem[];
+  achievements: readonly Achievement[];
+}
+
+// Copies the listed keys that are present (JSON has no undefined, so absent keys stay absent).
+const pick = <T extends object, K extends keyof T>(record: T, keys: readonly K[]): Pick<T, K> => {
+  const out = {} as Pick<T, K>;
+  for (const k of keys) if (record[k] !== undefined) out[k] = record[k];
+  return out;
+};
+
+const unique = (lists: readonly (readonly string[] | undefined)[]): string[] => [...new Set(lists.flatMap((l) => l ?? []))];
+
+export const toLineIndex = ({ projects, work, timeline, achievements }: FullContent): LineIndex => ({
+  projects: projects.map((p) => ({
+    ...pick(p, ['slug', 'title', 'tier', 'caseStatus', 'code', 'period', 'periodLabel', 'techStack']),
+    summary: summaryOf(p),
+  })),
+  work: work.map((w) => ({
+    ...pick(w, ['slug', 'company', 'role', 'tagline', 'period', 'promotion', 'lineTitle']),
+    // The skill filter only needs every name once.
+    caseFiles: [{ skills: unique(w.caseFiles.flatMap((c) => [c.skills, c.stack])) }],
+  })),
+  timeline: timeline.map((t) => ({
+    ...pick(t, ['id', 'slug', 'type', 'title', 'lineTitle', 'date', 'startDate', 'start', 'end', 'future', 'highlight', 'skills']),
+    tagline: lineSubtitle(t),
+  })),
+  achievements: achievements.map((a) => ({
+    ...pick(a, ['id', 'slug', 'title', 'date', 'category', 'future', 'highlight']),
+    tagline: achievementTagline(a),
+  })),
+});

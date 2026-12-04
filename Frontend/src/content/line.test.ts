@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { buildLine, type LineContent, type LineOptions, type Row, type Segment } from './line'
 import type { Achievement, Project, TimelineItem, Work } from './schema'
 import projectsJson from './projects.json'
@@ -21,14 +21,15 @@ const award = (slug: string, date: string, o: Partial<Achievement> = {}): Achiev
   id: slug, slug, title: slug, date, overview: 'o', category: 'certification', ...o,
 })
 
+const NOW = '2026-12'
 const content = (o: Partial<LineContent> = {}): LineContent => ({
   projects: [], work: [], timeline: [], achievements: [],
-  site: { statusLine: 'Now · testing', now: { tagline: 'Here.' } },
+  site: { statusLine: 'Now · testing', asOf: NOW, now: { tagline: 'Here.' } },
   ...o,
 })
 
-const NOW = '2026-12'
-const build = (c: LineContent, o: Partial<LineOptions> = {}) => buildLine(c, { now: NOW, detail: 'everything', ...o })
+const asOf = (c: LineContent, month: string): LineContent => ({ ...c, site: { ...c.site, asOf: month } })
+const build = (c: LineContent, o: Partial<LineOptions> = {}) => buildLine(c, { detail: 'everything', ...o })
 
 const cards = (rows: Row[]) => rows.flatMap((r) => ('card' in r ? [r] : []))
 const refs = (rows: Row[]) => cards(rows).map((r) => (r.type === 'promotion' ? `${r.card.ref}:promotion` : r.card.ref))
@@ -90,11 +91,28 @@ describe('buildLine: Now and open branches', () => {
     projects: [project('running', '2026-06', null), project('planned-end', '2026-07', '2027-02'), project('done', '2026-01', '2026-02')],
   })
 
-  it('generates "Now" from the site data and the month passed in', () => {
+  it('generates "Now" from the site data, in the month of site.asOf', () => {
     const line = build(c)
     expect(line.rows[line.nowRow]).toMatchObject({ type: 'stop', card: { ref: 'now', title: 'Now · testing', subtitle: 'Here.', when: 'Dec 2026' } })
-    const other = buildLine({ ...c, site: { statusLine: 'Elsewhere', now: { tagline: 'x' } } }, { now: '2027-01' })
+    const other = buildLine({ ...c, site: { statusLine: 'Elsewhere', asOf: '2027-01', now: { tagline: 'x' } } })
     expect(other.rows[other.nowRow]).toMatchObject({ card: { title: 'Elsewhere', when: 'Jan 2027' } })
+  })
+
+  it("does not read the visitor's clock", () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date('2031-03-15T12:00:00Z'))
+      expect(build(c).rows[build(c).nowRow]).toMatchObject({ card: { when: 'Dec 2026' } })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps a future stop above Now until asOf passes it, then below', () => {
+    const before = build(asOf(c, '2027-05'))
+    expect(indexOf(before.rows, 'stop', 'next')).toBeLessThan(before.nowRow)
+    const after = build(asOf(c, '2027-07'))
+    expect(indexOf(after.rows, 'stop', 'next')).toBeGreaterThan(after.nowRow)
   })
 
   it('puts the future stop above Now on a dashed line, and the past below on a solid one', () => {
@@ -122,7 +140,7 @@ describe('buildLine: Now and open branches', () => {
   })
 
   it('leaves out a branch that has not started yet', () => {
-    expect(refs(buildLine(c, { now: '2026-05', detail: 'everything' }).rows)).not.toContain('running')
+    expect(refs(buildLine(asOf(c, '2026-05'), { detail: 'everything' }).rows)).not.toContain('running')
   })
 })
 
@@ -198,7 +216,7 @@ describe('buildLine: filters', () => {
   })
 
   it('shows only highlights by default, and everything on request', () => {
-    expect(refs(buildLine(c, { now: NOW }).rows).sort()).toEqual(['acme', 'ml', 'next', 'now'])
+    expect(refs(buildLine(c).rows).sort()).toEqual(['acme', 'ml', 'next', 'now'])
     expect(shown({ detail: 'everything' })).toEqual(['acme', 'cert', 'hack', 'ml', 'next', 'now', 'school', 'sport', 'web'])
     expect(shown({ filter: [], detail: 'highlights' })).toEqual(['acme', 'ml', 'next', 'now']) // an empty filter is no filter
   })
@@ -264,7 +282,7 @@ describe('buildLine: the real content', () => {
     achievements: achievementsJson as unknown as Achievement[],
     site,
   }
-  const everything = buildLine(real, { now: NOW, detail: 'everything' })
+  const everything = buildLine(real, { detail: 'everything' })
 
   it('draws every project, job, education entry, event, certificate and sports record once, plus Now', () => {
     const total = real.projects.length + real.work.length + (real.timeline.length - real.work.length) + real.achievements.length
@@ -274,7 +292,7 @@ describe('buildLine: the real content', () => {
   })
 
   it('highlights the same entries as the prototype', () => {
-    const line = buildLine(real, { now: NOW })
+    const line = buildLine(real)
     expect(refs(line.rows)).toEqual(['ion', 'now', 'socra', 'astro:promotion', 'med', 'dbllm', 'cn26', 'cbs8', 'astro', 'food', 'movie', 'vcare', 'btech'])
   })
 
@@ -290,7 +308,7 @@ describe('buildLine: the real content', () => {
   })
 
   it('takes the toolkit filter from the projects and case files', () => {
-    const shown = new Set(refs(buildLine(real, { now: NOW, skill: 'LangGraph' }).rows))
+    const shown = new Set(refs(buildLine(real, { skill: 'LangGraph' }).rows))
     expect([...shown].sort()).toEqual(['astro', 'astro:promotion', 'dbllm', 'now', 'socra'])
   })
 })
