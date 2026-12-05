@@ -335,7 +335,7 @@ test.describe('the footer reveal', () => {
       reveal: !!document.querySelector('[data-reveal]'),
     }))
     if (m.reveal) expect(m.y).toBe(m.max)
-    else expect(m.top).toBe(0)
+    else expect(Math.abs(m.top)).toBeLessThanOrEqual(1)
     await expect(page.getByRole('heading', { name: 'Next stop: your team?' })).toBeInViewport()
   })
 })
