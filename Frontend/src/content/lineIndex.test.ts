@@ -2,7 +2,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import index from 'virtual:line-index'
 import { toLineIndex, toolkitGroups, type FullContent } from './lineIndex'
-import { buildLine, LINE_CATEGORIES, skillUsage, type LineOptions } from './line'
+import { buildLine, LINE_CATEGORIES, skillStops, skillUsage, type LineOptions } from './line'
 import type { Achievement, Project, TechStack, TimelineItem, Work } from './schema'
 import projectsJson from './projects.json'
 import workJson from './work.json'
@@ -70,8 +70,12 @@ describe('the toolkit groups', () => {
     expect(uses('LangGraph')).toBeGreaterThan(0)
     expect(uses('langgraph')).toBe(uses('LangGraph'))
     expect(uses('COBOL')).toBe(0)
-    // As many as the line shows for that skill (Now aside).
-    const line = buildLine({ ...full, site }, { skill: 'LangGraph' })
-    expect(uses('LangGraph')).toBe(line.rows.filter((r) => (r.type === 'stop' || r.type === 'branch') && r.card.source !== 'now').length)
+    // What the toolkit lists: the line's entries with that skill, a company counted as its case
+    // files that used it.
+    const line = buildLine({ ...full, site }, { skill: 'Python' })
+    const entries = line.rows.filter((r) => (r.type === 'stop' || r.type === 'branch') && r.card.source !== 'now' && r.card.source !== 'work')
+    const files = full.work.flatMap((w) => w.caseFiles.filter((c) => [...c.skills, ...c.stack].includes('Python')))
+    expect(uses('Python')).toBe(entries.length + files.length)
+    expect(skillStops({ ...index, site }, 'Python')).toEqual(skillStops({ ...full, site }, 'Python'))
   })
 })

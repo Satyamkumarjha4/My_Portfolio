@@ -1,6 +1,9 @@
 import type React from "react"
 import { useState } from "react"
 
+// The 400px copy of a photo (scripts/photos.mjs): satyam-1.webp -> satyam-1-400.webp.
+const smallOf = (src: string) => src.replace(/\.webp$/, "-400.webp")
+
 // Tilt and offset of the frames, from the top of the stack down.
 const TILT = [-2, 3, -5]
 
@@ -48,6 +51,9 @@ const PhotoStack: React.FC<Props> = ({ photos, present = __PHOTOS_PRESENT__ }) =
               {shown ? (
                 <img
                   src={src}
+                  // The 400px copy (npm run photos) for ordinary screens, the 800px one for sharp ones.
+                  srcSet={present.includes(smallOf(src)) ? `${smallOf(src)} 400w, ${src} 800w` : undefined}
+                  sizes="260px"
                   alt=""
                   width={238}
                   height={256}

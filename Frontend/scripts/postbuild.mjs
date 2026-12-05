@@ -34,6 +34,14 @@ const files = buildFiles({
 });
 const routes = [...routeMeta(pages, []), ...files.map((f) => f.meta)];
 
+// The photo originals (public/photos/src/, scripts/photos.mjs) are not part of the site: Vite copies
+// all of public/, so they go again here. Only the WebP files made from them are served.
+const originals = path.join(distDir, 'photos/src');
+if (fs.existsSync(originals)) {
+  fs.rmSync(originals, { recursive: true, force: true });
+  console.log('[postbuild] removed dist/photos/src (photo originals)');
+}
+
 // Every route has its share card (scripts/og-images.mjs, run before the build, into public/og/).
 const { shareImage } = await import('../src/content/meta.ts');
 const noCard = routes.filter((r) => !fs.existsSync(path.join(distDir, shareImage(r.path))));

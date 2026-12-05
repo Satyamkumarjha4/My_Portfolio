@@ -5,6 +5,7 @@ import Home from './ui/features/Home';
 import NotFound from './ui/components/NotFound';
 import ErrorBoundary from './ui/components/ErrorBoundary';
 import { currentAnchor } from './content/routes';
+import { sectionTop } from './ui/utils/scrollToSection';
 
 // The home page is in the main bundle. The case files (projects, companies and their files, and
 // every other entry of the line) load on demand, with the full content: the home page ships only
@@ -35,7 +36,11 @@ const persistPositions = () => {
 };
 
 export const ScrollToTop: React.FC = () => {
-    const { pathname, hash, key, state } = useLocation();
+    const { pathname, search, hash, key: routerKey, state } = useLocation();
+    // Every page load starts on the entry "default", whatever its address: that one is told apart
+    // by its address, so a reload comes back where it was but a new address in the same tab opens
+    // where it asks to (its #section), not where the last page was left.
+    const key = routerKey === 'default' ? `default ${pathname}${search}${hash}` : routerKey;
     // A change that asks to stay put (a filter of the line, see components/line/query.ts).
     const keepScroll = (state as { keepScroll?: boolean } | null)?.keepScroll === true;
     const navigationType = useNavigationType();
@@ -74,7 +79,11 @@ export const ScrollToTop: React.FC = () => {
         if (navigationType === 'POP' && saved !== undefined) window.scrollTo(0, saved);
         // A #fragment (e.g. /#terminus) scrolls to that element (the header's height is
         // scroll-padding on <html>); otherwise start at the top.
-        else if (target) target.scrollIntoView();
+        // (The terminus, where it is held at the bottom of the window, is uncovered at the end of the page.)
+        else if (target) {
+            if (target.id === 'terminus') window.scrollTo(0, sectionTop(target));
+            else target.scrollIntoView();
+        }
         else window.scrollTo(0, 0);
     }, [pathname, hash, key, navigationType, keepScroll]);
     return null;

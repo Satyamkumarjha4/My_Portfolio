@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App'
-import Home from './Home'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import Home, { REVEAL_MEDIA } from './Home'
 import { SECTIONS } from '../../config/sections'
 import { site } from '../../config/site'
 import { PAGE } from '../components/shell/page'
@@ -64,7 +66,8 @@ describe('Home', () => {
       document.getElementById('top'),
       document.getElementById('journey'),
       document.getElementById('toolkit'),
-      document.getElementById('terminus'),
+      // The terminus spans the window (it sits behind the page); its content has the page width.
+      document.getElementById('terminus')?.firstElementChild,
     ] as HTMLElement[]
     for (const box of boxes) {
       expect(box.className.split(' '), box.id || box.tagName).toEqual(expect.arrayContaining(PAGE.split(' ')))
@@ -135,14 +138,36 @@ describe('the top bar', () => {
 
   it('a section link scrolls to the section in place', async () => {
     renderHome()
+    await userEvent.click(within(screen.getAllByRole('navigation', { name: 'Main', hidden: true })[0]).getByRole('link', { name: 'My toolkit' }))
+    expect(scrollIntoView().mock.contexts).toContain(document.getElementById('toolkit'))
+    expect(window.location.hash).toBe('#toolkit')
+  })
+
+  it('"My journey" glides the page to the journey, as the hero\'s buttons and its snap do', async () => {
+    vi.mocked(window.scrollTo).mockClear()
+    renderHome()
     await userEvent.click(within(screen.getAllByRole('navigation', { name: 'Main', hidden: true })[0]).getByRole('link', { name: 'My journey' }))
-    expect(scrollIntoView().mock.contexts).toContain(document.getElementById('journey'))
     expect(window.location.hash).toBe('#journey')
+    expect(document.activeElement).toHaveTextContent('My journey')
+    await waitFor(() => expect(vi.mocked(window.scrollTo)).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' })))
+    expect(scrollIntoView().mock.contexts).not.toContain(document.getElementById('journey'))
   })
 })
 
 describe('deep links', () => {
-  it.each(['journey', 'toolkit', 'terminus'])('/#%s scrolls to that section once, when the page first shows', (id) => {
+  it('/#terminus goes to the end of the page, where the terminus is uncovered', () => {
+    vi.mocked(window.scrollTo).mockClear()
+    window.history.replaceState(null, '', '/#terminus')
+    render(
+      <MemoryRouter initialEntries={['/#terminus']}>
+        <App />
+      </MemoryRouter>,
+    )
+    expect(scrollIntoView().mock.contexts.filter((c) => (c as HTMLElement).id === 'terminus')).toHaveLength(0)
+    expect(vi.mocked(window.scrollTo)).toHaveBeenCalledWith(0, Math.max(0, document.documentElement.scrollHeight - window.innerHeight))
+  })
+
+  it.each(['journey', 'toolkit'])('/#%s scrolls to that section once, when the page first shows', (id) => {
     window.history.replaceState(null, '', `/#${id}`)
     render(
       <MemoryRouter initialEntries={[`/#${id}`]}>
@@ -179,5 +204,66 @@ describe('deep links', () => {
       </MemoryRouter>,
     )
     expect(vi.mocked(window.scrollTo)).toHaveBeenCalledWith(0, 0)
+  })
+})
+
+describe('the footer reveal', () => {
+  const setUp = ({ wide, height }: { wide: boolean; height: number }) => {
+    const matchMedia = window.matchMedia
+    window.matchMedia = ((query: string) => ({
+      matches: wide && query === REVEAL_MEDIA,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia
+    const offset = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.id === 'terminus' ? height : 0
+    })
+    return () => {
+      window.matchMedia = matchMedia
+      offset.mockRestore()
+    }
+  }
+  const reveal = () => document.querySelector('[data-reveal]')
+
+  it('holds the terminus behind the page where it fits in the window, from tablets up', () => {
+    const restore = setUp({ wide: true, height: window.innerHeight - 100 })
+    try {
+      renderHome()
+      expect(reveal()).not.toBeNull()
+      // The page above it, then the terminus: the document order (and the focus order) is unchanged.
+      expect(reveal()!.children[0]).toHaveAttribute('data-page-body')
+      expect(reveal()!.children[1]).toBe(document.getElementById('terminus'))
+      expect(document.getElementById('terminus')).toHaveAttribute('data-terminus')
+    } finally {
+      restore()
+    }
+  })
+
+  it('lets the terminus scroll normally when it is taller than the window', () => {
+    const restore = setUp({ wide: true, height: window.innerHeight + 1 })
+    try {
+      renderHome()
+      expect(reveal()).toBeNull()
+    } finally {
+      restore()
+    }
+  })
+
+  it('lets the terminus scroll normally on phones', () => {
+    const restore = setUp({ wide: false, height: 300 })
+    try {
+      renderHome()
+      expect(reveal()).toBeNull()
+    } finally {
+      restore()
+    }
+  })
+
+  it('does it in CSS: the terminus is sticky at the bottom, under the page, which has rounded corners and a shadow', () => {
+    const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8')
+    const block = css.slice(css.indexOf('The footer reveal'))
+    expect(block).toMatch(/\[data-reveal\] > \[data-terminus\] \{\s*position: sticky;\s*bottom: 0;\s*z-index: 0;/)
+    expect(block).toMatch(/\[data-reveal\] > \[data-page-body\] \{[^}]*z-index: 1;[^}]*border-radius: 0 0 24px 24px;[^}]*box-shadow:/)
   })
 })

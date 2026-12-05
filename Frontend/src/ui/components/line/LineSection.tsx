@@ -46,8 +46,9 @@ const headingClass = "font-extrabold tracking-[-0.015em] [font-stretch:118%] foc
 // "My journey", the line: its header, the filters (kept in the URL, see query.ts) and the graph.
 // "Now" is site.asOf, the same for every visitor.
 //
-// On a large enough screen (PINNED) the section is one window tall: the header stays put and the
-// timeline scrolls inside it, under soft fades. Reaching either end of the list carries on
+// On a large enough screen (PINNED) the section is one window tall (the hero's snap, see
+// hooks/useHeroSnap.ts, brings its top to the top of the window): the header stays put, kept
+// compact, and the timeline scrolls inside it, under soft fades. Reaching either end of the list carries on
 // scrolling the page. Elsewhere the page scrolls as usual, and the header is a compact bar that
 // sticks to the top of the window while the line is on screen.
 const LineSection: React.FC = () => {
@@ -88,17 +89,17 @@ const LineSection: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line])
 
-  const intro = <p className="mt-2 max-w-[60ch] text-[15px] leading-normal text-muted">{site.lineIntro}</p>
+  const intro = <p className="mt-1.5 max-w-[70ch] text-[15px] leading-snug text-muted pin:max-w-none">{site.journeyIntro}</p>
 
   return (
     <section
       ref={section}
       id="journey"
       aria-labelledby="journey-heading"
-      className={`${PAGE} pt-8 pb-14 pin:flex pin:h-[calc(100svh-var(--topbar-h))] pin:flex-col pin:pb-0`}
+      className={`${PAGE} pt-8 pb-14 pin:flex pin:h-svh pin:flex-col pin:pt-5 pin:pb-0`}
     >
       {/* The header. Unboxed below the pinned layout, so the bar inside can stick for the whole section. */}
-      <div className="contents pin:block pin:flex-none pin:border-b pin:border-rule pin:pb-3">
+      <div className="contents pin:block pin:flex-none pin:border-b pin:border-rule pin:pb-2">
         {/* Phones and short screens: this part sticks to the top of the window. */}
         <div
           data-line-bar=""
@@ -106,7 +107,7 @@ const LineSection: React.FC = () => {
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pin:items-end">
             <div className="min-w-0">
-              <h2 id="journey-heading" tabIndex={-1} data-section-heading className={`text-[22px] leading-none pin:text-[44px] ${headingClass}`}>
+              <h2 id="journey-heading" tabIndex={-1} data-section-heading className={`text-[22px] leading-none pin:text-[36px] ${headingClass}`}>
                 My journey
               </h2>
               {pinned && intro}
@@ -134,7 +135,7 @@ const LineSection: React.FC = () => {
           <div
             role="group"
             aria-label="Filter my journey"
-            className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-4 pin:flex-wrap pin:overflow-visible pin:p-0"
+            className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-3 pin:flex-wrap pin:overflow-visible pin:p-0"
           >
             <button type="button" aria-pressed={all} onClick={() => !all && update({ show: [] })} className={pill(all)}>
               All
@@ -162,7 +163,7 @@ const LineSection: React.FC = () => {
         </div>
 
         {!pinned && intro}
-        <div className="mt-2 flex min-h-8 flex-wrap items-center gap-2.5 pin:mt-3">
+        <div className="mt-2 flex min-h-8 flex-wrap items-center gap-2.5 pin:mt-1.5">
           <p className="font-mono text-xs text-muted">{filterNote(query)}</p>
           {query.skill && (
             <button
@@ -194,7 +195,7 @@ const LineSection: React.FC = () => {
         aria-label="Timeline"
         tabIndex={pinned ? 0 : undefined}
         data-line-scroll=""
-        className="pt-5 pin:min-h-0 pin:flex-1 pin:overflow-x-hidden pin:overflow-y-auto pin:overscroll-auto pin:pt-6 pin:pr-3 pin:pb-[72px] pin:[scrollbar-width:thin] pin:mask-[linear-gradient(to_bottom,transparent_0,#000_40px,#000_calc(100%-64px),transparent_100%)]"
+        className="pt-5 pin:min-h-0 pin:flex-1 pin:overflow-x-hidden pin:overflow-y-auto pin:overscroll-auto pin:pt-4 pin:pr-3 pin:pb-[72px] pin:[scrollbar-width:thin] pin:mask-[linear-gradient(to_bottom,transparent_0,#000_40px,#000_calc(100%-64px),transparent_100%)]"
       >
         {line.empty && (
           <div className="mb-6 rounded-[4px] border border-dashed border-rule px-4 py-5">

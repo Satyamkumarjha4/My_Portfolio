@@ -16,23 +16,26 @@ export const site = {
   // The paragraph under the role line in the hero.
   bio: "Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.",
   location: "Delhi NCR, India",
-  // The paragraph under the "My journey" heading.
-  lineIntro: "Branches took time; stops were single days. Tap any row to open its file.",
+  // The line under the "My journey" heading.
+  journeyIntro: "Tap any stop to see its details. Highlights shows the main stops; Everything shows the whole journey.",
   // The card at the end of the page ("Contact me").
   terminus: {
     label: "End of the line, for now",
-    headline: "Building something that has to hold up?",
+    headline: "Next stop: your team?",
     line: "I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.",
     workOnTitle: "What I work on",
     workOn: ["Agentic AI and LangGraph systems", "Automation, backends and APIs", "Open to collaborating and learning"],
     emailLabel: "Email me",
     resumeLabel: "Download résumé",
+    // The card's background photo (public/photos/, made by `npm run photos`): 2400px wide, and 1200px.
+    photo: { src: "/photos/terminus.webp", small: "/photos/terminus-1200.webp" },
   },
   // The line under the terminus card; the date is added from asOf.
   footer: { credit: "Built by Satyam", stack: "React, Vite, content in JSON" },
   now,
-  // Paths in public/. The files may not exist yet.
-  photos: ["/photos/satyam-1.jpg", "/photos/satyam-2.jpg", "/photos/satyam-3.jpg"],
+  // The hero's photos, in public/photos/ (made by `npm run photos`, 800px wide, and 400px as
+  // <name>-400.webp). The files may not exist yet: the frames stay empty.
+  photos: ["/photos/satyam-1.webp", "/photos/satyam-2.webp", "/photos/satyam-3.webp"],
   email: "satyamjha4@gmail.com",
   github: {
     handle: "Satyamkumarjha4",

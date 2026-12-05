@@ -72,7 +72,10 @@ export default defineConfig(({ mode }) => {
       // Shown in the footer as "Last updated".
       __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
       // The files in public/photos/: the hero shows a photo of site.ts only when its file is here.
-      __PHOTOS_PRESENT__: JSON.stringify(fs.existsSync(photosDir) ? fs.readdirSync(photosDir).map((f) => `/photos/${f}`) : []),
+      // Files only: public/photos/src/ holds the originals (scripts/photos.mjs), never served.
+      __PHOTOS_PRESENT__: JSON.stringify(
+        fs.existsSync(photosDir) ? fs.readdirSync(photosDir, { withFileTypes: true }).filter((f) => f.isFile()).map((f) => `/photos/${f.name}`) : [],
+      ),
     },
   }
 })

@@ -36,6 +36,25 @@ admin commit.
 To try the admin without touching your real checkout, point it at a scratch clone:
 `ADMIN_REPO_ROOT=/path/to/clone npm run dev` (see [docs/development.md](docs/development.md)).
 
+### Photos
+
+The hero's photos and the terminus photo live in `Frontend/public/photos/` as WebP. To use your own,
+put the original in `Frontend/public/photos/src/` and convert it:
+
+```bash
+cd Frontend
+cp ~/Pictures/me.jpg public/photos/src/terminus.jpg   # or satyam-1.jpg, satyam-2.jpg, satyam-3.jpg (.jpeg and .png work too)
+npm run photos
+```
+
+`npm run photos` turns every original there into WebP at quality 80: `terminus` at 2400 and 1200 px wide
+(`terminus.webp`, `terminus-1200.webp`), `satyam-1/2/3` at 800 and 400 px (`satyam-1.webp`,
+`satyam-1-400.webp`), anything else at 1600 and 800 px. It overwrites the files there (the terminus
+placeholder too), never enlarges a small original, applies the camera's rotation and keeps **no
+metadata**: no EXIF, no GPS position, no camera details. The originals stay on your machine:
+`public/photos/src/` is ignored by git and left out of the build. Commit the `.webp` files. A photo the
+site lists but that does not exist yet simply leaves its frame empty.
+
 ### Project READMEs
 
 A project page can show its GitHub README. READMEs are fetched and cleaned at build time and stored in

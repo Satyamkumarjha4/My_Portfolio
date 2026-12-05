@@ -60,23 +60,38 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line ("My
   journey", `#journey`), the toolkit ("My toolkit") and the terminus (the footer, with the contact details). The same list builds the top bar's links.
   All sections share one page width (`components/shell/page.ts`). The hero fills the window under
-  the top bar (`--topbar-h`, measured by `TopBar`), with a "Scroll to ride the line" cue (hidden in
-  windows under 600px tall).
+  the top bar (`--topbar-h`, measured by `TopBar`), with a "Ride my journey" cue button near its bottom
+  (hidden in windows under 600px tall) that pulses (a ring, the arrow dipping 4px) every 2.5s, three
+  times at most and only until the first scroll, never for reduced motion.
+  **The hero snap** (`hooks/useHeroSnap.ts`, only between the hero and the journey): from the hero a
+  small scroll down (wheel, trackpad, a clear swipe, Space/Page Down/Down) glides the page (550ms,
+  `glideTo` in `utils/scrollToSection.ts`, a jump for reduced motion) until the journey's top is at the
+  top of the window; from there, with the timeline at its own top, a small scroll up glides back. A
+  stop in between settles on the nearer one. Input is ignored during the glide (and for the rest of
+  that wheel gesture); Tab is never intercepted; a hero taller than the window scrolls normally until
+  its bottom is in view. The hero's buttons and the top bar's "My journey" use the same glide.
+  **The footer reveal** (`features/Home.tsx`, `index.css`): where the terminus fits in the window (from
+  768px wide), it is `position: sticky; bottom: 0` behind the page, and the page above it (solid
+  background, 24px rounded bottom corners, a shadow) slides up off it; CSS only, the condition is
+  measured with a ResizeObserver. `#terminus` lands at the end of the page.
 - **The line**, headed "My journey" (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
-  else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px, curves of radius 12,
-  lanes 20px apart, 12px below `sm` so six or more lanes fit on a 360px screen) and are aria-hidden.
+  else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px; lanes 28px apart with
+  curves of radius 14 from `lg`, 22/12 from `sm`, 14/9 on phones so six or more lanes fit on a 360px
+  screen; the cards start 48px right of the last lane, 20px on phones) and are aria-hidden.
   The filters live in the URL (`?show=projects,hackathons&skill=LangGraph&view=all`, see
   `line/query.ts`): each change is a history entry that keeps the scroll position (router state
   `keepScroll`), so a filtered line can be shared and Back undoes a filter. Motion (index.css, "The
   line in motion"; none at all for reduced motion, and nothing hidden from find-in-page or screen
-  readers): the main line draws down with the scroll (a CSS scroll-driven animation, or per row where
+  readers): the main line draws down with the scroll (a CSS scroll-driven animation on `view()`, which
+  follows the nearest scroller: the timeline when pinned, the window otherwise; a row's piece is whole
+  once the row is in view, so the last rows of a list scrolled to its end are drawn too; per row where
   that is missing); as a row comes into view its stop scales in, its card fades up and its branch
   draws along its elbows, 40ms apart when several arrive (at most 14 steps); a new line (a filter,
   Highlights/Everything) comes in the same way, from the top of the list. Hovering or focusing a card
   lifts it (card background, hairline border, a 3px accent bar, a soft shadow; it slides 6px right and
   its stop grows, except for reduced motion). Transforms and opacity only. Layout: in windows at
   least 768px wide and 640px tall (`PINNED` in `line/query.ts`, the `pin` variant in `index.css`) the
-  section is one window tall, its header stays put and the timeline scrolls inside it (a focusable
+  section is one window tall, its compact header (a 36px title) stays put and the timeline scrolls inside it (a focusable
   "Timeline" region, with fades at both ends; reaching an end carries on scrolling the page);
   elsewhere the page scrolls and the header is a compact bar that sticks to the top while the line is
   on screen. Chip counts follow the skill filter. "Now" is `site.asOf`
@@ -103,12 +118,21 @@ beside it, and the pages offer both (`src/content/images.ts`).
   binding onto the new one, or the new one turns back in; Web Animations, transforms only; a 150ms
   crossfade for reduced motion).
 - **My toolkit** (`components/toolkit/`): the skills of `techStacks.json`, grouped as in the content,
-  each with the number of entries of the line that use it (`skillUsage` in `line.ts`); tapping one
-  sets the journey's `&skill=`, brings the journey into view at the top of its list, and the journey
-  announces how many entries are left. "Also familiar" is plain text.
-- **The terminus** (`components/terminus/`, the page's footer): a card with a photo (the first of
-  `site.photos` that exists) or the line motif behind a panel in the opposite contrast to the theme,
-  with email, the résumé, GitHub, LinkedIn and the location (all from `site.ts`), then the footer line.
+  each with the number of stops that used it (`skillStops`/`skillUsage` in `line.ts`: the line's
+  entries, a company counted as each of its case files that used it). "Also familiar" is plain text.
+  Picking a skill opens a split view (FLIP, 350ms, transforms and opacity only): the skills as a
+  compact list on the left (300px, scrolling by itself; on phones one sticky row of chips that
+  scrolls sideways), and on the right "N stops where I used X", Highlights (major stops) or
+  Everything, then the stops newest first, each opening its case file. "× Close", the same chip or
+  Escape go back to the grid; another chip swaps the results with a crossfade. The state is in the
+  URL (`?tk=Python&tkview=all`, `toolkit/query.ts`), independent of the journey's `&skill=`. Focus goes
+  to the results' heading on opening and back to the chip on closing; a polite live region says the count.
+- **The terminus** (`components/terminus/`, the page's footer): a card with the terminus photo
+  (`site.terminus.photo`, `public/photos/terminus.webp`, made by `npm run photos`; the line motif if the
+  file is missing) under a slight dark overlay, and a panel in the opposite contrast to the theme
+  (inset over the bottom of the photo from `md`, below it on phones) with the headline, the pitch,
+  "What I work on", "Email me" and "Download résumé", three contact tiles (email with "Copy email",
+  LinkedIn, GitHub) and the location, all from `site.ts`; then the footer line.
 - **404** (`components/NotFound.tsx`): "Off the line.", with the way back to the journey. Unknown
   paths, case files included, answer with a 404 status (`dist/404.html`).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in

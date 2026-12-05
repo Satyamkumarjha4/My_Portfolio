@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Hero from './Hero'
@@ -42,9 +44,10 @@ describe('Hero', () => {
     expect(screen.getByText('A bio for the test.')).toBeInTheDocument()
   })
 
-  it('"Ride the line" goes to the line; "Open the latest case file" opens the latest Major project', () => {
+  it('"Ride my journey" goes to the journey; "Open the latest case file" opens the latest Major project', () => {
     renderHero()
-    expect(screen.getByRole('link', { name: 'Ride the line ↓' })).toHaveAttribute('href', '/#journey')
+    // The arrow is decoration: the name is the words.
+    expect(screen.getByRole('link', { name: 'Ride my journey' })).toHaveAttribute('href', '/#journey')
     // Worked out here without the code under test: the Major project that started last, the
     // earlier one in the list on a tie.
     const majors = (projectsJson as unknown as Project[]).filter((p) => p.tier === 'major' && p.period)
@@ -108,12 +111,51 @@ describe('PhotoStack', () => {
 })
 
 describe('Hero: full screen', () => {
-  it('fills the window under the top bar, with a cue that links to the journey', () => {
+  it('fills the window under the top bar, with the cue button near its bottom', () => {
     renderHero()
     expect(document.getElementById('top')?.className).toContain('min-h-[calc(100svh-var(--topbar-h))]')
-    const cue = screen.getByRole('link', { name: 'Scroll to ride the line' })
-    expect(cue).toHaveAttribute('href', '/#journey')
+    const cue = screen.getByRole('button', { name: 'Ride my journey' })
+    // A real button, at least 44px tall.
+    expect(cue.tagName).toBe('BUTTON')
+    expect(cue.className.split(' ')).toContain('h-11')
     // Hidden on short windows, where it would sit on the content.
-    expect(cue.className).toContain('[@media(max-height:599.98px)]:hidden')
+    expect(cue.parentElement?.className).toContain('[@media(max-height:599.98px)]:hidden')
+  })
+
+  it('the cue pulses until the page first scrolls, then stays still', () => {
+    renderHero()
+    const cue = screen.getByRole('button', { name: 'Ride my journey' })
+    expect(cue).toHaveAttribute('data-cue', 'pulse')
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    expect(cue).toHaveAttribute('data-cue', 'still')
+  })
+
+  it('the pulse runs three times at most, and only for people who have not asked for less motion', () => {
+    const css = readFileSync(resolve(__dirname, '../../../index.css'), 'utf8')
+    const motion = css.slice(css.indexOf("The hero's cue"))
+    const block = motion.slice(0, motion.indexOf('@keyframes hero-cue-ring'))
+    expect(block).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.hero-cue\[data-cue="pulse"\]::before \{\s*animation: hero-cue-ring 2\.5s [^;]* 3;/)
+    expect(block).toMatch(/\.hero-cue\[data-cue="pulse"\] \.hero-cue-arrow \{\s*animation: hero-cue-arrow 2\.5s [^;]* 3;/)
+    // The arrow dips 4px.
+    expect(motion).toMatch(/@keyframes hero-cue-arrow[^@]*translate: 0 4px/)
+  })
+
+  it('the cue glides to the journey and focuses its heading', async () => {
+    const journey = document.createElement('section')
+    journey.id = 'journey'
+    journey.innerHTML = '<h2 tabindex="-1" data-section-heading>My journey</h2>'
+    document.body.append(journey)
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    try {
+      renderHero()
+      await userEvent.click(screen.getByRole('button', { name: 'Ride my journey' }))
+      expect(document.activeElement).toHaveTextContent('My journey')
+      expect(window.location.hash).toBe('#journey')
+    } finally {
+      scrollTo.mockRestore()
+      journey.remove()
+    }
   })
 })

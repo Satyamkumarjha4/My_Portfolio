@@ -48,3 +48,5 @@ public/og/
 # Playwright
 test-results/
 playwright-report/
+# Photo originals (scripts/photos.mjs makes the WebP files from them; they may hold GPS data)
+public/photos/src/

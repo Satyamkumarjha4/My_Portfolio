@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildLine, type LineContent, type LineOptions, type Row, type Segment } from './line'
+import { buildLine, skillStops, skillUsage, type LineContent, type LineOptions, type Row, type Segment } from './line'
 import type { Achievement, Project, TimelineItem, Work } from './schema'
 import projectsJson from './projects.json'
 import workJson from './work.json'
@@ -315,5 +315,36 @@ describe('buildLine: the real content', () => {
   it('takes the toolkit filter from the projects and case files', () => {
     const shown = new Set(refs(buildLine(real, { skill: 'LangGraph' }).rows))
     expect([...shown].sort()).toEqual(['astro', 'astro:promotion', 'dbllm', 'now', 'socra'])
+  })
+})
+
+describe('skillStops: the toolkit\'s list for a skill', () => {
+  const file = (slug: string, start: string, skills: string[], stack: string[] = []) => ({
+    slug, code: 'W', title: `File ${slug}`, tagline: 't', period: { start, end: start }, roleLine: 'r', status: 'restricted' as const, tags: [], skills, stack, topics: [], learned: [], decisions: [], flow: { nodes: [] },
+  })
+  const c = content({
+    projects: [
+      project('old', '2024-01', '2024-03', { techStack: ['Python'] }),
+      project('big', '2026-02', null, { tier: 'major', caseStatus: 'active', techStack: ['python', 'React'] }),
+    ],
+    work: [job('acme', '2025-01', '2026-06', { company: 'Acme Labs', caseFiles: [file('one', '2025-02', ['Python']), file('two', '2025-09', [], ['Python']), file('three', '2026-01', ['Go'])] })],
+    timeline: [entry('hack', 'HACKATHON', '2025-07-01', { skills: ['Python'] })],
+  })
+
+  it('lists every stop that used the skill, newest first, a company as its case files', () => {
+    const stops = skillStops(c, 'Python')
+    expect(stops.map((s) => s.key)).toEqual(['project-big', 'work-acme-two', 'timeline-hack', 'work-acme-one', 'project-old'])
+    expect(stops.find((s) => s.key === 'work-acme-one')).toMatchObject({ source: 'work', ref: 'acme', file: 'one', tag: 'WORK · ACME LABS', title: 'File one', when: 'Feb 2025', major: true })
+    expect(stops.find((s) => s.key === 'project-big')).toMatchObject({ tag: 'PROJECT · ACTIVE', title: 'BIG', when: 'Feb 2026 – now', major: true })
+    expect(stops.find((s) => s.key === 'project-old')?.major).toBe(false)
+    // The company itself is not a stop of its own here.
+    expect(stops.some((s) => s.source === 'work' && !s.file)).toBe(false)
+  })
+
+  it('matches the skill in any spelling, and counts what it lists', () => {
+    expect(skillStops(c, 'PYTHON')).toEqual(skillStops(c, 'Python'))
+    expect(skillUsage(c)('python')).toBe(5)
+    expect(skillUsage(c)('Go')).toBe(1)
+    expect(skillUsage(c)('COBOL')).toBe(0)
   })
 })
