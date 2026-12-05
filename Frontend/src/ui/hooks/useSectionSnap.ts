@@ -7,6 +7,8 @@ import { absorbing, gliding, glideTo, headerHeight, prefersReducedMotion, sectio
 const FRESH_MS = 220
 // A touch has to move this far before it counts as a swipe.
 const SWIPE_PX = 28
+// A resize (a window dragged, a phone or tablet turned) is over after this pause.
+const RESIZE_MS = 200
 // A phone's fling that comes to rest between the journey and the toolkit settles after this pause…
 const SETTLE_MS = 140
 // …with a shorter glide.
@@ -148,11 +150,41 @@ export function useSectionSnap(): void {
       glideTo(d)
     }
 
+    // The section the page rests on (its top under the top bar), so a resize can keep it there: the
+    // hero's height and the journey's layout change with the window, and the page would otherwise
+    // be left between two sections.
+    type Resting = "journey" | "toolkit" | null
+    let resting: Resting = null
+    const remember = () => {
+      const y = window.scrollY
+      const at = (id: "journey" | "toolkit") => {
+        const p = sectionY(id)
+        return p !== null && Math.abs(y - p) <= NEAR
+      }
+      resting = at("journey") ? "journey" : at("toolkit") ? "toolkit" : null
+    }
+    let resizing = 0
+    let held: Resting = null
+    const onResize = () => {
+      if (!resizing) held = resting // where the page rested before the window began to change
+      window.clearTimeout(resizing)
+      resizing = window.setTimeout(() => {
+        resizing = 0
+        if (held && !gliding()) {
+          const y = sectionY(held)
+          if (y !== null && Math.abs(window.scrollY - y) > NEAR) window.scrollTo(0, y)
+        }
+        remember()
+      }, RESIZE_MS)
+    }
+
     // Phones: a fling that coasts into the gap between the journey's end and the toolkit settles.
     const onScroll = () => {
       window.clearTimeout(settle)
       settle = window.setTimeout(() => {
-        if (gliding() || touching || window.matchMedia(PINNED).matches) return
+        if (resizing || gliding()) return
+        remember()
+        if (touching || window.matchMedia(PINNED).matches) return
         const T = sectionY("toolkit")
         if (T === null) return
         const to = settleTarget({ y: window.scrollY, T, viewportH: window.innerHeight, headerH: headerHeight() })
@@ -167,8 +199,12 @@ export function useSectionSnap(): void {
     window.addEventListener("touchcancel", onTouchEnd, { passive: true })
     window.addEventListener("keydown", onKey)
     window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onResize)
+    remember()
     return () => {
       window.clearTimeout(settle)
+      window.clearTimeout(resizing)
+      window.removeEventListener("resize", onResize)
       window.removeEventListener("wheel", onWheel)
       window.removeEventListener("touchstart", onTouchStart)
       window.removeEventListener("touchmove", onTouchMove)

@@ -429,6 +429,24 @@ test.describe('a link to the terminus', () => {
   })
 })
 
+test('a resize keeps the section the page rests on under the top bar', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.mouse.move(640, 400)
+  for (const id of ['J', 'T'] as const) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.waitForTimeout(400)
+    await jump(page, (await geo(page))[id])
+    for (const [width, height] of [[700, 800], [390, 844], [1024, 600], [1280, 800]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(500)
+      const g = await geo(page)
+      expect(g.y, `${id} at ${width}x${height}`).toBe(g[id])
+    }
+  }
+})
+
 test('the footer panel holds its buttons and tiles at every width', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/#terminus')
