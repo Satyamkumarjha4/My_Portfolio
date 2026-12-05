@@ -321,11 +321,15 @@ for (const size of [SIZES[0], SIZES[2]]) {
       // The card is still settling: low, small and dimmed.
       const card = await page.locator('[data-terminus-card]').evaluate((el) => getComputedStyle(el).transform)
       expect(card).not.toBe('none')
+      // Its transform does not make the page taller (the footer clips it).
+      const docH = () => page.evaluate(() => document.documentElement.scrollHeight)
+      const early = await docH()
 
       await jump(page, max)
       await page.waitForTimeout(SETTLE)
       e = await edge(page)
       expect(e.d).toBeNull()
+      expect(await docH()).toBe(early)
       expect(e.glow).toBe(0)
       expect(await hittable(page, '#terminus a[href^="mailto:"].term-btn')).toBe(true)
       expect(await page.locator('[data-terminus-dim]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0)

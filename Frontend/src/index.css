@@ -373,6 +373,9 @@
   display: flex;
   flex-direction: column;
   background: var(--foot);
+  /* The settling card (useTerminusReveal) sits up to 12px below the footer; without this the page
+     would grow by that much early in the reveal. clip, not hidden: no scroll box, so sticky works. */
+  overflow: clip;
 }
 .term[data-pin] {
   position: sticky;
