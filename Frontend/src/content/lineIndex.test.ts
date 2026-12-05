@@ -2,7 +2,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import index from 'virtual:line-index'
 import { toLineIndex, toolkitGroups, type FullContent } from './lineIndex'
-import { buildLine, LINE_CATEGORIES, skillUsage, type LineOptions } from './line'
+import { buildLine, LINE_CATEGORIES, skillResults, type LineOptions } from './line'
 import type { Achievement, Project, TechStack, TimelineItem, Work } from './schema'
 import projectsJson from './projects.json'
 import workJson from './work.json'
@@ -45,10 +45,10 @@ describe("the home page's copy of the content (virtual:line-index)", () => {
     expect(json.length).toBeLessThan(JSON.stringify(full).length / 4)
   })
 
-  it('counts the uses of a skill the same way as the full content', () => {
-    const fromIndex = skillUsage({ ...index, site })
-    const fromFull = skillUsage({ ...full, site })
-    for (const skill of techStacksJson.map((t) => t.name)) expect(fromIndex(skill), skill).toBe(fromFull(skill))
+  it('finds where a skill was used the same way as the full content', () => {
+    const fromIndex = skillResults({ ...index, site })
+    const fromFull = skillResults({ ...full, site })
+    for (const skill of techStacksJson.map((t) => t.name)) expect(fromIndex(skill), skill).toEqual(fromFull(skill))
   })
 })
 
@@ -65,13 +65,16 @@ describe('the toolkit groups', () => {
     ])
   })
 
-  it('counts a skill on every entry that uses it, in any spelling', () => {
-    const uses = skillUsage({ ...full, site })
+  it('counts a skill on every entry that uses it, in any spelling, each case file of a company apart', () => {
+    const results = skillResults({ ...full, site })
+    const uses = (s: string) => results(s).length
     expect(uses('LangGraph')).toBeGreaterThan(0)
     expect(uses('langgraph')).toBe(uses('LangGraph'))
     expect(uses('COBOL')).toBe(0)
-    // As many as the line shows for that skill (Now aside).
+    // The line's entries for that skill (Now aside), with each company counted as its case files that use it.
     const line = buildLine({ ...full, site }, { skill: 'LangGraph' })
-    expect(uses('LangGraph')).toBe(line.rows.filter((r) => (r.type === 'stop' || r.type === 'branch') && r.card.source !== 'now').length)
+    const entries = line.rows.filter((r) => (r.type === 'stop' || r.type === 'branch') && r.card.source !== 'now' && r.card.source !== 'work').length
+    const files = full.work.flatMap((w) => w.caseFiles).filter((c) => [...c.skills, ...(c.stack ?? [])].some((s) => s.toLowerCase() === 'langgraph')).length
+    expect(uses('LangGraph')).toBe(entries + files)
   })
 })

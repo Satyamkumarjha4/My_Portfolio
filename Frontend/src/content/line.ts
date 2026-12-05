@@ -6,6 +6,7 @@
 // Anything with a duration is a branch from its start to its end: education in lane 1, work in
 // lane 2, projects in the first free lane from 3. A branch that is still open ends at "Now".
 import { formatMonth, formatPeriod, periodText, summaryOf } from './derive.ts';
+import { caseFilePath, entryPath } from './routes.ts';
 import type { Achievement, CaseFile, Project, TimelineItem, Work } from './schema.ts';
 
 export const LINE_CATEGORIES = ['career', 'edu', 'proj', 'hack', 'cert'] as const;
@@ -18,7 +19,8 @@ export type StopShape = 'milestone' | 'hackathon' | 'certificate';
 export type LineProject = Pick<Project, 'slug' | 'title' | 'tier' | 'caseStatus' | 'code' | 'period' | 'periodLabel' | 'techStack' | 'summary'> &
   Partial<Pick<Project, 'description'>>;
 export type LineWork = Pick<Work, 'slug' | 'company' | 'role' | 'tagline' | 'period' | 'promotion' | 'lineTitle'> & {
-  caseFiles: readonly (Pick<CaseFile, 'skills'> & Partial<Pick<CaseFile, 'stack'>>)[];
+  // The toolkit lists each case file that has its slug, title and period (lineIndex.ts keeps them).
+  caseFiles: readonly (Pick<CaseFile, 'skills'> & Partial<Pick<CaseFile, 'stack' | 'slug' | 'title' | 'period'>>)[];
 };
 export type LineTimelineItem = Pick<
   TimelineItem,
@@ -256,13 +258,87 @@ const lineEntries = (content: LineContent): Item[] => [
   ...projectItems(content.projects),
 ];
 
-// How many entries of the line use each skill (the toolkit's numbers): a function of the skill's
-// name, matched as the skill filter matches it (case and punctuation do not matter).
-export const skillUsage = (content: LineContent): ((skill: string) => number) => {
-  const entries = lineEntries(content);
+// The toolkit's categories: the journey's five, and "other" for what fits none of them (shown
+// under All only).
+export type ToolkitCategory = LineCategory | 'other';
+
+// One block of the toolkit's results: an entry of the line, or one case file of a company.
+export interface SkillResult {
+  key: string;
+  path: string; // the case file it opens
+  tag: string; // "PROJECT · ACTIVE", "WORK · ASTRO", …
+  title: string;
+  when: string;
+  end: number; // month index of its end (open = after "Now"): newest first
+  start: number; // and of its start, between two that end together
+  major: boolean; // shown under Highlights
+  category: ToolkitCategory;
+}
+
+// The category a result is filed under. Branches: work is Career, education Education, projects
+// Projects. Stops: hackathons and certificates by their mark; the rest keep the journey's own
+// category (a job to come is Career; Class 10, Class 12 and their records are Education).
+export const resultCategory = (item: { type: 'stop' | 'span'; card: Card; shape?: StopShape }): ToolkitCategory => {
+  const { card } = item;
+  if (item.type === 'span') return card.line === 'work' ? 'career' : card.line === 'edu' ? 'edu' : card.line === 'proj' ? 'proj' : 'other';
+  if (item.shape === 'hackathon') return 'hack';
+  if (item.shape === 'certificate') return 'cert';
+  return card.category === 'always' ? 'other' : card.category;
+};
+
+interface Usable {
+  skills: Set<string>;
+  result: SkillResult;
+}
+
+const usableEntries = (content: LineContent): Usable[] => {
+  const after = monthIndex(content.site.asOf) + 1;
+  const out: Usable[] = [];
+  for (const e of lineEntries(content)) {
+    const { card } = e;
+    if (card.source === 'work') {
+      // A company is listed as its case files, each with the company in its tag.
+      const work = content.work.find((w) => w.slug === card.ref);
+      const files = (work?.caseFiles ?? []).filter((c) => c.slug && c.title && c.period);
+      if (work && files.length) {
+        for (const c of files) {
+          const period = c.period as NonNullable<typeof c.period>;
+          out.push({
+            skills: skillSet(c.skills, c.stack),
+            result: {
+              key: `work-${work.slug}-${c.slug}`, path: caseFilePath(work.slug, c.slug as string), tag: `WORK · ${work.company.toUpperCase()}`,
+              title: c.title as string, when: formatPeriod(period), end: period.end === null ? after : monthIndex(period.end), start: monthIndex(period.start),
+              major: true, category: 'career',
+            },
+          });
+        }
+        continue;
+      }
+    }
+    const end = e.type === 'stop' ? e.t : e.end === null ? after : e.end;
+    const start = e.type === 'stop' ? e.t : e.start;
+    out.push({
+      skills: e.skills,
+      result: {
+        key: `${card.source}-${card.ref}`, path: entryPath(card), tag: card.tag, title: card.title, when: card.when, end, start, major: card.major,
+        category: resultCategory(e),
+      },
+    });
+  }
+  return out;
+};
+
+// Where a skill was used, for the toolkit: a function of the skill's name (matched as the skill
+// filter matches it: case and punctuation do not matter) giving its results, newest first. The
+// toolkit's number for a skill is the length of this list.
+export const skillResults = (content: LineContent): ((skill: string) => SkillResult[]) => {
+  const usable = usableEntries(content);
   return (skill) => {
     const wanted = normalise(skill);
-    return entries.filter((e) => e.skills.has(wanted)).length;
+    return usable
+      .filter((u) => u.skills.has(wanted))
+      .map((u) => u.result)
+      .sort((a, b) => b.end - a.end || b.start - a.start);
   };
 };
 

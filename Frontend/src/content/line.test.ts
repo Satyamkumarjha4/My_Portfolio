@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildLine, type LineContent, type LineOptions, type Row, type Segment } from './line'
+import { buildLine, skillResults, type LineContent, type LineOptions, type Row, type Segment } from './line'
 import type { Achievement, Project, TimelineItem, Work } from './schema'
 import projectsJson from './projects.json'
 import workJson from './work.json'
@@ -315,5 +315,83 @@ describe('buildLine: the real content', () => {
   it('takes the toolkit filter from the projects and case files', () => {
     const shown = new Set(refs(buildLine(real, { skill: 'LangGraph' }).rows))
     expect([...shown].sort()).toEqual(['astro', 'astro:promotion', 'dbllm', 'now', 'socra'])
+  })
+})
+
+describe('skillResults: where the toolkit says a skill was used', () => {
+  const caseFile = (slug: string, start: string, end: string | null, skills: string[], stack: string[] = []) => ({
+    slug, code: 'W-1', title: `File ${slug}`, tagline: 't', period: { start, end }, roleLine: 'r', status: 'restricted' as const, tags: [],
+    skills, stack, topics: [], learned: [], decisions: [], flow: { nodes: [] },
+  })
+  const c = content({
+    projects: [
+      project('alpha', '2024-01', '2024-06', { techStack: ['Python'], tier: 'major' }),
+      project('beta', '2025-02', null, { techStack: ['python', 'React'] }),
+    ],
+    work: [job('acme', '2025-01', '2025-12', { company: 'Acme', caseFiles: [caseFile('one', '2025-01', '2025-04', ['Python']), caseFile('two', '2025-05', '2025-12', [], ['Python'])] })],
+    timeline: [
+      entry('hk', 'HACKATHON', '2024-09-01', { skills: ['Python'], highlight: true }),
+      entry('school', 'EDUCATION', '2020-05-01', { skills: ['Python'] }),
+      entry('nextjob', 'WORK', '2027-06-01', { future: true, skills: ['Python'] }),
+      entry('uni', 'EDUCATION', '2023-08-01', { start: '2023-08', skills: ['Python'] }),
+    ],
+  })
+  const results = skillResults(c)
+
+  it('files every result under its category', () => {
+    const byKey = Object.fromEntries(results('Python').map((r) => [r.key, r.category]))
+    expect(byKey).toEqual({
+      'project-alpha': 'proj',
+      'project-beta': 'proj',
+      'work-acme-one': 'career',
+      'work-acme-two': 'career',
+      'timeline-hk': 'hack',
+      'timeline-school': 'edu',
+      'timeline-nextjob': 'career',
+      'timeline-uni': 'edu',
+    })
+  })
+
+  it('lists a company as its case files, with the company in the tag, each opening its own page', () => {
+    const files = results('Python').filter((r) => r.key.startsWith('work-'))
+    expect(files.map((r) => [r.tag, r.title, r.path, r.major])).toEqual([
+      ['WORK · ACME', 'File two', '/work/acme/two', true],
+      ['WORK · ACME', 'File one', '/work/acme/one', true],
+    ])
+    // The company itself is not a result of its own.
+    expect(results('Python').some((r) => r.key === 'work-acme')).toBe(false)
+  })
+
+  it('puts the newest first: by where each one ends, the open ones on top', () => {
+    expect(results('Python').map((r) => r.key)).toEqual([
+      'timeline-nextjob', 'project-beta', 'timeline-uni', 'work-acme-two', 'work-acme-one', 'timeline-hk', 'project-alpha', 'timeline-school',
+    ])
+  })
+
+  it('matches the skill whatever its case or punctuation, and finds nothing for an unused one', () => {
+    expect(results('PYTHON')).toHaveLength(8)
+    expect(results('React').map((r) => r.key)).toEqual(['project-beta'])
+    expect(results('Rust')).toEqual([])
+  })
+
+  it('on the real content: the categories the brief names', () => {
+    const real: LineContent = {
+      projects: projectsJson as unknown as Project[],
+      work: workJson as unknown as Work[],
+      timeline: timelineJson as unknown as TimelineItem[],
+      achievements: achievementsJson as unknown as Achievement[],
+      site,
+    }
+    const all = skillResults(real)
+    // Every case file of every company that uses the skill is a Career result.
+    const langgraph = all('LangGraph')
+    const files = (workJson as unknown as Work[]).flatMap((w) =>
+      w.caseFiles.filter((f) => [...f.skills, ...(f.stack ?? [])].some((s) => s.toLowerCase() === 'langgraph')).map((f) => `work-${w.slug}-${f.slug}`),
+    )
+    expect(langgraph.filter((r) => r.category === 'career').map((r) => r.key).sort()).toEqual(files.sort())
+    // Hackathons with skills are Hackathons.
+    for (const t of timelineJson.filter((t) => t.type === 'HACKATHON' && t.skills?.length)) {
+      for (const skill of t.skills ?? []) expect(all(skill).find((r) => r.key === `timeline-${t.slug}`)?.category, `${t.slug} ${skill}`).toBe('hack')
+    }
   })
 })
