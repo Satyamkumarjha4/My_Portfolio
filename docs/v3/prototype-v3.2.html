@@ -49,7 +49,14 @@ a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 
 <main id="content">
 <style>
-#content{position:relative;z-index:1;background:var(--bg);border-radius:0 0 28px 28px;box-shadow:0 30px 60px -20px rgba(0,0,0,.28)}
+#content{position:relative;z-index:1;background:var(--bg);--bulge:44px}
+/* the page's bottom edge: an arc rising in the middle (the footer comes up like a horizon), drawn by a clip-path on <main>
+   and traced by a glowing "event horizon" line. Depth follows the reveal: deep while covered, flat when the footer is open. */
+.horizon{position:fixed;left:0;top:0;z-index:2;pointer-events:none;overflow:visible;opacity:0}
+.horizon .halo{filter:blur(14px)}
+.horizon .glow{filter:blur(4px)}
+.term .tcard{transform-origin:50% 100%;will-change:transform}
+.term .shade{position:absolute;inset:0;z-index:3;background:#000;opacity:0;pointer-events:none;border-radius:22px}
 .hero{position:relative;min-height:calc(100svh - var(--hdr));display:flex;align-items:center}
 .hero .wrap{width:100%;display:flex;flex-wrap:wrap;gap:48px;align-items:center;justify-content:space-between;padding-top:40px;padding-bottom:120px}
 .status{margin:0 0 18px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
@@ -149,7 +156,7 @@ a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
 </section>
 
 <style>
-.tk{padding-top:56px;padding-bottom:72px}
+.tk{padding-top:56px;padding-bottom:128px}
 .tkhead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-top:2px solid var(--ink);padding-top:18px;margin-bottom:24px}
 .tkhead h2{margin:0;font-size:44px;line-height:1.05;font-weight:800;font-stretch:118%;letter-spacing:-0.015em}
 .tkhead p{margin:8px 0 0;font-size:15px;color:var(--muted);max-width:56ch}
@@ -262,6 +269,7 @@ a.tile:hover{border-color:var(--tink);transform:translateY(-2px)}
 <div class="wrap">
 <div class="colo mono"><p>Built by Satyam · React, Vite, content in JSON · last updated Dec 2026</p><p><a href="https://github.com/Satyamkumarjha4/My_Portfolio">Source ↗</a> · <a href="#top" data-go="top">Back to the top ↑</a></p></div>
 <div class="tcard">
+<div class="shade" aria-hidden="true"></div>
 <p class="ph mono">photos/terminus.webp · your photo goes here</p>
 <div class="panel">
 <div>
@@ -295,6 +303,17 @@ a.tile:hover{border-color:var(--tink);transform:translateY(-2px)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 <div class="toast" id="toast" role="status"></div>
+<svg class="horizon" id="horizon" aria-hidden="true">
+<defs>
+<linearGradient id="hzL" x1="0" x2="1" y1="0" y2="0">
+<stop offset="0" stop-color="#7A2CBF" stop-opacity="0"/><stop offset=".18" stop-color="#C2367A"/><stop offset=".34" stop-color="#FF6A3D"/>
+<stop offset=".5" stop-color="#FFF1C9"/><stop offset=".66" stop-color="#FF6A3D"/><stop offset=".82" stop-color="#C2367A"/><stop offset="1" stop-color="#7A2CBF" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<path class="halo" fill="none" stroke="url(#hzL)" stroke-width="26" stroke-opacity=".55"/>
+<path class="glow" fill="none" stroke="url(#hzL)" stroke-width="8" stroke-opacity=".9"/>
+<path class="core" fill="none" stroke="url(#hzL)" stroke-width="2.2"/>
+</svg>
 
 <script>
 {
@@ -845,11 +864,12 @@ function snap(dir,delta,target,fresh){
   if(dir>0&&y<J-4)return J;
   // journey (one screen on desktop): the wheel drives the timeline; at its end, glide on to the toolkit
   if(IN&&Math.abs(y-J)<=4){
+    const inList=L.contains(target);
     if(dir>0){
-      if(!atEnd(L)){if(L.contains(target))return null;return {list:delta}}
-      return fresh?T:'swallow';
+      if(inList&&!atEnd(L))return null;        // inside the timeline: normal scroll until its end
+      return fresh?T:'swallow';                // at its end, or anywhere outside it: on to the toolkit
     }
-    if(L.scrollTop>0){if(L.contains(target))return null;return {list:delta}}
+    if(inList&&L.scrollTop>0)return null;
     return fresh?0:'swallow';
   }
   // phone / short window: journey is a normal page section; at its end, glide on to the toolkit
@@ -934,6 +954,44 @@ function pinFooter(){
   if(card.clientHeight<panel.offsetHeight+70)f.classList.remove('pin');
 }
 pinFooter();
+/* reveal motion: horizon arc + glow, card settle and shade, driven by how much of the footer is uncovered */
+(()=>{
+  const main=$('content'),term=$('terminus'),card=term.querySelector('.tcard'),shade=term.querySelector('.shade');
+  const hz=$('horizon'),paths=[...hz.querySelectorAll('path')];
+  let lastY=scrollY,lastT=performance.now(),kick=0,kv=0,raf=0;
+  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  function frame(){
+    raf=0;
+    const now=performance.now(),dt=Math.max(16,now-lastT),v=(scrollY-lastY)/dt;
+    lastY=scrollY;lastT=now;
+    const r=main.getBoundingClientRect(),W=main.offsetWidth,H=main.offsetHeight;
+    const shown=innerHeight-r.bottom;
+    const p=clamp(shown/Math.min(term.offsetHeight,innerHeight),0,1),e=1-Math.pow(1-p,3);
+    const MAX=innerWidth<600?56:96;
+    let d;
+    if(RM){d=MAX*0.5}else{
+      const target=clamp(v*18,-18,34);
+      kv+=(target-kick)*0.18;kv*=0.72;kick+=kv;
+      d=Math.max(0,MAX*(1-e)+kick*(1-0.6*p));
+    }
+    // dome cut out of main's bottom: peak height d in the middle
+    main.style.clipPath=d<0.5?'':`path('M0 0 H${W} V${H} Q${W/2} ${(H-2*d).toFixed(1)} 0 ${H} Z')`;
+    // glow traces the same curve
+    const pad=40,top=r.bottom-d-pad,h=d+pad*2;
+    hz.setAttribute('width',W);hz.setAttribute('height',h);hz.style.transform=`translate(${r.left}px,${top.toFixed(1)}px)`;
+    const dpath=`M0 ${d+pad} Q${W/2} ${pad-d} ${W} ${d+pad}`;
+    paths.forEach(x=>x.setAttribute('d',dpath));
+    const onScreen=r.bottom<innerHeight+pad&&r.bottom>0;
+    hz.style.opacity=onScreen?clamp((1-e)*2.2,0,1).toFixed(3):'0';
+    if(!RM){
+      card.style.transform=`translateY(${(1-e)*28}px) scale(${(0.955+0.045*e).toFixed(4)})`;
+      shade.style.opacity=((1-e)*0.45).toFixed(3);
+      if(Math.abs(kick)>0.3||Math.abs(kv)>0.3)raf=requestAnimationFrame(frame);
+    }
+  }
+  const ask=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+  addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);ask();
+})();
 let stopped=false;
 addEventListener('scroll',()=>{if(!stopped&&scrollY>8){stopped=true;$('cue').classList.remove('pulse')}},{passive:true});
 

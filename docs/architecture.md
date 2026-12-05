@@ -65,7 +65,10 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **Snaps** (`ui/utils/snap.ts`, `ui/utils/glide.ts`, `ui/hooks/useSectionSnap.ts`): the hero, the
   journey and the toolkit snap to one another; below the toolkit's top the page scrolls as usual.
   `decideSnap()` is a pure function of the page and the gesture (unit-tested rule by rule) and returns
-  a place to glide to, "swallow", `{list}` (scroll the timeline) or null; the hook feeds it wheel
+  a place to glide to, "swallow", `{list}` (scroll the timeline: the keys only) or null. At the
+  one-screen journey a wheel or swipe over the timeline scrolls it and goes on from either end;
+  anywhere else on the journey a fresh gesture goes straight on (down to the toolkit, up to the hero);
+  the scroll keys drive the timeline from anywhere. The hook feeds it wheel
   (a gesture is fresh 220ms after the last event), touch (a 28px swipe), PageUp/PageDown/arrows/Space
   (not in fields; Space on a button presses it), and a phone's fling that rests between the journey's
   end and the toolkit (settles after 140ms). The glide is 600ms ease-in-out on requestAnimationFrame;
@@ -123,12 +126,21 @@ beside it, and the pages offer both (`src/content/images.ts`).
   row of chips. The view is not in the URL; the journey's `&skill=` still works on its own. "Also
   familiar" is plain text.
 - **The terminus** (`components/terminus/`, the page's footer), revealed from behind the page: `<main>`
-  is above it (rounded bottom corners, a shadow) and the footer is held at the bottom of the window,
+  is above it and the footer is held at the bottom of the window,
   one window tall under the top bar, while the photo keeps at least 70px above the panel (measured on
   load and resize, `data-pin`); otherwise it scrolls as usual. The colophon line (the build month),
   then the photo card (`public/photos/terminus.webp`, a placeholder for now) with a panel in the
   opposite contrast to the theme: the headline, Email me and the résumé, "What I work on", and tiles
   for email (with Copy), LinkedIn and GitHub, then the location (all from `site.ts`).
+  The rising horizon (`ui/hooks/useTerminusReveal.ts`, the maths in `ui/utils/reveal.ts`, unit-tested):
+  `<main>`'s bottom edge is a dome cut by a `clip-path: path()` (96px deep, 56px under 600px wide)
+  that flattens as the footer is uncovered (ease-out cubic), plus a small spring from the scroll
+  speed; a fixed SVG (`terminus/Horizon.tsx`, above `<main>`, under the top bar) traces it with a
+  glowing gradient line that fades out by about half way; the photo card rises 28px and grows from
+  95.5% as a black dim over it clears. Frames come from scroll, resize and a ResizeObserver on `<main>`
+  (its height is in the clip), styles are written straight to the elements and only when they change.
+  Reduced motion: a fixed half-depth edge, the glow, no transform, no dim, no spring. The toolkit
+  ends with 128px of room so the dome never covers its content.
 - **404** (`components/NotFound.tsx`): "Off the line.", with the way back to the journey. Unknown
   paths, case files included, answer with a 404 status (`dist/404.html`).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in
