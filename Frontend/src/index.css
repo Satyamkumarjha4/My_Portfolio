@@ -84,8 +84,11 @@
   html {
     background-color: var(--bg);
     color: var(--ink);
-    /* The top bar scrolls away with the page, so anchors need only a little room. */
+    /* Anchors need a little room; on the home page, where the top bar sticks, its height. */
     scroll-padding-top: 1rem;
+    &:has([data-topbar].sticky) {
+      scroll-padding-top: var(--topbar-h);
+    }
     /* The top bar's height; TopBar measures it. */
     --topbar-h: 65px;
     @media (min-width: 768px) {
@@ -187,23 +190,46 @@
     }
   }
 }
-/* The hero's scroll cue: pointing at it or focusing it runs a light down its line. Not on its own:
-   the first screen stays still once it has drawn. */
+/* ---- The hero's cue (components/hero/Hero.tsx) ------------------------------------------------
+   "Ride my journey ↓" at the bottom of the hero: a ring grows out of it and fades, and the arrow
+   bobs, three times (2.6s each); Hero marks it data-cue="still" at the first scroll, which stops
+   it for good. Nothing moves for people who ask for less motion. */
+.hero-cue::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 2px solid var(--proj);
+  opacity: 0;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: no-preference) {
-  :is(:hover, :focus-visible) > * > .hero-cue {
-    animation: hero-cue 1.1s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+  .hero-cue[data-cue="pulse"]::before {
+    animation: hero-cue-ring 2.6s ease-out 3;
+  }
+  .hero-cue[data-cue="pulse"] .hero-cue-arrow {
+    animation: hero-cue-bob 2.6s ease-in-out 3;
   }
 }
-.hero-cue {
-  translate: 0 -100%;
-}
-@keyframes hero-cue {
+@keyframes hero-cue-ring {
   0% {
-    translate: 0 -100%;
+    opacity: 0.9;
+    transform: scale(1);
   }
   70%,
   100% {
-    translate: 0 100%;
+    opacity: 0;
+    transform: scale(1.35, 1.6);
+  }
+}
+@keyframes hero-cue-bob {
+  0%,
+  60%,
+  100% {
+    translate: none;
+  }
+  30% {
+    translate: 0 4px;
   }
 }
 @keyframes line-row-in {

@@ -42,8 +42,9 @@ const FOLD = {
 // The slim bar at the top of every page: the logo and name, the section links, the résumé and the
 // theme toggle. Below a breakpoint the links fold into a small menu. A case file passes its back
 // links (`back`), which sit after the logo; with `backRow`, phones give them a row of their own
-// (two links do not fit beside the logo there).
-const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean }> = ({ back, backRow }) => {
+// (two links do not fit beside the logo there). On the home page it sticks to the top of the window
+// (`sticky`): the sections snap in under it.
+const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boolean }> = ({ back, backRow, sticky }) => {
   const [open, setOpen] = useState(false)
   const menuId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -63,8 +64,8 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean }> = ({ back,
     return () => window.removeEventListener("keydown", onKey)
   }, [open])
 
-  // Its height (the open menu aside), as --topbar-h on <html>: the hero and the pinned journey fill
-  // the window below it.
+  // Its height (the open menu aside), as --topbar-h on <html>: the hero, the pinned journey and the
+  // terminus fill the window below it, and the snaps (utils/glide.ts) stop under it.
   const bar = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = bar.current
@@ -82,7 +83,7 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean }> = ({ back,
   const fold = FOLD[back ? "lg" : "md"]
 
   return (
-    <header className="border-b border-rule">
+    <header data-topbar="" className={`border-b border-rule bg-bg ${sticky ? "sticky top-0 z-50" : ""}`}>
       <div ref={bar} className={`${PAGE} flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 sm:gap-x-4 md:py-4`}>
         <SectionLink id="top" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-sm text-ink no-underline">
           <Logo label={`${site.name} — home`} className="h-8 sm:h-9" />

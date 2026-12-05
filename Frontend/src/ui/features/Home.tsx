@@ -1,5 +1,6 @@
 import type React from "react"
 import { usePageMeta } from "../hooks/usePageMeta"
+import { useSectionSnap } from "../hooks/useSectionSnap"
 import SkipLink from "../components/shell/SkipLink"
 import TopBar from "../components/shell/TopBar"
 import Hero from "../components/hero/Hero"
@@ -8,13 +9,15 @@ import Toolkit from "../components/toolkit/Toolkit"
 import Terminus from "../components/terminus/Terminus"
 
 // The home page: the hero, the line, the toolkit and the terminus, in the order of
-// config/sections.ts.
+// config/sections.ts. The top bar sticks to the top of the window, and the hero, the journey and
+// the toolkit snap to one another (hooks/useSectionSnap.ts).
 const Home: React.FC = () => {
   usePageMeta("/")
+  useSectionSnap()
   return (
     <>
       <SkipLink />
-      <TopBar />
+      <TopBar sticky />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         <Hero />
         <LineSection />

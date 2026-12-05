@@ -1,4 +1,5 @@
 import type React from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { site } from "../../../config/site"
 import { latestCaseFile } from "../../../content/caseFiles"
@@ -9,13 +10,23 @@ import PhotoStack from "./PhotoStack"
 import { splitName } from "../../utils/names"
 import { PAGE } from "../shell/page"
 
-const button = "inline-flex h-12 items-center rounded-full px-5 text-base font-semibold no-underline"
+const button = "inline-flex h-12 items-center gap-2 rounded-full px-5 text-base font-semibold no-underline"
 
 // The first screen of the home page. Everything it says comes from site.ts and the projects
 // (the line's copy of them, so the hero adds no content to the main bundle).
 const Hero: React.FC = () => {
   const latest = latestCaseFile(LINE_CONTENT.projects)
   const [first, rest] = splitName(site.name)
+  // The cue pulses (three times, CSS) until the page first scrolls, then stays still for good.
+  const [still, setStill] = useState(false)
+  useEffect(() => {
+    if (still) return
+    const onScroll = () => {
+      if (window.scrollY > 8) setStill(true)
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [still])
 
   return (
     // One window tall below the top bar, its content centred, with a cue to scroll at the bottom.
@@ -41,7 +52,7 @@ const Hero: React.FC = () => {
         <p className="mt-3.5 max-w-[56ch] text-base leading-[1.6] text-muted">{site.bio}</p>
         <div className="mt-7 flex flex-wrap gap-2.5">
           <SectionLink id="journey" className={`${button} bg-ink text-bg`}>
-            Ride the line ↓
+            Ride my journey <span aria-hidden="true">↓</span>
           </SectionLink>
           {latest && (
             <Link to={projectPath(latest.slug)} className={`${button} border-[1.5px] border-ink text-ink`}>
@@ -52,15 +63,14 @@ const Hero: React.FC = () => {
         </div>
       </div>
       <PhotoStack photos={site.photos} />
-      {/* Not on short screens, where it would sit on the content. */}
+      {/* The cue: the same link as the main button, at the bottom of the screen. Not on short
+          screens, where it would sit on the content. The pulse is index.css ("The hero's cue"). */}
       <SectionLink
         id="journey"
-        className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 rounded-sm px-2 py-1 font-mono text-xs text-muted no-underline hover:text-ink sm:bottom-7 [@media(max-height:599.98px)]:hidden"
+        data-cue={still ? "still" : "pulse"}
+        className="hero-cue absolute bottom-7 left-1/2 inline-flex h-[46px] -translate-x-1/2 items-center gap-2.5 rounded-full border-[1.5px] border-ink bg-bg px-5 text-[15px] font-bold whitespace-nowrap text-ink no-underline [@media(max-height:599.98px)]:hidden"
       >
-        Scroll to ride the line
-        <span aria-hidden="true" className="relative block h-9 w-0.5 overflow-hidden bg-linear-to-b from-ink to-transparent">
-          <span className="hero-cue absolute inset-0 bg-bg" />
-        </span>
+        Ride my journey <span aria-hidden="true" className="hero-cue-arrow inline-block">↓</span>
       </SectionLink>
     </section>
   )

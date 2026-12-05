@@ -1,14 +1,16 @@
-const prefersReducedMotion = (): boolean =>
-  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+import { glideTo, sectionY } from "./glide"
 
-// Scrolls to a section of the current page the way a tab click should: smooth (instant for
-// people who asked for less motion), keeps the URL shareable (#id) without adding a history
-// entry, and moves keyboard focus to the section's heading. Returns false when there is no such
-// element, so the caller can fall back to a normal navigation.
+// Scrolls to a section of the current page the way a tab click should: the same glide as the
+// home page's snaps (utils/glide.ts; instant for people who asked for less motion), with the section
+// under the sticky top bar ("Contact me", the terminus, is the very end of the page). Keeps the
+// URL shareable (#id) without adding a history entry, and moves keyboard focus to the section's
+// heading. Returns false when there is no such element, so the caller can fall back to a normal
+// navigation.
 export const scrollToSection = (id: string): boolean => {
   const target = document.getElementById(id)
-  if (!target) return false
-  target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" })
+  const y = sectionY(id)
+  if (!target || y === null) return false
+  glideTo(y)
   const { pathname, search } = window.location
   // Keep history.state: the router keeps its entry key and index in it.
   window.history.replaceState(window.history.state, "", id === "top" ? `${pathname}${search}` : `${pathname}${search}#${id}`)

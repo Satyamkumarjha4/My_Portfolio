@@ -133,11 +133,21 @@ describe('the top bar', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('a section link scrolls to the section in place', async () => {
+  it('sticks to the top of the window on the home page', () => {
+    renderHome()
+    expect(screen.getByRole('banner').className).toMatch(/(^| )sticky( |$)/)
+    expect(screen.getByRole('banner')).toHaveAttribute('data-topbar')
+  })
+
+  it('a section link glides to the section in place (a jump for less motion)', async () => {
+    const matchMedia = window.matchMedia
+    window.matchMedia = ((q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia
+    vi.mocked(window.scrollTo).mockClear()
     renderHome()
     await userEvent.click(within(screen.getAllByRole('navigation', { name: 'Main', hidden: true })[0]).getByRole('link', { name: 'My journey' }))
-    expect(scrollIntoView().mock.contexts).toContain(document.getElementById('journey'))
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: expect.any(Number), behavior: 'instant' })
     expect(window.location.hash).toBe('#journey')
+    window.matchMedia = matchMedia
   })
 })
 

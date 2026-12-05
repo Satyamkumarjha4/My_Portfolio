@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Hero from './Hero'
@@ -42,9 +42,12 @@ describe('Hero', () => {
     expect(screen.getByText('A bio for the test.')).toBeInTheDocument()
   })
 
-  it('"Ride the line" goes to the line; "Open the latest case file" opens the latest Major project', () => {
+  it('"Ride my journey" goes to the journey; "Open the latest case file" opens the latest Major project', () => {
     renderHero()
-    expect(screen.getByRole('link', { name: 'Ride the line ↓' })).toHaveAttribute('href', '/#journey')
+    const rides = screen.getAllByRole('link', { name: 'Ride my journey' })
+    expect(rides).toHaveLength(2) // the main button and the cue
+    for (const link of rides) expect(link).toHaveAttribute('href', '/#journey')
+    expect(rides[0]).toHaveTextContent('Ride my journey ↓')
     // Worked out here without the code under test: the Major project that started last, the
     // earlier one in the list on a tie.
     const majors = (projectsJson as unknown as Project[]).filter((p) => p.tier === 'major' && p.period)
@@ -111,9 +114,25 @@ describe('Hero: full screen', () => {
   it('fills the window under the top bar, with a cue that links to the journey', () => {
     renderHero()
     expect(document.getElementById('top')?.className).toContain('min-h-[calc(100svh-var(--topbar-h))]')
-    const cue = screen.getByRole('link', { name: 'Scroll to ride the line' })
+    const cue = document.querySelector('[data-cue]') as HTMLElement
     expect(cue).toHaveAttribute('href', '/#journey')
+    expect(cue).toHaveTextContent('Ride my journey ↓')
     // Hidden on short windows, where it would sit on the content.
     expect(cue.className).toContain('[@media(max-height:599.98px)]:hidden')
+  })
+
+  it('the cue pulses until the page first scrolls, then stays still for good', () => {
+    renderHero()
+    const cue = document.querySelector('[data-cue]') as HTMLElement
+    expect(cue).toHaveAttribute('data-cue', 'pulse')
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 4 })
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    expect(cue).toHaveAttribute('data-cue', 'pulse')
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 40 })
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    expect(cue).toHaveAttribute('data-cue', 'still')
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+    act(() => void window.dispatchEvent(new Event('scroll')))
+    expect(cue).toHaveAttribute('data-cue', 'still')
   })
 })

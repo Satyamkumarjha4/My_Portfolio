@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import SectionLink from '../components/SectionLink'
 import { scrollToSection } from './scrollToSection'
 
-const scrollIntoView = () => vi.mocked(Element.prototype.scrollIntoView)
+const scrollTo = () => vi.mocked(window.scrollTo)
 
 const reduced = (on: boolean) => {
   window.matchMedia = ((query: string) => ({
@@ -17,8 +17,16 @@ const reduced = (on: boolean) => {
 }
 
 beforeEach(() => {
-  scrollIntoView().mockClear()
-  reduced(false)
+  scrollTo().mockClear()
+  // Less motion by default: the page jumps, so the tests see where it goes.
+  reduced(true)
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
+  Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 5000 })
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const top = this.id === 'projects' ? 1200 : this.id === 'plain' ? 2000 : 0
+    return { top, left: 0, right: 0, bottom: top, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) } as DOMRect
+  })
   document.body.innerHTML = `
     <section id="projects"><h2 id="projects-heading" tabindex="-1" data-section-heading>Projects</h2><h2>Other</h2></section>
     <section id="top"><h1 tabindex="-1" data-section-heading>Hi</h1></section>
@@ -27,19 +35,39 @@ beforeEach(() => {
 })
 afterEach(() => {
   document.body.innerHTML = ''
+  vi.restoreAllMocks()
 })
 
 describe('scrollToSection', () => {
-  it('scrolls smoothly to the section top and says it did', () => {
+  it('goes to the section top, under the sticky top bar, and says it did', () => {
+    document.documentElement.style.setProperty('--topbar-h', '64px')
     expect(scrollToSection('projects')).toBe(true)
-    expect(scrollIntoView()).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
-    expect(scrollIntoView().mock.contexts[0]).toBe(document.getElementById('projects'))
+    expect(scrollTo()).toHaveBeenLastCalledWith({ top: 1200 - 64, behavior: 'instant' })
+    document.documentElement.style.removeProperty('--topbar-h')
   })
 
-  it('jumps instantly when the user asked for less motion', () => {
-    reduced(true)
+  it('goes to the very top for the hero, and to the very end for the terminus', () => {
+    document.body.insertAdjacentHTML('beforeend', '<footer id="terminus"><h2 tabindex="-1">End</h2></footer>')
+    scrollToSection('top')
+    expect(scrollTo()).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
+    scrollToSection('terminus')
+    expect(scrollTo()).toHaveBeenLastCalledWith({ top: 5000 - 800, behavior: 'instant' })
+  })
+
+  it('glides there (frame by frame) when motion is welcome', () => {
+    reduced(false)
+    const frames: FrameRequestCallback[] = []
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => frames.push(cb))
     scrollToSection('projects')
-    expect(scrollIntoView()).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' })
+    expect(scrollTo()).not.toHaveBeenCalled()
+    let now = performance.now()
+    while (frames.length) {
+      now += 100
+      frames.shift()!(now)
+    }
+    expect(scrollTo().mock.calls.length).toBeGreaterThan(3)
+    expect(scrollTo()).toHaveBeenLastCalledWith({ top: 1200, behavior: 'instant' })
+    raf.mockRestore()
   })
 
   it('puts #id in the URL without adding a history entry, and keeps the router state', () => {
@@ -71,7 +99,7 @@ describe('scrollToSection', () => {
 
   it('returns false and does nothing for an id that is not on the page', () => {
     expect(scrollToSection('nope')).toBe(false)
-    expect(scrollIntoView()).not.toHaveBeenCalled()
+    expect(scrollTo()).not.toHaveBeenCalled()
     expect(window.location.hash).toBe('')
   })
 })
@@ -92,14 +120,14 @@ describe('SectionLink', () => {
   it('scrolls in place on the home page', async () => {
     renderLink('/')
     await userEvent.click(screen.getByRole('link', { name: 'Projects' }))
-    expect(scrollIntoView()).toHaveBeenCalledTimes(1)
+    expect(scrollTo()).toHaveBeenCalledTimes(1)
     expect(window.location.hash).toBe('#projects')
   })
 
   it('is a normal link on other pages (the router takes it to /#projects)', async () => {
     renderLink('/projects/binge-plus')
     await userEvent.click(screen.getByRole('link', { name: 'Projects' }))
-    expect(scrollIntoView()).not.toHaveBeenCalled()
+    expect(scrollTo()).not.toHaveBeenCalled()
   })
 
   it('leaves Ctrl/Cmd/Shift clicks to the browser', async () => {
@@ -110,14 +138,14 @@ describe('SectionLink', () => {
       await user.click(screen.getByRole('link', { name: 'Projects' }))
       await user.keyboard(`{/${key}}`)
     }
-    expect(scrollIntoView()).not.toHaveBeenCalled()
+    expect(scrollTo()).not.toHaveBeenCalled()
   })
 
   it('falls back to a normal navigation when the section is not on the page', async () => {
     document.getElementById('projects')?.remove()
     renderLink('/')
     await userEvent.click(screen.getByRole('link', { name: 'Projects' }))
-    expect(scrollIntoView()).not.toHaveBeenCalled()
+    expect(scrollTo()).not.toHaveBeenCalled()
     expect(window.location.hash).toBe('')
   })
 
@@ -132,6 +160,6 @@ describe('SectionLink', () => {
     )
     await userEvent.click(screen.getByRole('link', { name: 'Projects' }))
     expect(onClick).toHaveBeenCalled()
-    expect(scrollIntoView()).not.toHaveBeenCalled()
+    expect(scrollTo()).not.toHaveBeenCalled()
   })
 })
