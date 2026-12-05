@@ -145,6 +145,22 @@ describe('the top bar', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('a menu link closes the menu before it measures where to go (the open menu pushes the page down)', async () => {
+    renderHome()
+    const user = userEvent.setup()
+    const button = screen.getByRole('button', { name: 'Menu' })
+    const menu = document.getElementById(button.getAttribute('aria-controls')!) as HTMLElement
+    await user.click(button)
+    const toolkit = document.getElementById('toolkit')!
+    let hiddenWhenMeasured: boolean | null = null
+    vi.spyOn(toolkit, 'getBoundingClientRect').mockImplementation(() => {
+      hiddenWhenMeasured ??= menu.hidden
+      return DOMRect.fromRect({ x: 0, y: 900, width: 100, height: 100 })
+    })
+    await user.click(within(menu).getByRole('link', { name: 'My toolkit' }))
+    expect(hiddenWhenMeasured).toBe(true)
+  })
+
   it('sticks to the top of the window on the home page', () => {
     renderHome()
     expect(screen.getByRole('banner').className).toMatch(/(^| )sticky( |$)/)

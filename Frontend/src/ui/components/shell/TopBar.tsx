@@ -1,5 +1,6 @@
 import type React from "react"
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { useLocation } from "react-router-dom"
 import { site } from "../../../config/site"
 import { NAV_SECTIONS } from "../../../config/sections"
@@ -79,7 +80,9 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
     }
   }, [])
 
-  const close = () => setOpen(false)
+  // A link in the menu closes it at once, before the link measures where to scroll: the open menu
+  // pushes the page down by its height, and the glide would otherwise end that much too far.
+  const close = () => flushSync(() => setOpen(false))
   const fold = FOLD[back ? "lg" : "md"]
 
   return (

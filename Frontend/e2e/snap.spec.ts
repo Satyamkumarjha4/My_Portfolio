@@ -89,6 +89,19 @@ for (const size of SIZES) {
       }
     })
 
+    test('a link in the small-screen menu lands its section right under the top bar', async ({ page }) => {
+      const menu = page.getByRole('button', { name: 'Menu' })
+      test.skip(!(await menu.isVisible()), 'the links are in the bar at this width')
+      for (const [name, id] of [['My toolkit', 'T'], ['My journey', 'J']] as const) {
+        await jump(page, 0)
+        await menu.click()
+        await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).filter({ visible: true }).click()
+        await page.waitForTimeout(GLIDE)
+        const g = await geo(page)
+        expect(g.y, name).toBe(g[id])
+      }
+    })
+
     test('the journey to its end, then the toolkit; back up to the journey; back up to the hero', async ({ page }) => {
       await wheel(page, 60)
       let g = await geo(page)
