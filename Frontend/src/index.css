@@ -330,8 +330,8 @@
 .readme .hljs-strong { font-weight: 700; }
 
 /* ---- The terminus (components/terminus) and the footer reveal (features/Home.tsx) ------------
-   The footer sits still behind the page: <main> is above it (z-index 1, its own background, rounded
-   bottom corners and a soft shadow) and scrolls up off it, so the footer's bottom row (Email me,
+   The footer sits still behind the page: <main> is above it (z-index 1, its own background) and
+   scrolls up off it, so the footer's bottom row (Email me,
    Download résumé) is uncovered first, then the contacts, then the headline and the photo. The
    footer is held at the bottom of the window (sticky) and one window tall under the top bar only
    while it fits (data-pin, set by Terminus after measuring); otherwise it scrolls as usual. */
@@ -348,8 +348,24 @@
   position: relative;
   z-index: 1;
   background: var(--bg);
-  border-radius: 0 0 28px 28px;
-  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.28);
+}
+/* main's bottom edge is a dome rising off the footer like a horizon (a clip-path, set each frame by
+   hooks/useTerminusReveal.ts), traced by a glowing line: deep while the footer is covered, flat
+   once it is open. The line sits above main and under the top bar. */
+.horizon {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+}
+.horizon-halo {
+  filter: blur(14px);
+}
+.horizon-glow {
+  filter: blur(4px);
 }
 .term {
   position: relative;
@@ -424,6 +440,19 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(to bottom, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.35));
+  pointer-events: none;
+}
+/* While covered, the card sits a little low and small (it settles from its bottom edge) and darker,
+   over the panel too: useTerminusReveal writes the transform and the dim's opacity. */
+.term-card {
+  transform-origin: 50% 100%;
+}
+.term-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  opacity: 0;
   pointer-events: none;
 }
 

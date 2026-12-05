@@ -6,7 +6,9 @@
 // sticky top bar, so the section sits right under it.
 //
 // "One screen" (oneScreen: at least 768 wide and 640 tall, the `pin` layout): the journey is one
-// window tall and only its timeline list scrolls, so at J the gesture drives the list.
+// window tall and only its timeline list scrolls. At J a gesture over the list scrolls it (and at
+// its ends goes on to the next place); a gesture anywhere else on the journey goes straight on.
+// The scroll keys drive the list wherever focus is.
 // Otherwise (phones, short windows) the journey is a normal section, and E is where its last row
 // meets the bottom of the window.
 
@@ -23,6 +25,7 @@ export interface SnapInput {
   listAtTop: boolean // the journey's timeline list (one-screen layout)
   listAtEnd: boolean
   pointerInList: boolean // the gesture happens over that list (it then scrolls itself)
+  byKey?: boolean // a scroll key, not the wheel or a finger: it drives the list from anywhere
   innerScrollerCanMove: boolean // a scrolling box under the pointer (not the timeline) can still move this way
 }
 
@@ -45,14 +48,14 @@ export const decideSnap = (s: SnapInput): SnapDecision => {
   // Hero → journey.
   if (dir > 0 && y < J - NEAR) return J
 
-  // One screen: at the journey, the gesture drives the timeline; at its ends, on to the next place.
+  // One screen, at the journey: over the timeline the list scrolls until its end (top, going up);
+  // past that, or anywhere outside it, a fresh gesture goes on to the toolkit (the hero, going up).
   if (oneScreen && at(J)) {
-    if (dir > 0) {
-      if (!s.listAtEnd) return s.pointerInList ? null : { list: delta }
-      return fresh ? T : "swallow"
-    }
-    if (!s.listAtTop) return s.pointerInList ? null : { list: delta }
-    return fresh ? 0 : "swallow"
+    const listCanMove = dir > 0 ? !s.listAtEnd : !s.listAtTop
+    if (listCanMove && s.byKey) return { list: delta }
+    if (listCanMove && s.pointerInList) return null
+    if (!fresh) return "swallow"
+    return dir > 0 ? T : 0
   }
 
   // Phone or short window: the journey scrolls with the page; from its end, on to the toolkit.

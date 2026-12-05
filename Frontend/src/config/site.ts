@@ -44,7 +44,8 @@ export const site = {
   footer: { credit: "Built by Satyam", stack: "React, Vite, content in JSON" },
   now,
   // The hero's photo stack, top first: paths in public/ (made by scripts/photos.mjs, 1200 and 600
-  // wide, 15:16) and what each shows. A photo whose file is missing is an empty frame.
+  // wide, 15:16) and what each shows. Any number: one is a plain photo, more make a stack, and a
+  // photo whose file is missing is left out. Add or remove one here and in scripts/photos.mjs.
   photos: [
     { src: "/photos/satyam-1.webp", small: "/photos/satyam-1-600.webp", alt: "Satyam in a dark grey suit and navy tie, against a grey backdrop" },
     { src: "/photos/satyam-2.webp", small: "/photos/satyam-2-600.webp", alt: "Satyam in a white polo shirt, in an office" },

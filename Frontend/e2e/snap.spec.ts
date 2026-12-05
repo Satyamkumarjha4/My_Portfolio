@@ -94,13 +94,14 @@ for (const size of SIZES) {
       let g = await geo(page)
       expect(g.y).toBe(g.J)
       if (size.oneScreen) {
-        // The wheel drives the timeline wherever the pointer is on the journey screen (here, over its header).
-        await page.mouse.move(size.width / 2, 140)
+        // Over the timeline, the wheel scrolls it and the page stays.
+        const list = (await page.locator('[data-line-scroll]').boundingBox())!
+        await page.mouse.move(list.x + list.width / 2, list.y + list.height / 2)
         await wheel(page, 300)
         g = await geo(page)
         expect(g.y).toBe(g.J)
         expect(g.list.top).toBeGreaterThan(200)
-        // To the end of the list, then one more gesture: the toolkit.
+        // At its end, one more gesture over it: the toolkit.
         await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = el.scrollHeight))
         await page.waitForTimeout(300)
         await wheel(page, 100)
@@ -138,6 +139,46 @@ for (const size of SIZES) {
         await wheel(page, -100)
         expect((await geo(page)).y).toBe(0)
       }
+    })
+
+    test('at the journey, a wheel outside the timeline goes on: down to the toolkit, up to the hero', async ({ page }) => {
+      test.skip(!size.oneScreen, 'the one-screen journey only')
+      await wheel(page, 60)
+      let g = await geo(page)
+      expect(g.y).toBe(g.J)
+      // Over the title, with the list at its top: on to the toolkit; the list is not moved.
+      const title = (await page.getByRole('heading', { level: 2, name: 'My journey' }).boundingBox())!
+      await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2)
+      await wheel(page, 100)
+      g = await geo(page)
+      expect(g.y).toBe(g.T)
+      expect(g.list.top).toBe(0)
+      // Back to the journey, the list part-way down; over the title again, up: the hero.
+      await wheel(page, -100)
+      expect((await geo(page)).y).toBe(g.J)
+      await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = 400))
+      await page.waitForTimeout(300)
+      await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2)
+      await wheel(page, -100)
+      g = await geo(page)
+      expect(g.y).toBe(0)
+      expect(g.list.top).toBe(400)
+    })
+
+    test('at the journey, the scroll keys still drive the timeline, then go on to the toolkit', async ({ page }) => {
+      test.skip(!size.oneScreen, 'the one-screen journey only')
+      await wheel(page, 60)
+      await page.getByRole('heading', { level: 2, name: 'My journey' }).focus()
+      await page.keyboard.press('PageDown')
+      await page.waitForTimeout(GLIDE)
+      let g = await geo(page)
+      expect(g.y).toBe(g.J)
+      expect(g.list.top).toBeGreaterThan(200)
+      await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = el.scrollHeight))
+      await page.keyboard.press('PageDown')
+      await page.waitForTimeout(GLIDE)
+      g = await geo(page)
+      expect(g.y).toBe(g.T)
     })
 
     test('from the footer, scrolling up stops at the toolkit first', async ({ page }) => {
@@ -227,6 +268,104 @@ for (const size of SIZES) {
     })
   })
 }
+
+// Stage 4c: main's bottom edge rises off the footer like a horizon (a clip-path dome and a glowing
+// line along it), deep while the footer is covered and flat once it is open.
+interface Edge {
+  d: number | null // the dome's depth, read back from main's clip-path; null: no clip
+  glow: number
+}
+const edge = (page: Page): Promise<Edge> =>
+  page.evaluate(() => {
+    const main = document.getElementById('main-content')!
+    const clip = main.style.clipPath
+    // path('M0 0 H{W} V{H} Q{W/2} {H-2d} 0 {H} Z'), however the browser spells it back.
+    const n = clip ? (clip.match(/-?\d+(\.\d+)?/g) ?? []).map(Number) : []
+    const svg = document.querySelector<SVGSVGElement>('svg.horizon')!
+    return { d: n.length >= 6 ? (n[3] - n[5]) / 2 : null, glow: Number(getComputedStyle(svg).opacity) }
+  })
+// Is the middle of `el` the element hit there (or inside it)?
+const hittable = (page: Page, selector: string, nth: 'first' | 'last' = 'first') =>
+  page.evaluate(
+    ([sel, which]) => {
+      const all = [...document.querySelectorAll<HTMLElement>(sel)]
+      const el = which === 'last' ? all.sort((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom).at(-1)! : all[0]
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return r.bottom > 0 && r.top < innerHeight && !!hit && (el === hit || el.contains(hit))
+    },
+    [selector, nth] as const,
+  )
+// A jump starts the spring (the scroll speed); this lets it come to rest.
+const SETTLE = 900
+
+for (const size of [SIZES[0], SIZES[2]]) {
+  test.describe(`the horizon edge, ${size.name}`, () => {
+    test.use({ viewport: { width: size.width, height: size.height } })
+
+    test('deep and glowing as the reveal starts; flat, no glow and no clip when the footer is open', async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const { max } = await geo(page)
+      const footer = await page.locator('#terminus').evaluate((el) => (el as HTMLElement).offsetHeight)
+      const of = Math.min(footer, size.height)
+      // About 8% of the footer uncovered.
+      await jump(page, max - footer + of * 0.08)
+      await page.waitForTimeout(SETTLE)
+      let e = await edge(page)
+      expect(e.d).not.toBeNull()
+      expect(e.d!).toBeGreaterThan(size.width < 600 ? 40 : 60)
+      expect(e.glow).toBe(1)
+      // The toolkit's lowest skill, just above the edge, takes the pointer (not the footer under it).
+      expect(await hittable(page, '#toolkit [data-skill]', 'last')).toBe(true)
+      // The card is still settling: low, small and dimmed.
+      const card = await page.locator('[data-terminus-card]').evaluate((el) => getComputedStyle(el).transform)
+      expect(card).not.toBe('none')
+
+      await jump(page, max)
+      await page.waitForTimeout(SETTLE)
+      e = await edge(page)
+      expect(e.d).toBeNull()
+      expect(e.glow).toBe(0)
+      expect(await hittable(page, '#terminus a[href^="mailto:"].term-btn')).toBe(true)
+      expect(await page.locator('[data-terminus-dim]').evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(0)
+      await page.getByRole('link', { name: /^Email me/ }).click({ trial: true })
+    })
+
+    test('the lowest toolkit skill above the edge opens the split view', async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const { max } = await geo(page)
+      const footer = await page.locator('#terminus').evaluate((el) => (el as HTMLElement).offsetHeight)
+      await jump(page, max - footer + Math.min(footer, size.height) * 0.08)
+      await page.waitForTimeout(SETTLE)
+      const name = await page.evaluate(() => {
+        const all = [...document.querySelectorAll<HTMLElement>('#toolkit [data-skill]')]
+        return all.sort((a, b) => a.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom).at(-1)!.dataset.skill!
+      })
+      await page.locator(`#toolkit [data-skill="${name}"]`).click()
+      await expect(page.locator(`#toolkit [data-skill="${name}"]`)).toHaveAttribute('aria-pressed', 'true')
+    })
+  })
+}
+
+test.describe('the horizon edge with less motion', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+  test('a fixed half-depth edge, the glow still shown, the card still', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const { max } = await geo(page)
+    const footer = await page.locator('#terminus').evaluate((el) => (el as HTMLElement).offsetHeight)
+    await jump(page, max - footer + 60)
+    const e = await edge(page)
+    expect(e.d).toBe(48)
+    expect(e.glow).toBe(1)
+    expect(await page.locator('[data-terminus-card]').evaluate((el) => getComputedStyle(el).transform)).toBe('none')
+    await jump(page, max)
+    expect((await edge(page)).d).toBe(48)
+    expect((await edge(page)).glow).toBe(0)
+  })
+})
 
 test.describe('reduced motion', () => {
   test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })

@@ -57,9 +57,10 @@ describe('Hero', () => {
     expect(open).toHaveAccessibleName(`Open the latest case file: ${expected.title}`)
   })
 
-  it('has the photo stack with one frame per photo in site.ts', () => {
+  it('has no photo stack while none of the photos in site.ts has its file (the tests have none)', () => {
     renderHero()
-    expect(screen.getByRole('button', { name: 'Show the next photo' }).children).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Show the next photo' })).toBeNull()
+    expect(screen.queryByText(/Tap the stack/)).toBeNull()
   })
 
   it('splits the name after the first word', () => {
@@ -69,44 +70,60 @@ describe('Hero', () => {
 })
 
 describe('PhotoStack', () => {
-  const photos = [1, 2, 3].map((n) => ({ src: `/photos/${n}.webp`, small: `/photos/${n}-600.webp`, alt: `Photo number ${n}` }))
+  const make = (n: number) => Array.from({ length: n }, (_, i) => ({ src: `/photos/${i + 1}.webp`, small: `/photos/${i + 1}-600.webp`, alt: `Photo number ${i + 1}` }))
+  const files = (list: { src: string; small: string }[]) => list.flatMap((p) => [p.src, p.small])
+  const photos = make(3)
   const top = () => document.querySelector('[data-pos="0"]') as HTMLElement
 
-  it('shows empty frames of the same size, and no image, while the files do not exist', () => {
-    render(<PhotoStack photos={photos} present={[]} />)
-    expect(document.querySelectorAll('img')).toHaveLength(0)
+  it('shows nothing while no photo file exists', () => {
+    const { container } = render(<PhotoStack photos={photos} present={[]} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('leaves out the photos whose file is missing', () => {
+    render(<PhotoStack photos={photos} present={files([photos[0], photos[2]])} />)
+    expect(screen.getByRole('button', { name: 'Show the next photo' }).children).toHaveLength(2)
+    expect(screen.getByText('Tap the stack · photo 1 of 2')).toBeInTheDocument()
+  })
+
+  it('one photo is a plain framed photo: no button, no caption, its alt text read out', () => {
+    const one = make(1)
+    render(<PhotoStack photos={one} present={files(one)} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByText(/Tap the stack/)).toBeNull()
+    expect(screen.getByRole('img', { name: 'Photo number 1' })).toHaveAttribute('loading', 'eager')
+  })
+
+  it('has a fixed size, so nothing moves when the photos load', () => {
+    render(<PhotoStack photos={photos} present={files(photos)} />)
     const button = screen.getByRole('button', { name: 'Show the next photo' })
-    // 240x300 on phones (4:5), 260x320 from sm up.
-    expect(button.className.split(' ')).toEqual(expect.arrayContaining(['h-[300px]', 'w-[240px]', 'sm:h-[320px]', 'sm:w-[260px]']))
-    expect(top()).toHaveAttribute('data-photo', '1')
+    // 280x340 on phones, 320x384 from sm up.
+    expect(button.className.split(' ')).toEqual(expect.arrayContaining(['h-[340px]', 'w-[280px]', 'sm:h-[384px]', 'sm:w-[320px]']))
+    for (const img of document.querySelectorAll('img')) {
+      expect(img).toHaveAttribute('width', '300')
+      expect(img).toHaveAttribute('height', '320')
+    }
     // No text inside the button besides its label (its accessible name must match what it shows).
     expect(button).toHaveTextContent(/^$/)
   })
 
-  it('shows the photos that exist, with a fixed size so nothing moves when they load', () => {
-    render(<PhotoStack photos={photos} present={['/photos/2.webp']} />)
-    const images = document.querySelectorAll('img')
-    expect(images).toHaveLength(1)
-    expect(images[0]).toHaveAttribute('src', '/photos/2.webp')
-    expect(images[0]).toHaveAttribute('alt', 'Photo number 2')
-    expect(images[0]).toHaveAttribute('width')
-    expect(images[0]).toHaveAttribute('height')
-    // No half-size copy, so no srcset pointing at a missing file.
-    expect(images[0]).not.toHaveAttribute('srcset')
-  })
-
   it('offers both widths, and loads only the first photo straight away', () => {
-    const files = photos.flatMap((p) => [p.src, p.small])
-    render(<PhotoStack photos={photos} present={files} />)
+    render(<PhotoStack photos={photos} present={files(photos)} />)
     const images = [...document.querySelectorAll('img')]
     expect(images[0]).toHaveAttribute('srcset', '/photos/1-600.webp 600w, /photos/1.webp 1200w')
+    expect(images[0]).toHaveAttribute('alt', 'Photo number 1')
     expect(images[0]).toHaveAttribute('sizes')
     expect(images.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'lazy', 'lazy'])
   })
 
+  it('has no srcset when the half-size copy is missing', () => {
+    render(<PhotoStack photos={photos} present={photos.map((p) => p.src)} />)
+    expect(document.querySelector('img')).not.toHaveAttribute('srcset')
+  })
+
   it('a tap brings the next photo to the top, and after the last comes the first again', async () => {
     const user = userEvent.setup()
-    render(<PhotoStack photos={photos} present={[]} />)
+    render(<PhotoStack photos={photos} present={files(photos)} />)
     const button = screen.getByRole('button', { name: 'Show the next photo' })
     expect(screen.getByText('Tap the stack · photo 1 of 3')).toBeInTheDocument()
 
@@ -121,6 +138,20 @@ describe('PhotoStack', () => {
     await user.click(button)
     expect(screen.getByText('Tap the stack · photo 1 of 3')).toBeInTheDocument()
     expect(top()).toHaveAttribute('data-photo', '1')
+  })
+
+  it('takes any number of photos; frames below the third sit exactly under it', async () => {
+    const user = userEvent.setup()
+    const six = make(6)
+    render(<PhotoStack photos={six} present={files(six)} />)
+    const frames = [...screen.getByRole('button', { name: 'Show the next photo' }).children] as HTMLElement[]
+    expect(frames).toHaveLength(6)
+    const at = (pos: number) => frames.find((f) => f.dataset.pos === String(pos))!.style.transform
+    expect(at(3)).toBe(at(2))
+    expect(at(5)).toBe(at(2))
+    expect(at(1)).not.toBe(at(2))
+    for (let i = 0; i < 6; i++) await user.click(screen.getByRole('button'))
+    expect(screen.getByText('Tap the stack · photo 1 of 6')).toBeInTheDocument()
   })
 })
 

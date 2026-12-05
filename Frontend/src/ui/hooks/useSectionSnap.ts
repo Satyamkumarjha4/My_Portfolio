@@ -134,7 +134,7 @@ export function useSectionSnap(): void {
       const list = timeline()
       const input = read(dir, (big ? window.innerHeight * 0.85 : 90) * dir, true, target)
       if (!input) return
-      const d = decideSnap({ ...input, pointerInList: false })
+      const d = decideSnap({ ...input, pointerInList: false, byKey: true })
       if (d === null || d === "swallow") return
       e.preventDefault()
       if (typeof d === "object") {

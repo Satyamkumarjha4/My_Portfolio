@@ -1,31 +1,39 @@
 import type React from "react"
+import { useRef } from "react"
 import { usePageMeta } from "../hooks/usePageMeta"
 import { useSectionSnap } from "../hooks/useSectionSnap"
+import { useTerminusReveal } from "../hooks/useTerminusReveal"
 import SkipLink from "../components/shell/SkipLink"
 import TopBar from "../components/shell/TopBar"
 import Hero from "../components/hero/Hero"
 import LineSection from "../components/line/LineSection"
 import Toolkit from "../components/toolkit/Toolkit"
 import Terminus from "../components/terminus/Terminus"
+import Horizon from "../components/terminus/Horizon"
 
 // The home page: the hero, the line, the toolkit and the terminus, in the order of
 // config/sections.ts. The top bar sticks to the top of the window, and the hero, the journey and
-// the toolkit snap to one another (hooks/useSectionSnap.ts).
+// the toolkit snap to one another (hooks/useSectionSnap.ts). The page's bottom edge rises off the
+// terminus like a horizon (hooks/useTerminusReveal.ts).
 const Home: React.FC = () => {
   usePageMeta("/")
   useSectionSnap()
+  const main = useRef<HTMLElement>(null)
+  const horizon = useRef<SVGSVGElement>(null)
+  useTerminusReveal(main, horizon)
 
   // data-reveal: the terminus waits behind the page, which scrolls up off it (index.css, "The terminus").
   return (
     <div data-reveal="">
       <SkipLink />
       <TopBar sticky />
-      <main id="main-content" tabIndex={-1} className="focus:outline-none">
+      <main ref={main} id="main-content" tabIndex={-1} className="focus:outline-none">
         <Hero />
         <LineSection />
         <Toolkit />
       </main>
       <Terminus />
+      <Horizon ref={horizon} />
     </div>
   )
 }

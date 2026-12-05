@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { site } from '../src/config/site.ts';
 
 const root = path.dirname(fileURLToPath(new URL('.', import.meta.url)));
 const SRC = path.join(root, 'photos/src');
@@ -20,6 +21,8 @@ const HERO_RATIO = 16 / 15;
 
 // crop: the part of the upright original to keep, in its pixels. For the hero, `width` and the
 // ratio give the height, and the face sits in the middle across and a little above it down.
+// To add a hero photo: put the original in photos/src/, add a line here (satyam-4, ...) and its
+// entry with alt text to site.ts `photos`, then run npm run photos. The stack takes any number.
 export const PHOTOS = [
   { file: 'Professional Indian Business Portrait.png', name: 'satyam-1', crop: { left: 0, top: 100, width: 1000 }, sizes: [1200, 600] },
   { file: 'Professional Portrait in a Modern Office.png', name: 'satyam-2', crop: { left: 40, top: 110, width: 1000 }, sizes: [1200, 600] },
@@ -61,7 +64,17 @@ const make = async ({ file, name, crop, clear, sizes }) => {
   return written;
 };
 
+// The hero photos site.ts lists with no crop here, and those made here that site.ts does not list.
+export const heroMismatch = (photos = PHOTOS, listed = site.photos) => {
+  const made = photos.filter((p) => p.crop).map((p) => `/photos/${p.name}.webp`);
+  const srcs = listed.map((p) => p.src);
+  return { notMade: srcs.filter((s) => !made.includes(s)), notListed: made.filter((s) => !srcs.includes(s)) };
+};
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   fs.mkdirSync(OUT, { recursive: true });
   for (const photo of PHOTOS) for (const w of await make(photo)) console.log(`${w.file}  ${w.width}x${w.height}  ${w.kb} KB`);
+  const { notMade, notListed } = heroMismatch();
+  for (const src of notMade) console.warn(`[photos] site.ts lists ${src}, but there is no crop for it here: the hero leaves it out`);
+  for (const src of notListed) console.warn(`[photos] ${src} is made here, but site.ts does not list it: the hero does not show it`);
 }

@@ -27,23 +27,43 @@ describe('decideSnap, one screen', () => {
     expect(decideSnap(one({ y: 0, dir: -1, delta: -100 }))).toBeNull()
   })
 
-  it('at the journey the wheel drives the timeline list, wherever the pointer is', () => {
-    expect(decideSnap(one({ y: 800, delta: 120 }))).toEqual({ list: 120 })
-    expect(decideSnap(one({ y: 800, dir: -1, delta: -120, listAtTop: false }))).toEqual({ list: -120 })
-    // Over the list itself, the list scrolls natively.
+  it('at the journey, outside the timeline: a fresh gesture goes on, down to the toolkit, up to the hero', () => {
+    // Wherever the list is: outside it, the wheel no longer drives it.
+    for (const list of [{}, { listAtTop: false }, { listAtTop: false, listAtEnd: true }]) {
+      expect(decideSnap(one({ y: 800, delta: 120, ...list }))).toBe(1536)
+      expect(decideSnap(one({ y: 800, dir: -1, delta: -120, ...list }))).toBe(0)
+      // Momentum from the gesture before is swallowed.
+      expect(decideSnap(one({ y: 802, delta: 120, fresh: false, ...list }))).toBe('swallow')
+      expect(decideSnap(one({ y: 798, dir: -1, delta: -120, fresh: false, ...list }))).toBe('swallow')
+    }
+  })
+
+  it('at the journey, over the timeline: the list scrolls natively until its end', () => {
     expect(decideSnap(one({ y: 800, pointerInList: true }))).toBeNull()
+    expect(decideSnap(one({ y: 800, pointerInList: true, fresh: false }))).toBeNull()
     expect(decideSnap(one({ y: 800, dir: -1, delta: -50, listAtTop: false, pointerInList: true }))).toBeNull()
   })
 
-  it('at the journey, list at its end: a fresh gesture glides to the toolkit; momentum is swallowed', () => {
-    expect(decideSnap(one({ y: 800, listAtEnd: true, listAtTop: false }))).toBe(1536)
-    expect(decideSnap(one({ y: 800, listAtEnd: true, listAtTop: false, fresh: false }))).toBe('swallow')
-    expect(decideSnap(one({ y: 800, listAtEnd: true, listAtTop: false, pointerInList: true, fresh: false }))).toBe('swallow')
+  it('at the journey, over the timeline at its end: a fresh gesture down glides to the toolkit; momentum is swallowed', () => {
+    const end = { y: 800, listAtEnd: true, listAtTop: false, pointerInList: true }
+    expect(decideSnap(one(end))).toBe(1536)
+    expect(decideSnap(one({ ...end, fresh: false }))).toBe('swallow')
+    // Going up from its end, the list scrolls.
+    expect(decideSnap(one({ ...end, dir: -1, delta: -100 }))).toBeNull()
   })
 
-  it('at the journey, list at its top: a fresh upward gesture glides to the hero; momentum is swallowed', () => {
-    expect(decideSnap(one({ y: 800, dir: -1, delta: -100 }))).toBe(0)
-    expect(decideSnap(one({ y: 802, dir: -1, delta: -100, fresh: false }))).toBe('swallow')
+  it('at the journey, over the timeline at its top: a fresh gesture up glides to the hero; momentum is swallowed', () => {
+    expect(decideSnap(one({ y: 800, dir: -1, delta: -100, pointerInList: true }))).toBe(0)
+    expect(decideSnap(one({ y: 802, dir: -1, delta: -100, pointerInList: true, fresh: false }))).toBe('swallow')
+    // Going down from its top, the list scrolls.
+    expect(decideSnap(one({ y: 800, pointerInList: true }))).toBeNull()
+  })
+
+  it('at the journey, the scroll keys drive the timeline wherever focus is, then go on', () => {
+    expect(decideSnap(one({ y: 800, delta: 680, byKey: true }))).toEqual({ list: 680 })
+    expect(decideSnap(one({ y: 800, dir: -1, delta: -90, listAtTop: false, byKey: true }))).toEqual({ list: -90 })
+    expect(decideSnap(one({ y: 800, listAtEnd: true, listAtTop: false, byKey: true }))).toBe(1536)
+    expect(decideSnap(one({ y: 800, dir: -1, delta: -90, byKey: true }))).toBe(0)
   })
 
   it('stuck between the journey and the toolkit: down to the toolkit, up to the journey', () => {
@@ -109,6 +129,12 @@ describe('decideSnap, phone or short window', () => {
 
   it('coming up from the footer stops at the toolkit first', () => {
     expect(decideSnap(phone({ y: 4040, dir: -1, delta: -60 }))).toBe(4000)
+  })
+
+  it('the journey rule is the same for the keys and the wheel (no list to drive)', () => {
+    expect(decideSnap(phone({ y: 2000, byKey: true }))).toBeNull()
+    expect(decideSnap(phone({ y: 2000, pointerInList: true }))).toBeNull()
+    expect(decideSnap(phone({ y: E, byKey: true }))).toBe(4000)
   })
 
   it('below the toolkit, scrolling is normal', () => {

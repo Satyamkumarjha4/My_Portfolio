@@ -144,6 +144,8 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_
           )}
           {/* A soft dark gradient at the bottom, so the photo never fights the panel. */}
           <span aria-hidden="true" className="term-shade" />
+          {/* Black over the whole card while it is covered, clearing as it is uncovered (useTerminusReveal). */}
+          <span aria-hidden="true" data-terminus-dim="" className="term-dim" />
 
           {/* The panel's colours: --t-* in index.css. */}
           <div data-terminus-panel="" className="term-panel">
