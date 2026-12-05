@@ -17,7 +17,6 @@ npm run build              # validate content, type-check, bundle, static HTML, 
 npm run preview:prod       # build, then serve dist/ like Vercel does (see local-testing.md)
 npm run validate-content   # only the content check (also runs before every build)
 npm run readmes            # refresh src/generated/readmes/ from GitHub (see below)
-npm run photos             # convert public/photos/src/* to WebP, metadata stripped (see below)
 ```
 
 Optional environment (`Frontend/.env`, see `.env.example`): `VITE_SITE_URL`, the public URL used for
@@ -90,23 +89,11 @@ Every route has its own 1200 x 630 share card, made before each build (`npm run 
 and draws them with resvg, using static instances of the site's fonts in `scripts/og/fonts/`. The build
 fails if a route has no card.
 
-## Photos
+## Accessibility tests
 
-`scripts/photos.mjs` (`npm run photos`) converts the originals in `public/photos/src/` (ignored by git,
-removed from `dist/` by postbuild) into WebP in `public/photos/`, two widths each (2400/1200 for
-`terminus`, 800/400 for `satyam-1..3`), quality 80, with every bit of metadata dropped (sharp keeps
-none unless asked; the EXIF rotation is applied first). `node scripts/photos.mjs --placeholder` remakes
-the terminus placeholder. The site shows a photo only if its file exists at build time
-(`__PHOTOS_PRESENT__` in `vite.config.ts`).
-
-## Browser tests
-
-`e2e/` holds Playwright tests on the built site (served like Vercel by `scripts/preview-prod.mjs`), at a
-desktop and a phone size: `a11y.spec.ts` runs axe on every kind of page in both themes;
-`interaction.spec.ts` checks the main line is drawn to the last stop, the hero's cue and its snap to
-"My journey", the lane spacing, the toolkit's split view, the footer reveal and "Copy email". After
-`npm run build`, run `npx playwright test` (CI installs Chromium; locally `PW_CHANNEL=chrome npx playwright
-test` uses the installed Chrome).
+`e2e/` holds Playwright tests that run axe on the built site (served like Vercel by
+`scripts/preview-prod.mjs`). After `npm run build`, run `npx playwright test` (CI installs Chromium; locally
+`PW_CHANNEL=chrome npx playwright test` uses the installed Chrome).
 
 ## Conventions worth knowing
 

@@ -1,5 +1,4 @@
 import type React from "react"
-import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { site } from "../../../config/site"
 import { latestCaseFile } from "../../../content/caseFiles"
@@ -9,7 +8,6 @@ import SectionLink from "../SectionLink"
 import PhotoStack from "./PhotoStack"
 import { splitName } from "../../utils/names"
 import { PAGE } from "../shell/page"
-import { scrollToSection } from "../../utils/scrollToSection"
 
 const button = "inline-flex h-12 items-center rounded-full px-5 text-base font-semibold no-underline"
 
@@ -18,13 +16,6 @@ const button = "inline-flex h-12 items-center rounded-full px-5 text-base font-s
 const Hero: React.FC = () => {
   const latest = latestCaseFile(LINE_CONTENT.projects)
   const [first, rest] = splitName(site.name)
-  // The cue stops pulsing once the visitor scrolls.
-  const [still, setStill] = useState(false)
-  useEffect(() => {
-    const stop = () => setStill(true)
-    window.addEventListener("scroll", stop, { once: true, passive: true })
-    return () => window.removeEventListener("scroll", stop)
-  }, [])
 
   return (
     // One window tall below the top bar, its content centred, with a cue to scroll at the bottom.
@@ -49,8 +40,8 @@ const Hero: React.FC = () => {
         <p className="mt-6 max-w-[30ch] text-[clamp(20px,2.2vw,26px)] leading-[1.3] font-medium">{site.roleLine}</p>
         <p className="mt-3.5 max-w-[56ch] text-base leading-[1.6] text-muted">{site.bio}</p>
         <div className="mt-7 flex flex-wrap gap-2.5">
-          <SectionLink id="journey" className={`${button} gap-2 bg-ink text-bg`}>
-            Ride my journey <span aria-hidden="true">↓</span>
+          <SectionLink id="journey" className={`${button} bg-ink text-bg`}>
+            Ride the line ↓
           </SectionLink>
           {latest && (
             <Link to={projectPath(latest.slug)} className={`${button} border-[1.5px] border-ink text-ink`}>
@@ -61,23 +52,16 @@ const Hero: React.FC = () => {
         </div>
       </div>
       <PhotoStack photos={site.photos} />
-      {/* The cue: a button that glides to "My journey". It pulses (a ring, and the arrow dipping)
-          until the visitor first scrolls, three times at most, and never for people who ask for
-          less motion (index.css, "The hero's cue"). Not on short screens, where it would sit on
-          the content. */}
-      <div className="absolute inset-x-0 bottom-5 flex justify-center sm:bottom-7 [@media(max-height:599.98px)]:hidden">
-        <button
-          type="button"
-          data-cue={still ? "still" : "pulse"}
-          onClick={() => scrollToSection("journey")}
-          className="hero-cue relative inline-flex h-11 items-center gap-2 rounded-full border border-rule bg-card px-[18px] text-sm font-semibold text-ink hover:border-ink"
-        >
-          Ride my journey
-          <span aria-hidden="true" className="hero-cue-arrow inline-block">
-            ↓
-          </span>
-        </button>
-      </div>
+      {/* Not on short screens, where it would sit on the content. */}
+      <SectionLink
+        id="journey"
+        className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 rounded-sm px-2 py-1 font-mono text-xs text-muted no-underline hover:text-ink sm:bottom-7 [@media(max-height:599.98px)]:hidden"
+      >
+        Scroll to ride the line
+        <span aria-hidden="true" className="relative block h-9 w-0.5 overflow-hidden bg-linear-to-b from-ink to-transparent">
+          <span className="hero-cue absolute inset-0 bg-bg" />
+        </span>
+      </SectionLink>
     </section>
   )
 }

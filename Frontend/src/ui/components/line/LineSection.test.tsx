@@ -446,38 +446,6 @@ describe('the line: pinned (a large enough window)', () => {
 
   it('keeps the intro from site.ts', () => {
     renderLine()
-    expect(site.journeyIntro).toBe('Tap any stop to see its details. Highlights shows the main stops; Everything shows the whole journey.')
-    expect(screen.getByText(site.journeyIntro)).toBeInTheDocument()
-  })
-
-  it('fills the window when pinned (the snap brings its top to the top of the window), with a compact header', () => {
-    renderLine()
-    const section = document.getElementById('journey') as HTMLElement
-    expect(section.className.split(' ')).toEqual(expect.arrayContaining(['pin:flex', 'pin:h-svh', 'pin:flex-col']))
-    expect(screen.getByRole('heading', { level: 2, name: 'My journey' }).className).toContain('pin:text-[36px]')
-  })
-})
-
-describe('the line: geometry', () => {
-  // The lane spacing and elbow radius at each size, and the gap to the cards (Rail.tsx draws with them).
-  it('spaces the lanes 28px on desktops (radius 14), 22px on tablets (12) and 14px on phones (9), 4px wide', () => {
-    renderLine('/?view=all')
-    const classes = list().className.split(' ')
-    expect(classes).toEqual(expect.arrayContaining(['[--gap:14px]', '[--r:9px]', 'sm:[--gap:22px]', 'sm:[--r:12px]', 'lg:[--gap:28px]', 'lg:[--r:14px]']))
-    // The rail column ends at the outer edge of the last lane.
-    expect(classes).toContain('[--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+2px)]')
-    for (const piece of list().querySelectorAll('[data-seg="rail"]')) expect(piece.className).toContain('border-l-4')
-  })
-
-  it('leaves 48px between the rail column and the cards (20px on phones)', () => {
-    renderLine()
-    for (const body of list().querySelectorAll('[data-body]')) expect(body.className.split(' ')).toEqual(expect.arrayContaining(['pl-5', 'sm:pl-12']))
-  })
-
-  it('fits six lanes or more in a 360px phone without scrolling sideways', () => {
-    // Phone values: x0 12px, 14px apart, then 20px to the card. The page has 16px each side.
-    const lanes = Math.max(6, expected({ detail: 'everything' }).lanes)
-    const rail = 12 + (lanes - 1) * 14 + 2
-    expect(360 - 32 - rail - 20).toBeGreaterThanOrEqual(180)
+    expect(screen.getByText(site.lineIntro)).toBeInTheDocument()
   })
 })

@@ -8,5 +8,4 @@ npm install && npm run dev            # site at /, local admin at /admin
 npm run lint && npm test && npm run build
 npm run preview:prod                  # production build, served like Vercel
 npm run readmes                       # refresh the cached project READMEs
-npm run photos                        # public/photos/src/*.jpg|png -> WebP, metadata stripped (see ../README.md)
 ```

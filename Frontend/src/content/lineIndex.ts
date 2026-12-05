@@ -54,8 +54,8 @@ export const toLineIndex = ({ projects, work, timeline, achievements, techStacks
   })),
   work: work.map((w) => ({
     ...pick(w, ['slug', 'company', 'role', 'tagline', 'period', 'promotion', 'lineTitle']),
-    // The toolkit lists each case file that used a skill; every name once.
-    caseFiles: w.caseFiles.map((c) => ({ slug: c.slug, title: c.title, period: c.period, skills: unique([c.skills, c.stack]) })),
+    // The skill filter only needs every name once.
+    caseFiles: [{ skills: unique(w.caseFiles.flatMap((c) => [c.skills, c.stack])) }],
   })),
   timeline: timeline.map((t) => ({
     ...pick(t, ['id', 'slug', 'type', 'title', 'lineTitle', 'date', 'startDate', 'start', 'end', 'future', 'highlight', 'skills']),

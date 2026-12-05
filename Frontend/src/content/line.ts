@@ -18,8 +18,7 @@ export type StopShape = 'milestone' | 'hackathon' | 'certificate';
 export type LineProject = Pick<Project, 'slug' | 'title' | 'tier' | 'caseStatus' | 'code' | 'period' | 'periodLabel' | 'techStack' | 'summary'> &
   Partial<Pick<Project, 'description'>>;
 export type LineWork = Pick<Work, 'slug' | 'company' | 'role' | 'tagline' | 'period' | 'promotion' | 'lineTitle'> & {
-  // A company's case files; the toolkit lists those that used a skill as their own stops.
-  caseFiles: readonly (Pick<CaseFile, 'skills'> & Partial<Pick<CaseFile, 'stack' | 'slug' | 'title' | 'period'>>)[];
+  caseFiles: readonly (Pick<CaseFile, 'skills'> & Partial<Pick<CaseFile, 'stack'>>)[];
 };
 export type LineTimelineItem = Pick<
   TimelineItem,
@@ -257,55 +256,13 @@ const lineEntries = (content: LineContent): Item[] => [
   ...projectItems(content.projects),
 ];
 
-// A stop where a skill was used, as the toolkit lists it. A company is not one stop: each of its
-// case files that used the skill is its own (`file`), with the company's name in the tag.
-export interface SkillStop {
-  key: string;
-  source: Card['source'];
-  ref: string; // the record to open
-  file?: string; // a company's case file
-  tag: string;
-  title: string;
-  when: string;
-  major: boolean; // shown in Highlights
-}
-
-// Every stop that used `skill` (matched as the skill filter matches it), newest first: by when it
-// started, as the line orders its rows.
-export const skillStops = (content: LineContent, skill: string): SkillStop[] => {
-  const wanted = normalise(skill);
-  const found: { stop: SkillStop; t: number; tie: string }[] = [];
-  for (const e of lineEntries(content)) {
-    if (e.card.source === 'work' || !e.skills.has(wanted)) continue;
-    const { card } = e;
-    found.push({
-      stop: { key: `${card.source}-${card.ref}`, source: card.source, ref: card.ref, tag: card.tag, title: card.title, when: card.when, major: card.major },
-      t: e.type === 'stop' ? e.t : e.start + START,
-      tie: e.tie,
-    });
-  }
-  for (const w of content.work) {
-    for (const c of w.caseFiles) {
-      if (!c.slug || !c.title || !c.period || !skillSet(c.skills, c.stack).has(wanted)) continue;
-      found.push({
-        stop: { key: `work-${w.slug}-${c.slug}`, source: 'work', ref: w.slug, file: c.slug, tag: `WORK · ${w.company.toUpperCase()}`, title: c.title, when: formatPeriod(c.period), major: true },
-        t: monthIndex(c.period.start) + START,
-        tie: `${w.slug}-${c.slug}`,
-      });
-    }
-  }
-  return found.sort((a, b) => b.t - a.t || a.tie.localeCompare(b.tie, 'en')).map((f) => f.stop);
-};
-
-// How many stops used each skill (the toolkit's numbers, the length of skillStops): a function of
-// the skill's name. The stops' skills are gathered once, so the toolkit's forty-odd counts cost one
-// pass over the content, not one each (this runs on the home page's first render).
+// How many entries of the line use each skill (the toolkit's numbers): a function of the skill's
+// name, matched as the skill filter matches it (case and punctuation do not matter).
 export const skillUsage = (content: LineContent): ((skill: string) => number) => {
-  const sets: Set<string>[] = lineEntries(content).flatMap((e) => (e.card.source === 'work' ? [] : [e.skills]));
-  for (const w of content.work) for (const c of w.caseFiles) if (c.slug && c.title && c.period) sets.push(skillSet(c.skills, c.stack));
+  const entries = lineEntries(content);
   return (skill) => {
     const wanted = normalise(skill);
-    return sets.reduce((n, set) => n + (set.has(wanted) ? 1 : 0), 0);
+    return entries.filter((e) => e.skills.has(wanted)).length;
   };
 };
 

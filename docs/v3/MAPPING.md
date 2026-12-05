@@ -41,15 +41,14 @@ All stops and both education records are stored, with `slug`, `highlight`, `futu
 
 ## Identity (`site.ts`)
 
-`roleLine`, `statusLine`, `bio` (the hero's paragraph), `journeyIntro` (under "My journey"), `location`, `terminus`, `now`, `photos`.
+`roleLine`, `statusLine`, `bio` (the hero's paragraph), `lineIntro` (under "My journey"), `location`, `terminus`, `now`, `photos`.
 `shortTitle` is still written where it is shown (`index.html`, `pages.json`).
 
 ## Toolkit (`techStacks.json`)
 
 The 8 groups are the categories, in the order the file first names them; `order` is the position inside
 a group. "Also familiar" is shown as plain text. The toolkit has no icons (the `iconName` field is unused
-by the site) and no self-ratings: each skill shows how many stops used it (a company's case files
-count one by one), and picking it lists them (the split view).
+by the site) and no self-ratings: each skill shows how many entries of the line use it.
 
 ## Screenshots
 

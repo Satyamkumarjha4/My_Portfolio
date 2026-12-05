@@ -7,9 +7,6 @@ import { expect, test, type Page } from '@playwright/test'
 const PAGES = [
   { name: 'home, Highlights', path: '/', ready: 'My journey' },
   { name: 'home, Everything', path: '/?view=all', ready: 'My journey' },
-  { name: 'home, the toolkit split view (Highlights)', path: '/?tk=Python#toolkit', ready: /stops where I used Python/ },
-  { name: 'home, the toolkit split view (Everything)', path: '/?tk=Python&tkview=all#toolkit', ready: /stops where I used Python/ },
-  { name: 'home, at the terminus', path: '/#terminus', ready: 'Next stop: your team?' },
   { name: 'a Major project', path: '/projects/socra', ready: /P-\d+ · Socra/i },
   { name: 'a Learning project', path: '/projects/car', ready: /P-\d+ · /i },
   { name: 'a work case file', path: '/work/astro/gateway', ready: /W-\d+/i },
@@ -45,15 +42,11 @@ test('an unknown address answers 404, an unknown case file too', async ({ reques
   expect((await request.get('/projects/socra')).status()).toBe(200)
 })
 
-test('the toolkit split view opened by a tap, and the terminus after "Copy email"', async ({ page, context }) => {
+test('the home page with a skill picked in the toolkit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')
-  await page.locator('#toolkit').getByRole('button', { name: /^LangGraph \d+ stops?$/ }).click()
-  await expect(page).toHaveURL(/tk=LangGraph/)
-  await expect(page.locator('#toolkit').getByRole('button', { name: /^LangGraph \d+ stops?$/ })).toHaveAttribute('aria-pressed', 'true')
-  expect(await serious(page)).toEqual([])
-  await page.getByRole('button', { name: 'Copy email' }).click()
-  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
+  await page.getByRole('button', { name: /^LangGraph \d+ entr/ }).click()
+  await expect(page).toHaveURL(/skill=LangGraph/)
+  await expect(page.getByRole('button', { name: /^LangGraph \d+ entr/ })).toHaveAttribute('aria-pressed', 'true')
   expect(await serious(page)).toEqual([])
 })

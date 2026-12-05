@@ -8,7 +8,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery"
 import Rail from "./Rail"
 
 // The arrow at the end of a card. Drawn, so it can sit optically centred and slide on hover.
-export const Arrow: React.FC = () => (
+const Arrow: React.FC = () => (
   <svg
     aria-hidden="true"
     viewBox="0 0 16 16"
@@ -143,11 +143,8 @@ const LineGraph: React.FC<{ line: Line; root: HTMLElement | null }> = ({ line, r
       aria-label="My journey, newest first"
       data-motion={motion ? "" : undefined}
       style={{ "--lanes": line.lanes } as React.CSSProperties}
-      // Lane geometry (see Rail): lanes --gap apart with elbows of radius --r: 28/14 on desktops,
-      // 22/12 on tablets, and 14/9 on phones, where six or more lanes still fit on a 360px screen.
-      // The rail column ends at the outer edge of the last lane; the cards start 48px (phones: 20px)
-      // to its right.
-      className="relative m-0 list-none p-0 [--gap:14px] [--r:9px] [--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+2px)] [--x0:12px] sm:[--gap:22px] sm:[--r:12px] sm:[--x0:18px] lg:[--gap:28px] lg:[--r:14px]"
+      // Lane geometry (see Rail): tighter below sm so six or more lanes fit on a 360px screen.
+      className="relative m-0 list-none p-0 [--gap:12px] [--r:8px] [--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+10px)] [--x0:12px] sm:[--gap:20px] sm:[--r:12px] sm:[--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+14px)] sm:[--x0:18px]"
     >
       {line.rows.map((row) => (
         <li
@@ -159,7 +156,7 @@ const LineGraph: React.FC<{ line: Line; root: HTMLElement | null }> = ({ line, r
           className={`flex scroll-mt-32 items-stretch pin:scroll-mt-12 ${minHeight(row)}`}
         >
           <Rail segments={row.segments} />
-          <div data-body="" className="flex min-w-0 flex-1 items-center py-1 pl-5 sm:pl-12">
+          <div data-body="" className="flex min-w-0 flex-1 items-center py-1 pl-1 sm:pl-2">
             <RowBody row={row} search={search} />
           </div>
         </li>
