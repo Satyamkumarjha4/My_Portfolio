@@ -111,6 +111,18 @@ const Toolkit: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [change])
 
+  // The split view fills the window under the top bar and the toolkit's heading: the heading's
+  // height (it wraps differently at each width) is measured into --tk-head.
+  useLayoutEffect(() => {
+    const el = section.current
+    const box = el?.querySelector<HTMLElement>("[data-split-box]")
+    if (!el || !box || !skill) return
+    const measure = () => el.style.setProperty("--tk-head", `${Math.ceil(box.getBoundingClientRect().top - el.getBoundingClientRect().top)}px`)
+    measure()
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [skill])
+
   // Escape closes the split view while focus is anywhere in the toolkit.
   useEffect(() => {
     const el = section.current
@@ -168,8 +180,11 @@ const Toolkit: React.FC = () => {
         )}
       </div>
 
-      {/* The split view: two columns that scroll by themselves from md, one window tall under the top bar and the heading. */}
-      <div className={split ? "md:grid md:h-[calc(100svh-var(--topbar-h)-190px)] md:min-h-[420px] md:grid-cols-[300px_minmax(0,1fr)] md:gap-10" : ""}>
+      {/* The split view: two columns that scroll by themselves from md, filling the window under the top bar and the heading. */}
+      <div
+        data-split-box=""
+        className={split ? "md:grid md:h-[calc(100svh-var(--topbar-h)-var(--tk-head,190px)-16px)] md:min-h-[420px] md:grid-cols-[300px_minmax(0,1fr)] md:gap-10" : ""}
+      >
         {split && !wide ? (
           // Phones: every skill in one row of chips that sticks under the top bar.
           <ul
