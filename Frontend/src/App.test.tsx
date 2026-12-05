@@ -12,7 +12,7 @@ const Grab = () => {
   return null
 }
 const setScrollY = (y: number) => Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
-// The recorder saves on the next animation frame.
+// The recorder saves on each scroll event (the frame wait keeps the helper close to a real scroll).
 const scrolledTo = async (y: number) => {
   setScrollY(y)
   window.dispatchEvent(new Event('scroll'))
@@ -74,6 +74,16 @@ describe('ScrollToTop', () => {
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 640)
     act(() => navigate(1)) // Forward
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 120)
+  })
+
+  it('a scroll just before a navigation (a tap during a fling) is saved to the page it happened on', () => {
+    setup()
+    setScrollY(700)
+    window.dispatchEvent(new Event('scroll'))
+    act(() => navigate('/projects/binge')) // in the same frame: no animation frame in between
+    setScrollY(0)
+    act(() => navigate(-1))
+    expect(scrollTo()).toHaveBeenLastCalledWith(0, 700)
   })
 
   it('prefers the saved position over the #fragment on Back (the user scrolled on from it)', async () => {

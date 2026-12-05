@@ -45,17 +45,14 @@ export const ScrollToTop: React.FC = () => {
     useEffect(() => {
         // We restore positions ourselves (the browser would do it before the page has rendered).
         window.history.scrollRestoration = 'manual';
-        let frame = 0;
+        // Recorded at once, not on the next frame: a tap during a fling navigates in the same frame,
+        // and a late write would land on the new page's entry.
         const onScroll = () => {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(() => {
-                positions[current.current] = window.scrollY;
-            });
+            positions[current.current] = window.scrollY;
         };
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('pagehide', persistPositions);
         return () => {
-            cancelAnimationFrame(frame);
             window.removeEventListener('scroll', onScroll);
             window.removeEventListener('pagehide', persistPositions);
         };
