@@ -613,6 +613,9 @@
 }
 .term-tiles {
   display: grid;
+  /* One column that never grows past the panel: an auto column would take the address's full
+     width, and the tile would not shrink to its ellipsis. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 18px 0 0;
   padding: 0;
@@ -793,7 +796,9 @@ a.term-tile:hover {
     font-size: 14px;
   }
   .term-buttons {
-    flex-wrap: nowrap;
+    /* One row while both fit; under about 380px wide the résumé button goes under Email me
+       instead of pushing the panel past the card. */
+    flex-wrap: wrap;
     padding-top: 14px;
   }
   .term-btn {

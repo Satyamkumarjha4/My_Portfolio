@@ -412,6 +412,25 @@ test.describe('a link to the terminus', () => {
   })
 })
 
+test('the footer panel holds its buttons and tiles at every width', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/#terminus')
+  await expect(page.getByRole('heading', { name: /^Next stop/ })).toBeVisible()
+  const over: string[] = []
+  for (let width = 320; width <= 1500; width += 20) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.waitForTimeout(60)
+    const px = await page.evaluate(() => {
+      const panel = document.querySelector('[data-terminus-panel]')!.getBoundingClientRect()
+      let worst = 0
+      for (const el of document.querySelectorAll('[data-terminus-panel] .term-tile, [data-terminus-panel] .term-btn')) worst = Math.max(worst, el.getBoundingClientRect().right - panel.right)
+      return Math.round(worst)
+    })
+    if (px > 0) over.push(`${width}px wide: ${px}px past the panel`)
+  }
+  expect(over).toEqual([])
+})
+
 test('Copy email says Copied', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#terminus')
