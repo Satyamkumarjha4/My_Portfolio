@@ -1,0 +1,265 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Stage 4b in a real browser: the snaps between the hero, "My journey" and "My toolkit", the
+// toolkit's split view, and the terminus revealed from behind the page; at a desktop window, a
+// narrow window (the journey a normal section) and a phone. Each size sets its own viewport, so
+// these run in the desktop project only.
+
+const SIZES = [
+  { name: 'desktop 1280×800', width: 1280, height: 800, oneScreen: true },
+  { name: 'narrow 700×800', width: 700, height: 800, oneScreen: false },
+  { name: 'phone 390×844', width: 390, height: 844, oneScreen: false },
+]
+// The glide is 600ms; a wheel this long after the last one is a new gesture.
+const GLIDE = 750
+
+interface Geo {
+  y: number
+  J: number
+  T: number
+  E: number
+  max: number
+  list: { top: number; max: number }
+  oneScreen: boolean
+}
+const geo = (page: Page): Promise<Geo> =>
+  page.evaluate(() => {
+    const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))
+    const top = (id: string) => Math.round(document.getElementById(id)!.getBoundingClientRect().top + scrollY - hh)
+    const T = top('toolkit')
+    const list = document.querySelector<HTMLElement>('[data-line-scroll]')!
+    return {
+      y: Math.round(scrollY),
+      J: top('journey'),
+      T,
+      E: Math.round(T - (innerHeight - hh)),
+      max: document.documentElement.scrollHeight - innerHeight,
+      list: { top: Math.round(list.scrollTop), max: list.scrollHeight - list.clientHeight },
+      oneScreen: matchMedia('(min-width: 768px) and (min-height: 640px)').matches,
+    }
+  })
+const near = (a: number, b: number) => Math.abs(a - b) <= 2
+
+// One wheel gesture over the middle of the window, then time for the glide it may start.
+const wheel = async (page: Page, dy: number) => {
+  await page.mouse.wheel(0, dy)
+  await page.waitForTimeout(GLIDE)
+}
+const jump = async (page: Page, y: number) => {
+  await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y)
+  await page.waitForTimeout(300)
+}
+
+test.skip(({ isMobile }) => isMobile, 'sets its own viewports: runs in the desktop project')
+
+for (const size of SIZES) {
+  test.describe(size.name, () => {
+    test.use({ viewport: { width: size.width, height: size.height } })
+
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await page.mouse.move(size.width / 2, size.height / 2)
+    })
+
+    test('hero → journey: one small wheel glides the journey under the top bar; the cue stops pulsing', async ({ page }) => {
+      const cue = page.locator('[data-cue]')
+      if (size.height >= 600) await expect(cue).toHaveAttribute('data-cue', 'pulse')
+      await wheel(page, 60)
+      const g = await geo(page)
+      expect(g.oneScreen).toBe(size.oneScreen)
+      expect(g.y).toBe(g.J)
+      await expect(cue).toHaveAttribute('data-cue', 'still')
+      // The journey's top is right under the top bar.
+      const bar = await page.locator('[data-topbar]').boundingBox()
+      const journey = await page.locator('#journey').boundingBox()
+      expect(Math.abs(journey!.y - (bar!.y + bar!.height))).toBeLessThanOrEqual(2)
+    })
+
+    test('the hero buttons glide to the same place', async ({ page }) => {
+      for (const which of [0, 1]) {
+        await jump(page, 0)
+        const link = page.getByRole('link', { name: 'Ride my journey' }).nth(which)
+        if (!(await link.isVisible())) continue
+        await link.click()
+        await page.waitForTimeout(GLIDE)
+        const g = await geo(page)
+        expect(g.y, `button ${which}`).toBe(g.J)
+        await expect(page.getByRole('heading', { level: 2, name: 'My journey' })).toBeFocused()
+      }
+    })
+
+    test('the journey to its end, then the toolkit; back up to the journey; back up to the hero', async ({ page }) => {
+      await wheel(page, 60)
+      let g = await geo(page)
+      expect(g.y).toBe(g.J)
+      if (size.oneScreen) {
+        // The wheel drives the timeline wherever the pointer is on the journey screen (here, over its header).
+        await page.mouse.move(size.width / 2, 140)
+        await wheel(page, 300)
+        g = await geo(page)
+        expect(g.y).toBe(g.J)
+        expect(g.list.top).toBeGreaterThan(200)
+        // To the end of the list, then one more gesture: the toolkit.
+        await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = el.scrollHeight))
+        await page.waitForTimeout(300)
+        await wheel(page, 100)
+        g = await geo(page)
+        expect(g.y).toBe(g.T)
+        // Up at the toolkit: back to the journey, the list where it was.
+        await wheel(page, -100)
+        g = await geo(page)
+        expect(g.y).toBe(g.J)
+        expect(g.list.top).toBeGreaterThanOrEqual(g.list.max - 2)
+        // Up at the journey with the list at its top: the hero.
+        await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = 0))
+        await page.waitForTimeout(300)
+        await wheel(page, -100)
+        expect((await geo(page)).y).toBe(0)
+      } else {
+        // Inside the journey the page scrolls as usual.
+        await wheel(page, 300)
+        g = await geo(page)
+        expect(g.y).toBeGreaterThan(g.J + 200)
+        // The last row at the bottom of the screen: one more gesture glides to the toolkit.
+        await jump(page, g.E)
+        await wheel(page, 100)
+        g = await geo(page)
+        expect(g.y).toBe(g.T)
+        // Up at the toolkit: back to the journey's end.
+        await wheel(page, -100)
+        g = await geo(page)
+        expect(near(g.y, g.E)).toBe(true)
+        // Going up across the journey's top stops there; up again: the hero.
+        await jump(page, g.J + 60)
+        await wheel(page, -120)
+        g = await geo(page)
+        expect(g.y).toBe(g.J)
+        await wheel(page, -100)
+        expect((await geo(page)).y).toBe(0)
+      }
+    })
+
+    test('from the footer, scrolling up stops at the toolkit first', async ({ page }) => {
+      const { max, T } = await geo(page)
+      await jump(page, max)
+      for (let i = 0; i < 40 && (await geo(page)).y > T + 4; i++) await wheel(page, -300)
+      expect((await geo(page)).y).toBe(T)
+    })
+
+    test('the main line is drawn to the last row, in Highlights and Everything', async ({ page }) => {
+      for (const url of ['/', '/?view=all', '/?show=projects']) {
+        await page.goto(url)
+        const last = page.locator('ol[aria-label="My journey, newest first"] > li').last()
+        await last.scrollIntoViewIfNeeded()
+        await page.waitForTimeout(400)
+        const rail = await last.evaluate((li) => {
+          const seg = [...li.querySelectorAll<HTMLElement>('[data-seg="rail"]')].find((s) => s.style.getPropertyValue('--l') === '0')!
+          const cs = getComputedStyle(seg)
+          return { height: seg.getBoundingClientRect().height, scale: cs.scale, transform: cs.transform, opacity: cs.opacity, animation: cs.animationName }
+        })
+        expect(rail.height, url).toBeGreaterThan(10)
+        expect([rail.scale, rail.transform, rail.opacity, rail.animation], url).toEqual(['none', 'none', '1', 'none'])
+      }
+    })
+
+    test('the toolkit: open a skill, filter, Highlights/Everything, Escape', async ({ page }) => {
+      const { T } = await geo(page)
+      await jump(page, T)
+      const toolkit = page.locator('#toolkit')
+      const python = toolkit.getByRole('button', { name: /^Python\s*\d+\s*stops?$/ })
+      await python.click()
+      await page.waitForTimeout(GLIDE)
+      const heading = page.getByRole('heading', { level: 3, name: /^\d+ stops where I used Python$/ })
+      await expect(heading).toBeFocused()
+      expect((await geo(page)).y).toBe(T)
+      const blocks = page.getByRole('list', { name: 'Where I used Python, newest first' }).getByRole('link')
+      const highlights = await blocks.count()
+      await page.getByRole('group', { name: 'Filter these stops' }).getByRole('button', { name: /^Projects/ }).click()
+      await expect(page.getByText(/^In projects · highlights · \d+ shown, newest first$/)).toBeVisible()
+      await toolkit.getByRole('button', { name: 'Everything' }).click()
+      await expect(page.getByText(/^In projects · everything · \d+ shown, newest first$/)).toBeVisible()
+      expect(await blocks.count()).toBeGreaterThanOrEqual(1)
+      await page.getByRole('group', { name: 'Filter these stops' }).getByRole('button', { name: /^All/ }).click()
+      await toolkit.getByRole('button', { name: 'Highlights' }).click()
+      await expect(blocks).toHaveCount(highlights)
+      if (size.width < 768) {
+        // Phones: one row of chips that sticks under the top bar.
+        const row = page.getByRole('list', { name: 'Skills' })
+        await expect(row).toBeVisible()
+        expect(await row.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
+      } else {
+        // Two columns, each scrolling by itself; the left one 300px wide, the split box inside the window.
+        const box = await page.locator('#toolkit [data-skill-scroll]').boundingBox()
+        expect(Math.round(box!.width)).toBe(300)
+        const results = await page.locator('[data-results]').boundingBox()
+        expect(results!.y + results!.height).toBeLessThanOrEqual(size.height + 1)
+      }
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#toolkit')).not.toHaveAttribute('data-split')
+      await expect(python).toBeFocused()
+    })
+
+    test('the footer waits behind the page: its bottom row is uncovered first', async ({ page }) => {
+      const footer = page.locator('#terminus')
+      await expect(footer).toHaveAttribute('data-pin')
+      const { max } = await geo(page)
+      const height = await footer.evaluate((el) => (el as HTMLElement).offsetHeight)
+      // About 20% of the footer uncovered.
+      await jump(page, max - height * 0.8)
+      const shows = (name: RegExp | string, role: 'link' | 'heading') =>
+        page.getByRole(role, { name }).first().evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const x = r.left + Math.min(20, r.width / 2)
+          const y = r.top + r.height / 2
+          if (y < 0 || y > innerHeight) return false
+          const hit = document.elementFromPoint(x, y)
+          return !!hit && (el === hit || el.contains(hit))
+        })
+      // The bottom row: the buttons beside the contacts; under 600px (one column) the last tile.
+      const bottom = size.width < 600 ? /^GITHUB/ : /^Email me/
+      expect(await shows(bottom, 'link')).toBe(true)
+      expect(await shows(/^Next stop/, 'heading')).toBe(false)
+      // All the way down: everything is uncovered.
+      await jump(page, max)
+      expect(await shows(/^Next stop/, 'heading')).toBe(true)
+      expect(await shows(/^Email me/, 'link')).toBe(true)
+    })
+  })
+}
+
+test.describe('reduced motion', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })
+
+  test('the snaps jump at once, and the cue does not pulse', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await page.locator('[data-cue]').evaluate((el) => getComputedStyle(el, '::before').animationName)).toBe('none')
+    await page.mouse.move(640, 400)
+    await page.mouse.wheel(0, 60)
+    await page.waitForTimeout(60)
+    const g = await geo(page)
+    expect(g.y).toBe(g.J)
+    await page.getByRole('link', { name: 'Contact me' }).click()
+    await page.waitForTimeout(60)
+    expect((await geo(page)).y).toBe((await geo(page)).max)
+  })
+})
+
+test.describe('a link to the terminus', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+  test('/#terminus lands at the very end, with the headline in view', async ({ page }) => {
+    await page.goto('/#terminus')
+    await expect(page.getByRole('heading', { name: /^Next stop/ })).toBeInViewport()
+    const g = await geo(page)
+    expect(g.y).toBe(g.max)
+  })
+})
+
+test('Copy email says Copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/#terminus')
+  await page.getByRole('button', { name: 'Copy email address' }).click()
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Email copied' })).toBeVisible()
+})

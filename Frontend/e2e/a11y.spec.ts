@@ -42,11 +42,24 @@ test('an unknown address answers 404, an unknown case file too', async ({ reques
   expect((await request.get('/projects/socra')).status()).toBe(200)
 })
 
-test('the home page with a skill picked in the toolkit', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
-  await page.getByRole('button', { name: /^LangGraph \d+ entr/ }).click()
-  await expect(page).toHaveURL(/skill=LangGraph/)
-  await expect(page.getByRole('button', { name: /^LangGraph \d+ entr/ })).toHaveAttribute('aria-pressed', 'true')
-  expect(await serious(page)).toEqual([])
-})
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`${theme} theme, stage 4b`, () => {
+    test.use({ colorScheme: theme, reducedMotion: 'reduce' })
+
+    test('the toolkit split view, a filter on', async ({ page }) => {
+      await page.goto('/')
+      const toolkit = page.locator('#toolkit')
+      await toolkit.getByRole('button', { name: /^Python\s*\d+\s*stops?$/ }).click()
+      await expect(page.getByRole('heading', { level: 3, name: /stops where I used Python$/ })).toBeFocused()
+      await page.getByRole('group', { name: 'Filter these stops' }).getByRole('button', { name: /^Projects/ }).click()
+      await toolkit.getByRole('button', { name: 'Everything' }).click()
+      expect(await serious(page)).toEqual([])
+    })
+
+    test('the terminus, all the way down', async ({ page }) => {
+      await page.goto('/#terminus')
+      await expect(page.getByRole('heading', { name: /^Next stop/ })).toBeInViewport()
+      expect(await serious(page)).toEqual([])
+    })
+  })
+}
