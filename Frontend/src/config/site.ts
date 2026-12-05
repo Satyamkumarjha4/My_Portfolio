@@ -50,6 +50,9 @@ export const site = {
     { src: "/photos/satyam-1.webp", small: "/photos/satyam-1-600.webp", alt: "Satyam in a dark grey suit and navy tie, against a grey backdrop" },
     { src: "/photos/satyam-2.webp", small: "/photos/satyam-2-600.webp", alt: "Satyam in a white polo shirt, in an office" },
     { src: "/photos/satyam-3.webp", small: "/photos/satyam-3-600.webp", alt: "Satyam in a navy blazer and black shirt, against a grey backdrop" },
+    { src: "/photos/satyam-4.webp", small: "/photos/satyam-4-600.webp", alt: "Satyam in a denim jacket, looking to the side with a slight smile" },
+    { src: "/photos/satyam-5.webp", small: "/photos/satyam-5-600.webp", alt: "Satyam looking down, chin on his hand, with glowing lines and words like AI, Agents and RAG drawn around his head" },
+    { src: "/photos/satyam-6.webp", small: "/photos/satyam-6-600.webp", alt: "Satyam in a cream kurta, smiling and looking down, with lit diyas and marigold garlands behind him" },
   ],
   email: "satyamjha4@gmail.com",
   github: {

@@ -16,7 +16,7 @@ const SRC = path.join(root, 'photos/src');
 const OUT = path.join(root, 'public/photos');
 const QUALITY = 80;
 
-// The hero's frames show the picture at 240x256 (15:16): see components/hero/PhotoStack.tsx.
+// The hero's frames show the picture at 300x320 (15:16): see components/hero/PhotoStack.tsx.
 const HERO_RATIO = 16 / 15;
 
 // crop: the part of the upright original to keep, in its pixels. For the hero, `width` and the
@@ -27,6 +27,18 @@ export const PHOTOS = [
   { file: 'Professional Indian Business Portrait.png', name: 'satyam-1', crop: { left: 0, top: 100, width: 1000 }, sizes: [1200, 600] },
   { file: 'Professional Portrait in a Modern Office.png', name: 'satyam-2', crop: { left: 40, top: 110, width: 1000 }, sizes: [1200, 600] },
   { file: 'Professional South Asian Man in Navy Suit.png', name: 'satyam-3', crop: { left: 175, top: 100, width: 720 }, sizes: [1200, 600] },
+  // A cut-out with no background: `backdrop` sets it on a soft grey like the studio photos', with
+  // room added above the head; the crop counts from the top of that room.
+  {
+    file: 'Young Indian Man in Denim Jacket.png',
+    name: 'satyam-4',
+    backdrop: { top: 110, centre: '#c6c5c8', edge: '#9c9b9e' },
+    crop: { left: 260, top: 47, width: 720 },
+    sizes: [1200, 600],
+  },
+  // The whole width, so the words drawn around the head are not cut in half.
+  { file: 'Thoughtful AI Mind Map Portrait.png', name: 'satyam-5', crop: { left: 0, top: 50, width: 1086 }, sizes: [1200, 600] },
+  { file: 'Diwali Glow with a Gentle Smile.png', name: 'satyam-6', crop: { left: 0, top: 0, width: 1000 }, sizes: [1200, 600] },
   // The terminus keeps the whole picture: the subject is already in its upper half, on the left.
   // `clear` paints out the words set in the original (the panel would cut them in half at every
   // width): the box becomes the plain background, blended from the rows just above and below it.
@@ -48,8 +60,20 @@ const clearBox = async (input, { left, top, width, height }) => {
   return sharp(input).composite([{ input: fill, left, top }]).png().toBuffer();
 };
 
-const make = async ({ file, name, crop, clear, sizes }) => {
+// Sets a cut-out (a picture with a transparent background) on a radial gradient, lighter in the
+// middle, with `top` pixels of it added above the picture.
+const onBackdrop = async (input, { top, centre, edge }) => {
+  const { width, height } = await sharp(input).metadata();
+  const h = height + top;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}">
+    <radialGradient id="g" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="${centre}"/><stop offset="1" stop-color="${edge}"/></radialGradient>
+    <rect width="100%" height="100%" fill="url(#g)"/></svg>`;
+  return sharp(Buffer.from(svg)).composite([{ input, left: 0, top }]).flatten().png().toBuffer();
+};
+
+const make = async ({ file, name, crop, clear, backdrop, sizes }) => {
   let upright = await sharp(path.join(SRC, file)).rotate().toBuffer();
+  if (backdrop) upright = await onBackdrop(upright, backdrop);
   if (clear) upright = await clearBox(upright, clear);
   const written = [];
   for (const [i, width] of sizes.entries()) {
