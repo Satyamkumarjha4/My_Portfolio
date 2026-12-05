@@ -62,6 +62,9 @@ export function useSectionSnap(): void {
   useEffect(() => {
     let lastWheel = 0
     let touchY: number | null = null
+    // The page's scroll offset when the finger went down. The page scrolls natively with the finger
+    // until the swipe is long enough to decide, so the decision is made from where it began.
+    let touchScrollY = 0
     let touching = false
     let settle = 0
 
@@ -96,6 +99,7 @@ export function useSectionSnap(): void {
 
     const onTouchStart = (e: TouchEvent) => {
       touchY = e.touches[0]?.clientY ?? null
+      touchScrollY = window.scrollY
       touching = true
       stopAbsorbing()
     }
@@ -110,7 +114,7 @@ export function useSectionSnap(): void {
       const input = read(dy > 0 ? 1 : -1, dy, true, e.target)
       touchY = null // one decision per swipe
       if (!input) return
-      const d = decideSnap(input)
+      const d = decideSnap({ ...input, y: touchScrollY })
       if (typeof d !== "number") return // the finger scrolls natively
       if (e.cancelable) e.preventDefault()
       glideTo(d)
