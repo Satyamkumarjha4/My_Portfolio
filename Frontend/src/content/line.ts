@@ -298,13 +298,14 @@ export const skillStops = (content: LineContent, skill: string): SkillStop[] => 
 };
 
 // How many stops used each skill (the toolkit's numbers, the length of skillStops): a function of
-// the skill's name.
+// the skill's name. The stops' skills are gathered once, so the toolkit's forty-odd counts cost one
+// pass over the content, not one each (this runs on the home page's first render).
 export const skillUsage = (content: LineContent): ((skill: string) => number) => {
-  const cache = new Map<string, number>();
+  const sets: Set<string>[] = lineEntries(content).flatMap((e) => (e.card.source === 'work' ? [] : [e.skills]));
+  for (const w of content.work) for (const c of w.caseFiles) if (c.slug && c.title && c.period) sets.push(skillSet(c.skills, c.stack));
   return (skill) => {
     const wanted = normalise(skill);
-    if (!cache.has(wanted)) cache.set(wanted, skillStops(content, skill).length);
-    return cache.get(wanted) as number;
+    return sets.reduce((n, set) => n + (set.has(wanted) ? 1 : 0), 0);
   };
 };
 
