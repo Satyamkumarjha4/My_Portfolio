@@ -7,6 +7,9 @@ import { expect, test, type Page } from '@playwright/test'
 test.skip(({ isMobile }) => !isMobile, 'touch: runs in the mobile project')
 
 const GLIDE = 1000
+// The finger's fling after it lifts cannot be cancelled (only a swipe's first move can be), so it
+// may nudge the page a pixel or two past the place the glide ended on.
+const FLING = 3
 
 interface Geo {
   y: number
@@ -47,7 +50,7 @@ test.beforeEach(async ({ page }) => {
 test('a swipe up from the hero glides to the journey; inside the journey the page scrolls', async ({ page }) => {
   await swipe(page, 200)
   let g = await geo(page)
-  expect(g.y).toBe(g.J)
+  expect(Math.abs(g.y - g.J)).toBeLessThanOrEqual(FLING)
   await swipe(page, 300)
   g = await geo(page)
   expect(g.y).toBeGreaterThan(g.J + 100)
@@ -58,12 +61,12 @@ test('at the journey’s end a swipe up glides to the toolkit; a swipe down ther
   await jump(page, g.E)
   await swipe(page, 200)
   g = await geo(page)
-  expect(g.y).toBe(g.T)
+  expect(Math.abs(g.y - g.T)).toBeLessThanOrEqual(FLING)
   // The page has moved with the finger before the swipe is long enough to decide: the decision
   // is still made from where the swipe began (at the toolkit).
   await swipe(page, -200, 300)
   g = await geo(page)
-  expect(Math.abs(g.y - g.E)).toBeLessThanOrEqual(3)
+  expect(Math.abs(g.y - g.E)).toBeLessThanOrEqual(FLING)
 })
 
 test('a swipe down across the journey’s top stops there; another goes to the hero', async ({ page }) => {
@@ -71,7 +74,7 @@ test('a swipe down across the journey’s top stops there; another goes to the h
   await jump(page, g.J + 30)
   await swipe(page, -200, 300)
   g = await geo(page)
-  expect(g.y).toBe(g.J)
+  expect(Math.abs(g.y - g.J)).toBeLessThanOrEqual(FLING)
   await swipe(page, -200, 300)
   expect((await geo(page)).y).toBe(0)
 })
