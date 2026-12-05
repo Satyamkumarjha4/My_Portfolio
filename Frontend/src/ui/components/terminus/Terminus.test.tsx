@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Terminus from './Terminus'
 import { site } from '../../../config/site'
@@ -11,49 +12,112 @@ const renderTerminus = (photos: readonly string[] = []) =>
     </MemoryRouter>,
   )
 
+afterEach(() => vi.restoreAllMocks())
+
 describe('the terminus', () => {
   it('is the page footer, named by its headline, with every word from site.ts', () => {
     renderTerminus()
     const footer = screen.getByRole('contentinfo')
     expect(footer).toHaveAttribute('id', 'terminus')
-    const heading = within(footer).getByRole('heading', { level: 2, name: site.terminus.headline })
+    const heading = within(footer).getByRole('heading', { level: 2, name: 'Next stop: your team? Let’s talk.' })
     expect(footer).toHaveAttribute('aria-labelledby', heading.id)
     for (const text of [site.terminus.label, site.terminus.line, site.terminus.workOnTitle, ...site.terminus.workOn, site.location]) {
       expect(within(footer).getByText(text)).toBeInTheDocument()
     }
   })
 
-  it('offers email (mailto), the résumé, GitHub and LinkedIn, and no phone number', () => {
+  it('reads top to bottom: the colophon, then the card with its panel; label, headline, line, then the buttons', () => {
     renderTerminus()
-    expect(screen.getByRole('link', { name: site.terminus.emailLabel })).toHaveAttribute('href', `mailto:${site.email}`)
+    const footer = screen.getByRole('contentinfo')
+    const order = [
+      within(footer).getByText(/last updated/),
+      within(footer).getByText(site.terminus.label),
+      within(footer).getByRole('heading', { level: 2 }),
+      within(footer).getByText(site.terminus.line),
+      within(footer).getByRole('link', { name: /^Email me/ }),
+      within(footer).getByRole('link', { name: /^Download résumé/ }),
+      within(footer).getByRole('heading', { level: 3, name: 'What I work on' }),
+      within(footer).getByRole('list', { name: 'Contact' }),
+      within(footer).getByText(site.location),
+    ]
+    for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, String(i)).toBeTruthy()
+  })
+
+  it('offers email (mailto and Copy), the résumé, LinkedIn and GitHub, and no phone number', () => {
+    renderTerminus()
+    expect(screen.getByRole('link', { name: /^Email me/ })).toHaveAttribute('href', `mailto:${site.email}`)
     expect(screen.getByRole('link', { name: site.email })).toHaveAttribute('href', `mailto:${site.email}`)
+    expect(screen.getByRole('button', { name: 'Copy email address' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Download résumé/ })).toHaveAttribute('href', site.resumeUrl)
-    expect(screen.getByRole('link', { name: /^GitHub/ })).toHaveAttribute('href', site.github.url)
-    expect(screen.getByRole('link', { name: /^LinkedIn/ })).toHaveAttribute('href', site.linkedin.url)
+    const tiles = within(screen.getByRole('list', { name: 'Contact' }))
+    expect(tiles.getByRole('link', { name: new RegExp(`^LINKEDIN\\s*${site.linkedin.handle}`) })).toHaveAttribute('href', site.linkedin.url)
+    expect(tiles.getByRole('link', { name: new RegExp(`^GITHUB\\s*${site.github.handle}`) })).toHaveAttribute('href', site.github.url)
     expect(document.querySelector('a[href^="tel:"]')).toBeNull()
   })
 
-  it('says when the content was last updated, and links to the source and back to the top', () => {
+  it('Copy puts the address on the clipboard and says "Copied"; a blocked clipboard says what to do instead', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     renderTerminus()
-    expect(screen.getByText(`${site.footer.credit} · ${site.footer.stack} · last updated Dec 2026`)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Copy email address' }))
+    expect(writeText).toHaveBeenCalledWith(site.email)
+    expect(screen.getByRole('button', { name: 'Copied' })).toHaveTextContent('Copied')
+    expect(screen.getByRole('status')).toHaveTextContent('Email copied')
+
+    writeText.mockRejectedValue(new Error('blocked'))
+    await userEvent.click(screen.getByRole('button', { name: 'Copied' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Copy is blocked here; select the address instead')
+    expect(screen.getByRole('button', { name: /Select it/ })).toBeInTheDocument()
+  })
+
+  it('says when the site was built, and links to the source and back to the top', () => {
+    renderTerminus()
+    // vitest.config.ts sets the build date to 2026-01-02.
+    expect(screen.getByText(`${site.footer.credit} · ${site.footer.stack} · last updated Jan 2026`)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^Source/ })).toHaveAttribute('href', site.github.repoUrl)
     expect(screen.getByRole('link', { name: 'Back to the top ↑' })).toHaveAttribute('href', '/')
   })
 
-  it('draws the lines running into the terminus when there is no photo', () => {
-    const { container } = renderTerminus()
+  it('shows the photo with its alt text when the file is there, and the plain card when it is not', () => {
+    const { container, unmount } = renderTerminus()
     expect(container.querySelector('img')).toBeNull()
-    const motif = container.querySelector('svg[viewBox="0 60 1152 300"]')
-    expect(motif).toHaveAttribute('aria-hidden', 'true')
-    expect(motif?.querySelectorAll('path')).toHaveLength(4)
+    expect(container.querySelector('[data-terminus-card]')).toBeInTheDocument()
+    unmount()
+    const again = renderTerminus([site.terminus.photo.src, site.terminus.photo.small])
+    const img = again.container.querySelector('img')
+    expect(img).toHaveAttribute('src', site.terminus.photo.src)
+    expect(img).toHaveAttribute('alt', site.terminus.photo.alt)
+    expect(img?.getAttribute('srcset')).toContain(`${site.terminus.photo.small} 1200w`)
   })
 
-  it('uses the first photo that exists, as decoration', () => {
-    const { container } = renderTerminus([site.photos[1]])
-    const img = container.querySelector('img')
-    expect(img).toHaveAttribute('src', site.photos[1])
-    expect(img).toHaveAttribute('alt', '')
-    expect(container.querySelector('svg[viewBox="0 60 1152 300"]')).toBeNull()
+  it('is held behind the page only when the photo keeps 70px above the panel', () => {
+    const size = (card: number, panel: number) => {
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-terminus-card') ? card : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-terminus-panel') ? panel : 0
+      })
+    }
+    size(700, 500)
+    const { unmount } = renderTerminus()
+    expect(screen.getByRole('contentinfo')).toHaveAttribute('data-pin')
+    unmount()
+    vi.restoreAllMocks()
+
+    size(560, 500)
+    vi.useFakeTimers()
+    renderTerminus()
+    expect(screen.getByRole('contentinfo')).not.toHaveAttribute('data-pin')
+    // A resize measures again.
+    vi.restoreAllMocks()
+    size(900, 500)
+    act(() => {
+      window.dispatchEvent(new Event('resize'))
+      vi.advanceTimersByTime(200)
+    })
+    expect(screen.getByRole('contentinfo')).toHaveAttribute('data-pin')
+    vi.useRealTimers()
   })
 
   it('opens external links in a new tab and says so', () => {

@@ -21,14 +21,17 @@ export const site = {
   // The card at the end of the page ("Contact me").
   terminus: {
     label: "End of the line, for now",
-    headline: "Building something that has to hold up?",
+    headline: "Next stop: your team? Let’s talk.",
     line: "I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.",
     workOnTitle: "What I work on",
     workOn: ["Agentic AI and LangGraph systems", "Automation, backends and APIs", "Open to collaborating and learning"],
     emailLabel: "Email me",
     resumeLabel: "Download résumé",
+    // The photo behind the panel (public/photos/), and its smaller copy for narrow screens. Until
+    // the real photo is dropped in it is a neutral placeholder: change `alt` with the photo.
+    photo: { src: "/photos/terminus.webp", small: "/photos/terminus-1200.webp", alt: "Placeholder photo: a warm gradient with fine diagonal lines" },
   },
-  // The line under the terminus card; the date is added from asOf.
+  // The line above the terminus card; the date is the month of the build.
   footer: { credit: "Built by Satyam", stack: "React, Vite, content in JSON" },
   now,
   // Paths in public/. The files may not exist yet.

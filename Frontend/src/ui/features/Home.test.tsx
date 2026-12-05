@@ -64,12 +64,24 @@ describe('Home', () => {
       document.getElementById('top'),
       document.getElementById('journey'),
       document.getElementById('toolkit'),
-      document.getElementById('terminus'),
+      // The terminus spans the window (it waits behind the page); its content has the page width.
+      document.getElementById('terminus')?.firstElementChild,
     ] as HTMLElement[]
     for (const box of boxes) {
       expect(box.className.split(' '), box.id || box.tagName).toEqual(expect.arrayContaining(PAGE.split(' ')))
       expect(box.className, box.id).not.toMatch(/max-w-\[(?!1200px)/)
     }
+  })
+
+  it('puts the page over the terminus, which waits behind it: main, then the footer, in one reveal box', () => {
+    renderHome()
+    const reveal = document.querySelector('[data-reveal]') as HTMLElement
+    const main = screen.getByRole('main')
+    const footer = document.getElementById('terminus') as HTMLElement
+    expect(main.parentElement).toBe(reveal)
+    expect(footer.parentElement).toBe(reveal)
+    // The focus order stays the page's order: the footer comes after main.
+    expect(main.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('has no placeholders left', () => {

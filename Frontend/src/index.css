@@ -329,10 +329,99 @@
 .readme .hljs-emphasis { font-style: italic; }
 .readme .hljs-strong { font-weight: 700; }
 
-/* ---- The terminus panel (components/terminus) -------------------------------------------------
-   The opposite contrast to the theme: near-black with light text on the light theme, the dark
-   theme's ink colour with dark text on the dark one. Every text pair is above 4.5:1; focus rings
-   take the panel's own ink so they show on it. */
+/* ---- The terminus (components/terminus) and the footer reveal (features/Home.tsx) ------------
+   The footer sits still behind the page: <main> is above it (z-index 1, its own background, rounded
+   bottom corners and a soft shadow) and scrolls up off it, so the footer's bottom row (Email me,
+   Download résumé) is uncovered first, then the contacts, then the headline and the photo. The
+   footer is held at the bottom of the window (sticky) and one window tall under the top bar only
+   while it fits (data-pin, set by Terminus after measuring); otherwise it scrolls as usual. */
+:root {
+  --foot: #e2dfd7;
+}
+:root.dark {
+  --foot: #08080a;
+}
+[data-reveal] {
+  background: var(--foot);
+}
+[data-reveal] > main {
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+  border-radius: 0 0 28px 28px;
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.28);
+}
+.term {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--foot);
+}
+.term[data-pin] {
+  position: sticky;
+  bottom: 0;
+  height: calc(100svh - var(--topbar-h));
+}
+.term-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 14px;
+  padding-bottom: 16px;
+}
+.term-colophon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  justify-content: space-between;
+  padding: 4px 4px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.term-colophon a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+.term-colophon a:hover {
+  color: var(--ink);
+}
+.term-card {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px;
+  /* Under the photo (and in its place until it loads): a warm gradient with fine lines. */
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 26px),
+    radial-gradient(120% 90% at 78% 8%, #c9b48a 0%, #8c7b63 34%, #3f3b36 72%, #22211f 100%);
+}
+/* Not held behind the page: the photo gets its own room above the panel. */
+.term:not([data-pin]) .term-card {
+  flex: none;
+  padding-top: 180px;
+}
+.term-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.35));
+  pointer-events: none;
+}
+
+/* The panel: the opposite contrast to the theme (near-black with light text on the light theme,
+   the dark theme's ink colour with dark text on the dark one). Every text pair is above 4.5:1;
+   focus rings take the panel's own ink so they show on it. Two columns whose bottoms line up. */
 [data-terminus-panel] {
   --t-bg: #141414;
   --t-ink: #f2f0eb;
@@ -356,4 +445,352 @@
 }
 [data-terminus-panel] :focus-visible {
   outline-color: var(--t-ink);
+}
+.term-panel {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px 56px;
+  align-items: stretch;
+  padding: 32px 36px 28px;
+  border-radius: 18px;
+  background: var(--t-bg);
+  color: var(--t-ink);
+}
+.term-left {
+  display: flex;
+  flex-direction: column;
+}
+.term-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--t-muted);
+}
+.term-headline {
+  margin: 0;
+  font-size: clamp(32px, 4.2vw, 54px);
+  line-height: 0.98;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.term-headline:focus {
+  outline: none;
+}
+.term-line {
+  margin: 14px 0 0;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--t-muted);
+}
+.term-buttons {
+  margin-top: auto;
+  padding-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.term-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.term-btn-primary {
+  padding: 0 6px 0 20px;
+  background: var(--t-btn);
+  color: var(--t-btn-ink);
+}
+.term-btn-primary b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--t-accent);
+  color: var(--t-accent-ink);
+  font-size: 18px;
+  transition: translate 0.18s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .term-btn-primary:is(:hover, :focus-visible) b {
+    translate: 4px 0;
+  }
+}
+.term-btn-ghost {
+  padding: 0 20px;
+  gap: 6px;
+  background: var(--t-ghost);
+  border: 1px solid var(--t-ghost-edge);
+  color: var(--t-ink);
+}
+.term-btn-ghost:hover {
+  border-color: var(--t-ink);
+}
+.term-work {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--t-muted);
+}
+.term-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.term-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.term-points i {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--t-ink);
+  color: var(--t-bg);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.term-tiles {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.term-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 12px;
+  background: var(--t-ghost);
+  border: 1px solid var(--t-ghost-edge);
+  color: var(--t-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    translate 0.15s;
+}
+a.term-tile:hover {
+  border-color: var(--t-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  a.term-tile:hover {
+    translate: 0 -2px;
+  }
+}
+.term-tile > span {
+  flex: 1;
+  min-width: 0;
+}
+.term-tile small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--t-muted);
+}
+.term-tile strong,
+.term-tile > span > a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--t-ink);
+  text-decoration: none;
+}
+.term-tile > span > a:hover {
+  text-decoration: underline;
+}
+.term-copy {
+  flex: none;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--t-ghost-edge);
+  background: transparent;
+  color: var(--t-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.term-copy:hover {
+  border-color: var(--t-ink);
+}
+.term-city {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--t-muted);
+}
+.term-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 99;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  opacity: 0;
+  translate: -50% 20px;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    translate 0.2s;
+}
+.term-toast:empty {
+  padding: 0;
+}
+.term-toast-on {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* Short windows: smaller headline, tiles and buttons. "What I work on" and the line always stay. */
+@media (max-height: 700px) {
+  .term-panel {
+    padding: 22px 30px 20px;
+  }
+  .term-headline {
+    font-size: clamp(28px, 3.6vw, 44px);
+  }
+  .term-line {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .term-points {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .term-work {
+    margin-bottom: 6px;
+  }
+  .term-tiles {
+    margin-top: 12px;
+    gap: 6px;
+  }
+  .term-tile {
+    min-height: 46px;
+    padding: 4px 8px 4px 12px;
+  }
+  .term-copy {
+    height: 34px;
+  }
+  .term-city {
+    margin-top: 6px;
+  }
+  .term-btn {
+    height: 46px;
+  }
+  .term-btn-primary b {
+    width: 34px;
+    height: 34px;
+  }
+}
+/* Under 900px: tighter, still two columns. */
+@media (max-width: 899px) {
+  .term-panel {
+    gap: 20px 28px;
+    padding: 24px 24px 22px;
+  }
+  .term-headline {
+    font-size: clamp(26px, 4.6vw, 40px);
+  }
+  .term-tile strong,
+  .term-tile > span > a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 767px) {
+  .term-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .term-card {
+    padding: 10px;
+  }
+  .term-colophon {
+    font-size: 11px;
+  }
+}
+/* Under 600px: one column; the buttons side by side, without wrapping. */
+@media (max-width: 599px) {
+  .term-panel {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 20px 18px;
+  }
+  .term-label {
+    margin-bottom: 6px;
+  }
+  .term-line {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  .term-buttons {
+    flex-wrap: nowrap;
+    padding-top: 14px;
+  }
+  .term-btn {
+    flex: 1;
+    justify-content: center;
+    height: 46px;
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .term-btn-primary {
+    padding: 0 4px 0 12px;
+  }
+  .term-btn-primary b {
+    width: 34px;
+    height: 34px;
+  }
+  .term-points {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .term-tiles {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .term-tile {
+    min-height: 46px;
+    padding: 4px 8px 4px 12px;
+  }
+  .term-copy {
+    height: 34px;
+  }
+  .term-city {
+    margin-top: 6px;
+  }
+  .term-colophon p:first-child {
+    display: none;
+  }
 }

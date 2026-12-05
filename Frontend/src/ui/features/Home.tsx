@@ -14,8 +14,10 @@ import Terminus from "../components/terminus/Terminus"
 const Home: React.FC = () => {
   usePageMeta("/")
   useSectionSnap()
+
+  // data-reveal: the terminus waits behind the page, which scrolls up off it (index.css, "The terminus").
   return (
-    <>
+    <div data-reveal="">
       <SkipLink />
       <TopBar sticky />
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
@@ -24,7 +26,7 @@ const Home: React.FC = () => {
         <Toolkit />
       </main>
       <Terminus />
-    </>
+    </div>
   )
 }
 

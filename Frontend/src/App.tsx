@@ -72,7 +72,9 @@ export const ScrollToTop: React.FC = () => {
         // Old anchor names (#line) still find their section (content/routes.ts currentAnchor).
         const target = hash ? document.getElementById(currentAnchor(decodeURIComponent(hash.slice(1)))) : null;
         if (navigationType === 'POP' && saved !== undefined) window.scrollTo(0, saved);
-        // A #fragment (e.g. /#terminus) scrolls to that element (the header's height is
+        // The terminus waits behind the page (sticky at the bottom): its place is the very end.
+        else if (target && getComputedStyle(target).position === 'sticky') window.scrollTo(0, document.documentElement.scrollHeight);
+        // A #fragment (e.g. /#toolkit) scrolls to that element (the sticky top bar's height is
         // scroll-padding on <html>); otherwise start at the top.
         else if (target) target.scrollIntoView();
         else window.scrollTo(0, 0);
