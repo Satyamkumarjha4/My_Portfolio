@@ -72,6 +72,10 @@ export const filterNote = ({ show, skill, everything }: LineQuery): string => {
   return everything ? "Showing everything." : "Showing highlights. Pick a filter or “Everything” to see more."
 }
 
+// Where "My journey" is one window tall, with the timeline scrolling inside it (LineSection). The
+// same query is the `pin` variant in index.css.
+export const PINNED = "(min-width: 768px) and (min-height: 640px)"
+
 // Router state that tells ScrollToTop (App.tsx) to leave the scroll position alone.
 export const KEEP_SCROLL = { keepScroll: true }
 

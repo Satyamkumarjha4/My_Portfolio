@@ -2,6 +2,8 @@
 
 /* The theme is a class on <html>, set before the first paint by the script in index.html. */
 @custom-variant dark (&:where(.dark, .dark *));
+/* "My journey" pinned: one window tall, the timeline scrolling inside (components/line/query.ts PINNED). */
+@custom-variant pin (@media (min-width: 768px) and (min-height: 640px));
 
 /* ---- Fonts ------------------------------------------------------------------------------------
    Latin subsets of the variable fonts, made by scripts/subset-fonts.sh (Archivo: weight 400-800,
@@ -84,6 +86,11 @@
     color: var(--ink);
     /* The top bar scrolls away with the page, so anchors need only a little room. */
     scroll-padding-top: 1rem;
+    /* The top bar's height; TopBar measures it. */
+    --topbar-h: 65px;
+    @media (min-width: 768px) {
+      --topbar-h: 77px;
+    }
   }
 }
 
@@ -110,23 +117,28 @@
        row is seen instead.
      - A branch draws along its elbows, bottom to top: out of the main line at the fork, up the
        lane, back into the main line at the merge.
-     - Stops scale in from 0.6 and fade; cards fade up 8px. */
+     - Stops scale in from 0.6 and fade; cards fade up 12px (a keyframe animation, so a new line
+       can play it again: LineGraph clears data-seen).
+     - Hovering or focusing a card grows its row's stop a little. */
 @media (prefers-reduced-motion: no-preference) {
   [data-motion] [data-seg="mark"] {
-    transition: scale 250ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 250ms ease-out;
-    transition-delay: var(--stagger, 0ms);
+    transition:
+      scale 250ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms),
+      opacity 250ms ease-out var(--stagger, 0ms),
+      transform 180ms ease;
   }
   [data-motion] > li:not([data-seen]) [data-seg="mark"] {
     scale: 0.6;
     opacity: 0;
   }
-  [data-motion] > li > [data-body] {
-    transition: translate 250ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 250ms ease-out;
-    transition-delay: var(--stagger, 0ms);
+  [data-motion] > li:has([data-card]:is(:hover, :focus-visible)) [data-seg="mark"] {
+    transform: scale(1.15);
   }
   [data-motion] > li:not([data-seen]) > [data-body] {
-    translate: 0 8px;
     opacity: 0;
+  }
+  [data-motion] > li[data-seen] > [data-body] {
+    animation: line-row-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms) both;
   }
 
   /* Branches. Up the lane: from the bottom; the fork's elbow: out from the main line (left); the
@@ -173,6 +185,35 @@
     [data-motion] > li:not([data-seen]) [data-draw="main"] {
       scale: 1 0;
     }
+  }
+}
+/* The hero's scroll cue: a light running down its line. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cue {
+    /* Twice, then still: nothing on the page moves for more than five seconds on its own. */
+    animation: hero-cue 1.8s cubic-bezier(0.6, 0, 0.4, 1) 1s 2;
+  }
+}
+.hero-cue {
+  translate: 0 -100%;
+}
+@keyframes hero-cue {
+  0% {
+    translate: 0 -100%;
+  }
+  60%,
+  100% {
+    translate: 0 100%;
+  }
+}
+@keyframes line-row-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
   }
 }
 @keyframes line-main-draw {
@@ -328,3 +369,32 @@
 .readme .hljs-deletion { color: #82071e; background: #ffebe9; }
 .readme .hljs-emphasis { font-style: italic; }
 .readme .hljs-strong { font-weight: 700; }
+
+/* ---- The terminus panel (components/terminus) -------------------------------------------------
+   The opposite contrast to the theme: near-black with light text on the light theme, the dark
+   theme's ink colour with dark text on the dark one. Every text pair is above 4.5:1; focus rings
+   take the panel's own ink so they show on it. */
+[data-terminus-panel] {
+  --t-bg: #141414;
+  --t-ink: #f2f0eb;
+  --t-muted: #b4b1aa;
+  --t-btn: #f2f0eb;
+  --t-btn-ink: #141414;
+  --t-accent: var(--proj);
+  --t-accent-ink: #ffffff;
+  --t-ghost: rgb(255 255 255 / 0.08);
+  --t-ghost-edge: rgb(255 255 255 / 0.22);
+}
+.dark [data-terminus-panel] {
+  --t-bg: #edebe6;
+  --t-ink: #141414;
+  --t-muted: #5a5852;
+  --t-btn: #141414;
+  --t-btn-ink: #edebe6;
+  --t-accent-ink: #0f0f10;
+  --t-ghost: rgb(0 0 0 / 0.05);
+  --t-ghost-edge: rgb(0 0 0 / 0.18);
+}
+[data-terminus-panel] :focus-visible {
+  outline-color: var(--t-ink);
+}

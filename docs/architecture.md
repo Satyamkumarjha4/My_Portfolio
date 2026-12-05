@@ -48,7 +48,7 @@ every image path that starts with `/` (including screenshots and the architectur
 `public/`. They run in three places: `npm run validate-content`, as `prebuild` before every build, and
 inside the admin before it writes anything.
 
-Derived, never stored: sort order (`src/content/sort.ts`), the card summary (`summaryOf`: the
+Derived, never stored: the order of the line (`src/content/line.ts`), the card summary (`summaryOf`: the
 `summary`, else the description cut to 160 characters at a word), the "Now" marker on a timeline entry
 (`isCurrentLabel`: the date label says present, expected or current), and each project's page title,
 description and share image (`src/content/meta.ts`; a WebP or SVG cover is not used for sharing, the
@@ -59,8 +59,9 @@ beside it, and the pages offer both (`src/content/images.ts`).
 
 - **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line ("My
   journey", `#journey`), the toolkit ("My toolkit") and the terminus (the footer, with the contact details). The same list builds the top bar's links.
-  All sections share one page width (`components/shell/page.ts`). v3 is being built in stages: after
-  stage 3 the toolkit and the terminus are still marked placeholders.
+  All sections share one page width (`components/shell/page.ts`). The hero fills the window under
+  the top bar (`--topbar-h`, measured by `TopBar`), with a "Scroll to ride the line" cue (hidden in
+  windows under 600px tall).
 - **The line**, headed "My journey" (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
   else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px, curves of radius 12,
   lanes 20px apart, 12px below `sm` so six or more lanes fit on a 360px screen) and are aria-hidden.
@@ -70,9 +71,15 @@ beside it, and the pages offer both (`src/content/images.ts`).
   line in motion"; none at all for reduced motion, and nothing hidden from find-in-page or screen
   readers): the main line draws down with the scroll (a CSS scroll-driven animation, or per row where
   that is missing); as a row comes into view its stop scales in, its card fades up and its branch
-  draws along its elbows, 40ms apart when several arrive; a filter change slides the rows that stay
-  from where they were (FLIP, Web Animations) and fades out the ones that go, without moving the page.
-  Transforms and opacity only. "Now" is `site.asOf`
+  draws along its elbows, 40ms apart when several arrive (at most 14 steps); a new line (a filter,
+  Highlights/Everything) comes in the same way, from the top of the list. Hovering or focusing a card
+  lifts it (card background, hairline border, a 3px accent bar, a soft shadow; it slides 6px right and
+  its stop grows, except for reduced motion). Transforms and opacity only. Layout: in windows at
+  least 768px wide and 640px tall (`PINNED` in `line/query.ts`, the `pin` variant in `index.css`) the
+  section is one window tall, its header stays put and the timeline scrolls inside it (a focusable
+  "Timeline" region, with fades at both ends; reaching an end carries on scrolling the page);
+  elsewhere the page scrolls and the header is a compact bar that sticks to the top while the line is
+  on screen. Chip counts follow the skill filter. "Now" is `site.asOf`
   (`src/config/now.ts`), the same for every visitor whatever their clock says. The home page draws
   the line from a build-time copy of the content with only the fields the line reads
   (`src/content/lineIndex.ts`, served as `virtual:line-index` by `scripts/line-index.mjs`).
@@ -95,6 +102,15 @@ beside it, and the pages offer both (`src/content/images.ts`).
   Changing sheets turns the page (`casefile/flip.ts`: a copy of the old sheet turns over the left
   binding onto the new one, or the new one turns back in; Web Animations, transforms only; a 150ms
   crossfade for reduced motion).
+- **My toolkit** (`components/toolkit/`): the skills of `techStacks.json`, grouped as in the content,
+  each with the number of entries of the line that use it (`skillUsage` in `line.ts`); tapping one
+  sets the journey's `&skill=`, brings the journey into view at the top of its list, and the journey
+  announces how many entries are left. "Also familiar" is plain text.
+- **The terminus** (`components/terminus/`, the page's footer): a card with a photo (the first of
+  `site.photos` that exists) or the line motif behind a panel in the opposite contrast to the theme,
+  with email, the résumé, GitHub, LinkedIn and the location (all from `site.ts`), then the footer line.
+- **404** (`components/NotFound.tsx`): "Off the line.", with the way back to the journey. Unknown
+  paths, case files included, answer with a 404 status (`dist/404.html`).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in
   three theme colours; `public/S.svg` is the same drawing as the favicon) with the name, the section
   links, the résumé and the theme toggle. It scrolls away with the page. Below `md` the links fold
@@ -122,26 +138,33 @@ beside it, and the pages offer both (`src/content/images.ts`).
   HTML preloads it (`postbuild.mjs`), so landing on one directly does not wait for the main bundle
   first. Each cached README is a chunk of its own, loaded by the file that shows it.
 - **Head tags** come from `src/content/meta.ts`, used by the build (static HTML) and by `usePageMeta`
-  (when you move around inside the page), so the two cannot drift. A project page also carries
-  schema.org JSON-LD: `SoftwareSourceCode` with its repository, or `CreativeWork` when the code is
-  not public.
+  (when you move around inside the page), so the two cannot drift. Every route has its own share
+  card (`shareImage(path)`: `/og/home.png`, `/og/projects/socra.png`, ...). The home page carries
+  schema.org JSON-LD for the Person (job title, profiles, college; from `site.ts`); a project page
+  `SoftwareSourceCode` with its repository, or `CreativeWork` when the code is not public.
 
 ## The build
 
 `npm run build` runs, in order:
 
-1. `prebuild`: `validate-content` (fails on any content problem).
+1. `prebuild`: `validate-content` (fails on any content problem), then `og-images`: the share cards,
+   one 1200x630 PNG per route, laid out by satori and drawn by resvg with static instances of the
+   site's fonts (`scripts/og/fonts/`), into `public/og/` (not committed). No browser code.
 2. `tsc -b && vite build`: type-check, then bundle. A small Vite plugin records which source files
    went into each chunk (`Frontend/.build/chunk-modules.json`, not deployed).
 3. `postbuild` (`scripts/postbuild.mjs`):
    - `robots.txt` and `sitemap.xml` (the home page plus one URL per case file);
+   - a check that every route has its share card;
    - one static HTML file per route (`dist/projects/<slug>/index.html`, `dist/work/...`,
      `dist/file/...`) with that route's title, description, canonical URL, share image and JSON-LD,
      plus `dist/404.html` (`noindex`);
    - the bundle budget (`check-bundle-size.mjs`);
    - the admin leak check (`check-no-admin.mjs`).
 
-Any failing step fails the build, so a broken page never deploys.
+Any failing step fails the build, so a broken page never deploys. CI then runs the accessibility
+tests (`e2e/`, Playwright with axe) against the built site: the home page (Highlights and
+Everything), a Major and a Learning project, a work case file, a `/file` page and the 404, in both
+themes at desktop and phone sizes, with zero serious or critical violations.
 
 ## Project READMEs
 
@@ -194,16 +217,18 @@ Why it is built this way: [decisions/0001](decisions/0001-content-in-git-publish
 ```
 src/
   App.tsx, main.tsx        routes, scroll handling
-  config/                  site.ts (contact details, URL), now.ts (asOf, Now), sections.ts, pages.json
-  content/                 schema, validate, sort, derive, slug, meta, enums, line, lineIndex, routes,
+  config/                  site.ts (contact details, the home page's words), now.ts (asOf, Now), sections.ts, pages.json
+  content/                 schema, validate, derive, slug, meta, enums, line, lineIndex, routes,
                            files (the case files); readme/ (render, source, cache)
   generated/readmes/       cached READMEs
   ui/features/             Home, CaseFilePage
-  ui/components/           shell/ (top bar), hero/, line/, casefile/ (folder, sheets, README, prints,
-                           video facade), ImageLightbox, ...
-  ui/hooks/                useContent, useReadme, useScrollSpy, usePageMeta, ...
+  ui/components/           shell/ (top bar), hero/, line/, toolkit/, terminus/, casefile/ (folder,
+                           sheets, README, prints, video facade), ImageLightbox, NotFound
+  ui/hooks/                useReadme, usePageMeta, useMediaQuery, ...
   admin/                   dev-only admin UI (tables, tabbed project editor, publish dialog)
 admin-server/              dev-only admin API (publish, git, upload, deploy watch, guard)
 scripts/                   postbuild, route-pages, seo-files, check-bundle-size, check-no-admin,
-                           validate-content, readmes, preview-prod, vercel-emulator, line-index
+                           validate-content, readmes, preview-prod, vercel-emulator, line-index,
+                           og-images (share cards)
+e2e/                       accessibility tests (Playwright + axe), run in CI
 ```

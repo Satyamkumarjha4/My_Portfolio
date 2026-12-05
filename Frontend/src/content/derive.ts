@@ -40,9 +40,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 // "2026-06" or an ISO date -> "Jun 2026".
 export const formatMonth = (value: string): string => `${MONTHS[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`;
 
-// "May 2025", "Jun – Aug 2026", "Aug 2024 – Aug 2025", "Jun 2026 →".
+// "May 2025", "Jun – Aug 2026", "Aug 2024 – Aug 2025", "Jun 2026 – now".
 export const formatPeriod = ({ start, end }: { start: string; end: string | null }): string => {
-  if (end === null) return `${formatMonth(start)} →`;
+  if (end === null) return `${formatMonth(start)} – now`;
   if (end === start) return formatMonth(start);
   const from = start.slice(0, 4) === end.slice(0, 4) ? formatMonth(start).slice(0, 3) : formatMonth(start);
   return `${from} – ${formatMonth(end)}`;

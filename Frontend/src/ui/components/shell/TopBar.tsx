@@ -1,19 +1,14 @@
 import type React from "react"
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { useLocation } from "react-router-dom"
 import { site } from "../../../config/site"
 import { NAV_SECTIONS } from "../../../config/sections"
 import SectionLink from "../SectionLink"
 import ThemeToggle from "./ThemeToggle"
 import Logo from "./Logo"
+import OutArrow from "./OutArrow"
 import { PAGE } from "./page"
 
-// The ↗ of an external link. Drawn, because Archivo has no ↗ glyph.
-const OutArrow: React.FC = () => (
-  <svg aria-hidden="true" viewBox="0 0 12 12" className="ml-1 inline size-[0.7em] align-baseline" fill="none" stroke="currentColor" strokeWidth="1.6">
-    <path d="M3 9 9 3M4 3h5v5" />
-  </svg>
-)
 
 const linkClass = "inline-flex min-h-11 items-center rounded-sm px-3 text-[15px] text-ink no-underline hover:underline hover:underline-offset-4"
 
@@ -68,12 +63,27 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean }> = ({ back,
     return () => window.removeEventListener("keydown", onKey)
   }, [open])
 
+  // Its height (the open menu aside), as --topbar-h on <html>: the hero and the pinned journey fill
+  // the window below it.
+  const bar = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = bar.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => root.style.setProperty("--topbar-h", `${el.offsetHeight + 1}px`))
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty("--topbar-h")
+    }
+  }, [])
+
   const close = () => setOpen(false)
   const fold = FOLD[back ? "lg" : "md"]
 
   return (
     <header className="border-b border-rule">
-      <div className={`${PAGE} flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 sm:gap-x-4 md:py-4`}>
+      <div ref={bar} className={`${PAGE} flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 sm:gap-x-4 md:py-4`}>
         <SectionLink id="top" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-sm text-ink no-underline">
           <Logo label={`${site.name} — home`} className="h-8 sm:h-9" />
           {/* The logo names the link; the name beside it is for the eye. Hidden where room is short. */}

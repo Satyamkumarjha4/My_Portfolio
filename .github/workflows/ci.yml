@@ -21,6 +21,10 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      # The build runs the content guard before (content, public/) and after (dist/).
+      # The build makes the share cards first, and runs the content guard before (content,
+      # public/) and after (dist/).
       - run: npm run build
+      # Accessibility in a real browser (axe): zero serious or critical violations (e2e/).
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
       - run: npm audit --omit=dev --audit-level=high

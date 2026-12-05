@@ -1,11 +1,14 @@
-// Single source of truth for contact details, social links and the site URL.
-// The site URL comes from VITE_SITE_URL (see vite.config.ts); index.html, the
-// sitemap and robots.txt are built from the same value.
+// Single source of truth for contact details, social links and the words of the home page.
+// The build scripts import it in Node too (the share cards, the structured data), so it reads no
+// environment: the site URL is VITE_SITE_URL (vite.config.ts, src/ui/hooks/usePageMeta.ts).
 import { asOf, now, statusLine } from "./now.ts"
 
 export const site = {
   name: "Satyam Kumar Jha",
-  url: import.meta.env.VITE_SITE_URL,
+  // The job title in the structured data (index.html's Person) and on the share images.
+  shortTitle: "Software Developer",
+  // Where the B.Tech is from (the structured data's alumniOf).
+  alumniOf: { name: "Maharaja Agrasen Institute of Technology", alternateName: "MAIT" },
   roleLine: "I build agentic AI and automation systems that hold up in production.",
   // "Now": the status line, the month the content is true as of, and the Now file (now.ts).
   statusLine,
@@ -14,12 +17,19 @@ export const site = {
   bio: "Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.",
   location: "Delhi NCR, India",
   // The paragraph under the "My journey" heading.
-  lineIntro: "Anything with a duration branches off and merges back when it ends. One-day events are stops on the main line. Tap any row to open its file.",
-  // Where the line ends (also the footer text).
+  lineIntro: "Branches took time; stops were single days. Tap any row to open its file.",
+  // The card at the end of the page ("Contact me").
   terminus: {
-    title: "End of the line, for now.",
+    label: "End of the line, for now",
+    headline: "Building something that has to hold up?",
     line: "I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.",
+    workOnTitle: "What I work on",
+    workOn: ["Agentic AI and LangGraph systems", "Automation, backends and APIs", "Open to collaborating and learning"],
+    emailLabel: "Email me",
+    resumeLabel: "Download résumé",
   },
+  // The line under the terminus card; the date is added from asOf.
+  footer: { credit: "Built by Satyam", stack: "React, Vite, content in JSON" },
   now,
   // Paths in public/. The files may not exist yet.
   photos: ["/photos/satyam-1.jpg", "/photos/satyam-2.jpg", "/photos/satyam-3.jpg"],

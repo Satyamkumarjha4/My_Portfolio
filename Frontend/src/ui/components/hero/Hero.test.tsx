@@ -6,7 +6,6 @@ import Hero from './Hero'
 import { splitName } from '../../utils/names'
 import PhotoStack from './PhotoStack'
 import projectsJson from '../../../content/projects.json'
-import { sortProjects } from '../../../content/sort'
 import type { Project } from '../../../content/schema'
 
 // Invented values, so the test shows the hero takes its words from site.ts and not from its own markup.
@@ -46,9 +45,9 @@ describe('Hero', () => {
   it('"Ride the line" goes to the line; "Open the latest case file" opens the latest Major project', () => {
     renderHero()
     expect(screen.getByRole('link', { name: 'Ride the line ↓' })).toHaveAttribute('href', '/#journey')
-    // Worked out here without the code under test: Major projects by start month, newest first,
-    // the earlier one in the list on a tie.
-    const majors = sortProjects(projectsJson as unknown as Project[]).filter((p) => p.tier === 'major' && p.period)
+    // Worked out here without the code under test: the Major project that started last, the
+    // earlier one in the list on a tie.
+    const majors = (projectsJson as unknown as Project[]).filter((p) => p.tier === 'major' && p.period)
     const expected = majors.reduce((best, p) => (p.period!.start > best.period!.start ? p : best))
     const open = screen.getByRole('link', { name: /^Open the latest case file/ })
     expect(open).toHaveAttribute('href', `/projects/${expected.slug}`)
@@ -105,5 +104,16 @@ describe('PhotoStack', () => {
     await user.click(button)
     expect(screen.getByText('Tap the stack · photo 1 of 3')).toBeInTheDocument()
     expect(top()).toHaveAttribute('data-photo', '1')
+  })
+})
+
+describe('Hero: full screen', () => {
+  it('fills the window under the top bar, with a cue that links to the journey', () => {
+    renderHero()
+    expect(document.getElementById('top')?.className).toContain('min-h-[calc(100svh-var(--topbar-h))]')
+    const cue = screen.getByRole('link', { name: 'Scroll to ride the line' })
+    expect(cue).toHaveAttribute('href', '/#journey')
+    // Hidden on short windows, where it would sit on the content.
+    expect(cue.className).toContain('[@media(max-height:599.98px)]:hidden')
   })
 })

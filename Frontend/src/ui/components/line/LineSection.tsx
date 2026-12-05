@@ -1,48 +1,61 @@
 import type React from "react"
-import { useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { site } from "../../../config/site"
 import { buildLine, LINE_CATEGORIES, type LineCategory } from "../../../content/line"
+import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { PAGE } from "../shell/page"
 import LineGraph from "./LineGraph"
 import { LINE_CONTENT } from "./data"
-import { CATEGORY_LABEL as LABEL, filterNote, toggleCategory, useLineQuery } from "./query"
+import { CATEGORY_LABEL as LABEL, filterNote, PINNED, toggleCategory, useLineQuery } from "./query"
 
-// Swatches for the chips and the legend: a short piece of line, or a stop mark. On a pressed
-// chip (ink background) they take the chip's text colour.
-type Swatch = "main" | "edu" | "work" | "proj" | "milestone" | "hackathon" | "certificate"
+// Swatches for the chips: a short piece of line, or a stop mark. On a pressed chip (ink
+// background) they take the chip's text colour.
+type Swatch = "edu" | "work" | "proj" | "hackathon" | "certificate"
 const SWATCH: Record<Swatch, string> = {
-  main: "w-6 border-t-[5px] border-solid border-main",
   edu: "w-6 border-t-[5px] border-solid border-edu",
   work: "w-6 border-t-[5px] border-double border-work",
   proj: "w-6 border-t-[5px] border-solid border-proj",
-  milestone: "size-[13px] rounded-full border-[3px] border-main bg-fill",
   hackathon: "size-[13px] rounded-[3px] border-[3px] border-hack bg-fill",
   certificate: "size-[9px] rounded-full bg-cert",
 }
 const CHIP_SWATCH: Record<LineCategory, Swatch> = { career: "work", edu: "edu", proj: "proj", hack: "hackathon", cert: "certificate" }
-const LEGEND: [Swatch, string][] = [
-  ["main", "Main line"],
-  ["edu", "Education"],
-  ["work", "Work"],
-  ["proj", "Projects"],
-  ["milestone", "Milestone"],
-  ["hackathon", "Hackathon"],
-  ["certificate", "Certificate"],
+// What the rail's lines and marks mean, for screen readers (the chips show the swatches).
+const LEGEND = [
+  "Main line: a solid line, dashed after Now",
+  "Education: a solid line",
+  "Work: a double line",
+  "Projects: a solid line in the accent colour",
+  "Milestone: a ring",
+  "Hackathon: a square",
+  "Certificate: a dot",
 ]
 
 const SwatchMark: React.FC<{ kind: Swatch; on?: boolean }> = ({ kind, on }) => (
   <span aria-hidden="true" className={`inline-block shrink-0 ${SWATCH[kind]} ${on ? "border-current! bg-transparent!" : ""}`} />
 )
 
-const pill = (on: boolean) =>
-  `inline-flex h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold sm:h-10 ${on ? "border-ink bg-ink text-bg" : "border-rule bg-transparent text-ink hover:border-ink"}`
+// A chip with nothing to show (the skill picked is used nowhere in its category) looks switched
+// off: dashed and muted, still at full text contrast, and still focusable.
+const pill = (on: boolean, empty = false) =>
+  `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold ${
+    on ? "border-ink bg-ink text-bg" : empty ? "cursor-default border-dashed border-rule text-muted" : "border-rule text-ink hover:border-ink"
+  }`
 
 const headingClass = "font-extrabold tracking-[-0.015em] [font-stretch:118%] focus:outline-none"
 
-// "My journey", the line: its header, the filters (kept in the URL, see query.ts) and the graph. "Now" is
-// site.asOf, the same for every visitor.
+// "My journey", the line: its header, the filters (kept in the URL, see query.ts) and the graph.
+// "Now" is site.asOf, the same for every visitor.
+//
+// On a large enough screen (PINNED) the section is one window tall: the header stays put and the
+// timeline scrolls inside it, under soft fades. Reaching either end of the list carries on
+// scrolling the page. Elsewhere the page scrolls as usual, and the header is a compact bar that
+// sticks to the top of the window while the line is on screen.
 const LineSection: React.FC = () => {
   const [query, update] = useLineQuery()
+  const pinned = useMediaQuery(PINNED)
+  const reduced = useMediaQuery("(prefers-reduced-motion: reduce)")
+  const section = useRef<HTMLElement>(null)
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const line = useMemo(
     () =>
       buildLine(LINE_CONTENT, {
@@ -57,92 +70,147 @@ const LineSection: React.FC = () => {
   const total = LINE_CATEGORIES.reduce((n, c) => n + line.counts[c], 0)
   const all = query.show.length === 0
 
+  // A new filter starts the list at its top: inside the timeline when it scrolls by itself,
+  // otherwise by bringing the top of the section back if the page is already past it.
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    if (pinned) {
+      if (scroller) scroller.scrollTop = 0
+      return
+    }
+    const top = section.current?.getBoundingClientRect().top ?? 0
+    if (top < 0) section.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" })
+    // Only a change of the filters moves anything (not the layout switching, not a new scroller).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line])
+
+  const intro = <p className="mt-2 max-w-[60ch] text-[15px] leading-normal text-muted">{site.lineIntro}</p>
+
   return (
-    <section id="journey" aria-labelledby="journey-heading" className={`${PAGE} pt-10 pb-14`}>
-      <div className="mb-[18px] flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 id="journey-heading" tabIndex={-1} data-section-heading className={`text-[44px] leading-none ${headingClass}`}>
-            My journey
-          </h2>
-          <p className="mt-2 max-w-[52ch] text-[15px] leading-normal text-muted">{site.lineIntro}</p>
+    <section
+      ref={section}
+      id="journey"
+      aria-labelledby="journey-heading"
+      className={`${PAGE} pt-8 pb-14 pin:flex pin:h-[calc(100svh-var(--topbar-h))] pin:flex-col pin:pb-0`}
+    >
+      {/* The header. Unboxed below the pinned layout, so the bar inside can stick for the whole section. */}
+      <div className="contents pin:block pin:flex-none pin:border-b pin:border-rule pin:pb-3">
+        {/* Phones and short screens: this part sticks to the top of the window. */}
+        <div
+          data-line-bar=""
+          className="sticky top-0 z-20 -mx-4 bg-bg px-4 pt-2.5 pb-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-bg after:to-transparent sm:-mx-6 sm:px-6 pin:static pin:mx-0 pin:bg-transparent pin:p-0 pin:after:hidden"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pin:items-end">
+            <div className="min-w-0">
+              <h2 id="journey-heading" tabIndex={-1} data-section-heading className={`text-[22px] leading-none pin:text-[44px] ${headingClass}`}>
+                My journey
+              </h2>
+              {pinned && intro}
+            </div>
+            <div role="group" aria-label="How much to show" className="flex rounded-full border border-rule bg-card p-0.5 pin:p-1">
+              {(
+                [
+                  [false, "Highlights"],
+                  [true, "Everything"],
+                ] as const
+              ).map(([everything, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={query.everything === everything}
+                  onClick={() => query.everything !== everything && update({ everything })}
+                  className={`h-9 rounded-full px-3 text-[13px] font-semibold pin:h-[38px] pin:px-4 pin:text-sm ${query.everything === everything ? "bg-ink text-bg" : "text-ink"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter my journey"
+            className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-4 pin:flex-wrap pin:overflow-visible pin:p-0"
+          >
+            <button type="button" aria-pressed={all} onClick={() => !all && update({ show: [] })} className={pill(all)}>
+              All
+              <span className="font-mono text-[11px] opacity-70">{total}</span>
+            </button>
+            {LINE_CATEGORIES.map((c) => {
+              const on = query.show.includes(c)
+              const empty = line.counts[c] === 0 && !on
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={on}
+                  aria-disabled={empty || undefined}
+                  onClick={() => !empty && update({ show: toggleCategory(query.show, c) })}
+                  className={pill(on, empty)}
+                >
+                  <SwatchMark kind={CHIP_SWATCH[c]} on={on} />
+                  {LABEL[c]}
+                  <span className="font-mono text-[11px] opacity-70">{line.counts[c]}</span>
+                </button>
+              )
+            })}
+          </div>
         </div>
-        <div role="group" aria-label="How much to show" className="flex rounded-full border border-rule bg-card p-1">
-          {(
-            [
-              [false, "Highlights"],
-              [true, "Everything"],
-            ] as const
-          ).map(([everything, label]) => (
+
+        {!pinned && intro}
+        <div className="mt-2 flex min-h-8 flex-wrap items-center gap-2.5 pin:mt-3">
+          <p className="font-mono text-xs text-muted">{filterNote(query)}</p>
+          {query.skill && (
             <button
-              key={label}
               type="button"
-              aria-pressed={query.everything === everything}
-              onClick={() => query.everything !== everything && update({ everything })}
-              className={`h-11 rounded-full px-4 text-sm font-semibold sm:h-[38px] ${query.everything === everything ? "bg-ink text-bg" : "text-ink"}`}
+              onClick={() => update({ skill: null })}
+              className="inline-flex h-11 items-center gap-1.5 rounded-full border border-ink px-3 font-mono text-xs text-ink sm:h-8"
             >
-              {label}
+              Clear skill <span aria-hidden="true">×</span>
             </button>
+          )}
+        </div>
+        {/* Says how many entries a filter left; only changes are read out. */}
+        <p aria-live="polite" className="sr-only">
+          {line.empty
+            ? "No entries match this filter."
+            : `Showing ${shown} ${shown === 1 ? "entry" : "entries"}${query.skill ? ` where I used ${query.skill}` : ""}.`}
+        </p>
+        <ul aria-label="Legend" className="sr-only">
+          {LEGEND.map((text) => (
+            <li key={text}>{text}</li>
           ))}
-        </div>
+        </ul>
       </div>
 
-      <div role="group" aria-label="Filter my journey" className="mb-4 flex flex-wrap gap-2">
-        <button type="button" aria-pressed={all} onClick={() => !all && update({ show: [] })} className={pill(all)}>
-          All
-          <span className="font-mono text-[11px] opacity-70">{total}</span>
-        </button>
-        {LINE_CATEGORIES.map((c) => {
-          const on = query.show.includes(c)
-          return (
-            <button key={c} type="button" aria-pressed={on} onClick={() => update({ show: toggleCategory(query.show, c) })} className={pill(on)}>
-              <SwatchMark kind={CHIP_SWATCH[c]} on={on} />
-              {LABEL[c]}
-              <span className="font-mono text-[11px] opacity-70">{line.counts[c]}</span>
+      {/* The timeline. Scrolls by itself when pinned (so it can be focused and scrolled with the keys). */}
+      <div
+        ref={setScroller}
+        role="region"
+        aria-label="Timeline"
+        tabIndex={pinned ? 0 : undefined}
+        data-line-scroll=""
+        className="pt-5 pin:min-h-0 pin:flex-1 pin:overflow-x-hidden pin:overflow-y-auto pin:overscroll-auto pin:pt-6 pin:pr-3 pin:pb-[72px] pin:[scrollbar-width:thin] pin:mask-[linear-gradient(to_bottom,transparent_0,#000_40px,#000_calc(100%-64px),transparent_100%)]"
+      >
+        {line.empty && (
+          <div className="mb-6 rounded-[4px] border border-dashed border-rule px-4 py-5">
+            <p className="text-[15px]">Nothing on the line matches this filter.</p>
+            <button
+              type="button"
+              onClick={() => update({ show: [], skill: null })}
+              className="mt-3 inline-flex h-11 items-center rounded-full border border-ink px-4 text-sm font-semibold text-ink sm:h-10"
+            >
+              Clear the filters
             </button>
-          )
-        })}
-      </div>
-
-      <div className="mb-3.5 flex flex-wrap items-center gap-2.5">
-        <p className="font-mono text-xs text-muted">{filterNote(query)}</p>
-        {query.skill && (
-          <button
-            type="button"
-            onClick={() => update({ skill: null })}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-ink px-3 font-mono text-xs text-ink sm:h-8"
-          >
-            Clear skill <span aria-hidden="true">×</span>
-          </button>
+          </div>
         )}
+
+        <LineGraph line={line} root={pinned ? scroller : null} />
       </div>
-      {/* Says how many entries a filter left; only changes are read out. */}
-      <p aria-live="polite" className="sr-only">
-        {line.empty ? "No entries match this filter." : `Showing ${shown} ${shown === 1 ? "entry" : "entries"}.`}
-      </p>
-
-      <ul aria-label="Legend" className="mb-7 flex list-none flex-wrap gap-x-[18px] gap-y-2 border-y border-rule py-3.5">
-        {LEGEND.map(([kind, label]) => (
-          <li key={kind} className="inline-flex items-center gap-2 font-mono text-xs text-muted">
-            <SwatchMark kind={kind} />
-            {label}
-          </li>
-        ))}
-      </ul>
-
-      {line.empty && (
-        <div className="mb-6 rounded-[4px] border border-dashed border-rule px-4 py-5">
-          <p className="text-[15px]">Nothing on the line matches this filter.</p>
-          <button
-            type="button"
-            onClick={() => update({ show: [], skill: null })}
-            className="mt-3 inline-flex h-11 items-center rounded-full border border-ink px-4 text-sm font-semibold text-ink sm:h-10"
-          >
-            Clear the filters
-          </button>
-        </div>
-      )}
-
-      <LineGraph line={line} />
     </section>
   )
 }

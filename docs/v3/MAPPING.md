@@ -46,8 +46,9 @@ All stops and both education records are stored, with `slug`, `highlight`, `futu
 
 ## Toolkit (`techStacks.json`)
 
-The 8 groups are the categories; `order` is the position inside a group. The current UI still sorts by name.
-Groq, pgvector and Playwright show a generic icon because the icon set has none for them.
+The 8 groups are the categories, in the order the file first names them; `order` is the position inside
+a group. "Also familiar" is shown as plain text. The toolkit has no icons (the `iconName` field is unused
+by the site) and no self-ratings: each skill shows how many entries of the line use it.
 
 ## Screenshots
 
@@ -55,7 +56,8 @@ Groq, pgvector and Playwright show a generic icon because the icon set has none 
 the `srcset` from that naming (`src/content/images.ts`). Screenshot 1 is also the cover (`imageUrl`,
 `imageAlt`). A cover added in the admin is a single file and gets no `srcset`.
 
-Share cards need PNG or JPEG, so a project with a WebP cover shares `public/og-image.png`.
+Share cards are generated per route at build time (`scripts/og-images.mjs`, into `public/og/`), so
+screenshots are not used as share images.
 `public/project_images/placeholder.svg` stays for a project added without a picture.
 
 Where a shot did not come from the app as deployed or committed (December 2026):

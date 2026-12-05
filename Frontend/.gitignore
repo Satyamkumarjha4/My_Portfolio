@@ -43,3 +43,8 @@ build/
 *.temp
 # Build bookkeeping (which source files went into which chunk)
 .build/
+# Share cards, made by scripts/og-images.mjs before every build
+public/og/
+# Playwright
+test-results/
+playwright-report/

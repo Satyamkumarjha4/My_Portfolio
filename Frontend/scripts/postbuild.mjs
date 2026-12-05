@@ -34,6 +34,15 @@ const files = buildFiles({
 });
 const routes = [...routeMeta(pages, []), ...files.map((f) => f.meta)];
 
+// Every route has its share card (scripts/og-images.mjs, run before the build, into public/og/).
+const { shareImage } = await import('../src/content/meta.ts');
+const noCard = routes.filter((r) => !fs.existsSync(path.join(distDir, shareImage(r.path))));
+if (noCard.length) {
+  console.error(`[postbuild] routes without a share card in dist/og/ (run npm run og-images): ${noCard.map((r) => r.path).join(', ')}`);
+  process.exit(1);
+}
+console.log(`[postbuild] ok: every route has its share card (${routes.length})`);
+
 writeSeoFiles({ distDir, siteUrl, paths: routes.filter((r) => !r.noindex).map((r) => r.path) });
 console.log(`[postbuild] site URL ${siteUrl}: wrote robots.txt and sitemap.xml (${routes.length} URLs)`);
 

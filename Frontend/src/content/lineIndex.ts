@@ -6,13 +6,20 @@
 // Used by the build and by tests, so keep it to erasable TypeScript and use ".ts" on relative imports.
 import { summaryOf } from './derive.ts';
 import { achievementTagline, lineSubtitle, type LineAchievement, type LineProject, type LineTimelineItem, type LineWork } from './line.ts';
-import type { Achievement, Project, TimelineItem, Work } from './schema.ts';
+import type { Achievement, Project, TechStack, TimelineItem, Work } from './schema.ts';
 
 export interface LineIndex {
   projects: LineProject[];
   work: LineWork[];
   timeline: LineTimelineItem[];
   achievements: LineAchievement[];
+  // The toolkit: groups in the order the content first names them, skills by their `order`.
+  toolkit: ToolkitGroup[];
+}
+
+export interface ToolkitGroup {
+  name: string;
+  skills: string[];
 }
 
 export interface FullContent {
@@ -20,7 +27,16 @@ export interface FullContent {
   work: readonly Work[];
   timeline: readonly TimelineItem[];
   achievements: readonly Achievement[];
+  techStacks: readonly TechStack[];
 }
+
+type ToolkitSkill = { name: string; category: string; order?: number };
+
+export const toolkitGroups = (techStacks: readonly ToolkitSkill[]): ToolkitGroup[] => {
+  const groups = new Map<string, ToolkitSkill[]>();
+  for (const t of techStacks) groups.set(t.category, [...(groups.get(t.category) ?? []), t]);
+  return [...groups].map(([name, list]) => ({ name, skills: [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((t) => t.name) }));
+};
 
 // Copies the listed keys that are present (JSON has no undefined, so absent keys stay absent).
 const pick = <T extends object, K extends keyof T>(record: T, keys: readonly K[]): Pick<T, K> => {
@@ -31,7 +47,7 @@ const pick = <T extends object, K extends keyof T>(record: T, keys: readonly K[]
 
 const unique = (lists: readonly (readonly string[] | undefined)[]): string[] => [...new Set(lists.flatMap((l) => l ?? []))];
 
-export const toLineIndex = ({ projects, work, timeline, achievements }: FullContent): LineIndex => ({
+export const toLineIndex = ({ projects, work, timeline, achievements, techStacks }: FullContent): LineIndex => ({
   projects: projects.map((p) => ({
     ...pick(p, ['slug', 'title', 'tier', 'caseStatus', 'code', 'period', 'periodLabel', 'techStack']),
     summary: summaryOf(p),
@@ -49,4 +65,5 @@ export const toLineIndex = ({ projects, work, timeline, achievements }: FullCont
     ...pick(a, ['id', 'slug', 'title', 'date', 'category', 'future', 'highlight']),
     tagline: achievementTagline(a),
   })),
+  toolkit: toolkitGroups(techStacks),
 });

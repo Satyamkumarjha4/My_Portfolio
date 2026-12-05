@@ -1,5 +1,5 @@
 import type React from "react"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef } from "react"
 import { Link, useLocation } from "react-router-dom"
 import type { Card, Line, Row } from "../../../content/line"
 import { currentAnchor, entryPath, lineRowId } from "../../../content/routes"
@@ -15,11 +15,16 @@ const Arrow: React.FC = () => (
     fill="none"
     stroke="currentColor"
     strokeWidth="1.6"
-    className="size-[18px] shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px]"
+    className="size-[18px] shrink-0 text-muted transition-[translate] duration-180 ease-[ease] motion-safe:group-hover:translate-x-[5px] motion-safe:group-focus-visible:translate-x-[5px]"
   >
     <path d="M2 8h11M9 4l4 4-4 4" />
   </svg>
 )
+
+const LIFT = [
+  "hover:border-rule hover:bg-card hover:shadow-[inset_3px_0_0_var(--proj),0_6px_18px_rgb(0_0_0/0.06)] motion-safe:hover:translate-x-1.5",
+  "focus-visible:border-rule focus-visible:bg-card focus-visible:shadow-[inset_3px_0_0_var(--proj),0_6px_18px_rgb(0_0_0/0.06)] motion-safe:focus-visible:translate-x-1.5",
+].join(" ")
 
 // The card passes the line's query to the page it opens, so that page's "Back to my journey" link
 // can return to the same filters.
@@ -27,7 +32,10 @@ const RowCard: React.FC<{ card: Card; search: string }> = ({ card, search }) => 
   <Link
     to={entryPath(card)}
     state={{ lineSearch: search } satisfies FromLine}
-    className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl border border-transparent px-2.5 py-2.5 text-ink no-underline hover:border-[rgb(127_127_127/0.4)] hover:bg-card focus-visible:bg-card sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-4 sm:py-3"
+    data-card=""
+    // Hover and keyboard focus: the card lifts onto its own background with an accent bar on the
+    // left, and slides right a little (only that part is left out for people who ask for less motion).
+    className={`group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl border border-transparent px-2.5 py-2.5 text-ink no-underline transition-[background-color,border-color,box-shadow,translate] duration-180 ease-[ease] sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-4 sm:py-3 ${LIFT}`}
   >
     <span className="min-w-0">
       <span className="mb-1 block font-mono text-[11px] tracking-[0.06em] text-muted">{card.tag}</span>
@@ -51,7 +59,8 @@ const RowBody: React.FC<{ row: Row; search: string }> = ({ row, search }) => {
       return <h3 className="pt-[18px] pb-1.5 text-[32px] leading-none font-extrabold tracking-[-0.02em] text-muted [font-stretch:125%] sm:text-[40px]">{row.year}</h3>
     case "merge":
       return (
-        <p className="font-mono text-xs text-muted">
+        // Quieter than a card: 70% opacity, in ink so the text stays above 4.5:1.
+        <p className="font-mono text-xs text-ink opacity-70">
           {row.title} · merged back · {row.month}
         </p>
       )
@@ -63,97 +72,54 @@ const RowBody: React.FC<{ row: Row; search: string }> = ({ row, search }) => {
 const minHeight = (row: Row) =>
   row.type === "year" ? "min-h-[72px]" : row.type === "merge" ? "min-h-9" : row.card.major ? "min-h-[88px]" : "min-h-[72px]"
 
-// A row that a filter just removed: drawn for a moment where it was, fading out (see below).
-interface Leaving {
-  row: Row
-  // Its place before the change, from the top of the list then.
-  top: number
-  height: number
-}
-
 // Rows arriving together in view enter one after another, 40ms apart, at most this many steps.
-const STAGGER_STEPS = 6
-const MOVE = { duration: 200, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }
-
-const canAnimate = () => typeof Element !== "undefined" && typeof Element.prototype.animate === "function"
+const STAGGER_STEPS = 14
+// Where a row lands under the fade at the top of the scrolling timeline.
+const ROW_OFFSET = 48
 
 // The rows of the line, newest first: an ordered list whose entries are real links. The rail
 // column on the left is decoration.
 //
-// Motion (none at all for people who ask for less):
-//   - as a row comes into view it is marked data-seen and its stop, card and branch draw in (CSS:
-//     index.css, "The line in motion"); the main line follows the scroll;
-//   - when a filter or Highlights/Everything changes the rows, the rows that stay slide from where
-//     they were to where they are (FLIP), the rows that go fade out where they were, and the new ones
-//     come in as rows do on scroll. Transforms and opacity only: the page does not scroll.
-const LineGraph: React.FC<{ line: Line }> = ({ line }) => {
+// `root` is the element the timeline scrolls in (LineSection, when pinned), or null when the page
+// itself scrolls.
+//
+// Motion (none at all for people who ask for less): as a row comes into view it is marked
+// data-seen, and its card fades up while its stop and branch draw in (CSS: index.css, "The line in
+// motion"); the main line follows the scroll. A new line (a filter, Highlights/Everything) comes
+// in the same way. Transforms and opacity only, and nothing is hidden from find-in-page.
+const LineGraph: React.FC<{ line: Line; root: HTMLElement | null }> = ({ line, root }) => {
   const list = useRef<HTMLOListElement>(null)
   const { search, hash } = useLocation()
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)")
   const motion = !reduced && typeof IntersectionObserver !== "undefined"
 
-  // FLIP, first half. When the rows change, this render still has the old ones on screen: note where
-  // each was, and keep the rows that are going so they can fade out in place. (Setting state while
-  // rendering is React's pattern for state derived from a prop change; the DOM is only read.)
-  const [shown, setShown] = useState(line)
-  const [leaving, setLeaving] = useState<Leaving[]>([])
-  // Before a change: where the list was on screen, and where each row was (screen y).
-  const before = useRef<{ top: number; rows: Map<string, number> } | null>(null)
-  if (shown !== line) {
-    setShown(line)
-    const ol = list.current
-    if (motion && canAnimate() && ol) {
-      const top = ol.getBoundingClientRect().top
-      const places = new Map<string, { top: number; height: number }>()
-      for (const li of ol.querySelectorAll<HTMLElement>(":scope > li:not([data-leaving])")) {
-        const r = li.getBoundingClientRect()
-        places.set(li.dataset.key ?? "", { top: r.top - top, height: r.height })
-      }
-      before.current = { top, rows: new Map([...places].map(([k, p]) => [k, p.top + top])) }
-      const staying = new Set(line.rows.map(rowKey))
-      setLeaving(shown.rows.filter((r) => !staying.has(rowKey(r)) && places.has(rowKey(r))).map((row) => ({ row, ...places.get(rowKey(row))! })))
-    } else if (leaving.length) setLeaving([])
-  }
-
-  // FLIP, second half: the new rows are in place but not yet painted.
-  useLayoutEffect(() => {
-    const ol = list.current
-    const old = before.current
-    before.current = null
-    if (!ol || !old) return
-    // The list itself may have moved (the "nothing matches" note above it comes and goes).
-    const moved = old.top - ol.getBoundingClientRect().top
-    const fades: Promise<unknown>[] = []
-    for (const li of ol.querySelectorAll<HTMLElement>(":scope > li")) {
-      if (li.hasAttribute("data-leaving")) {
-        // Exactly where it was on screen.
-        li.style.top = `${Number(li.dataset.top) + moved}px`
-        fades.push(li.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { ...MOVE, fill: "forwards" }).finished.catch(() => undefined))
-        continue
-      }
-      const from = old.rows.get(li.dataset.key ?? "")
-      if (from === undefined) continue
-      const dy = from - li.getBoundingClientRect().top
-      if (Math.abs(dy) >= 1) li.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], MOVE)
-    }
-    if (fades.length) {
-      const these = leaving
-      Promise.all(fades).then(() => setLeaving((now) => (now === these ? [] : now)))
-    }
-  }, [line, leaving])
-
-  // Back from a case file (/#journey-project-socra): App's ScrollToTop scrolls to the row; keyboard
-  // focus goes to its link, so the reader carries on from where they left.
+  // Back from a case file (/#journey-project-socra): App's ScrollToTop scrolled the row to the top
+  // of the window. When the timeline scrolls by itself, the section goes to the top instead, with
+  // the row at the top of the timeline. Keyboard focus goes to the row's link, so the reader carries
+  // on from where they left.
   useEffect(() => {
     const id = currentAnchor(decodeURIComponent(hash.slice(1)))
     if (!id.startsWith("journey-")) return
-    document.getElementById(id)?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true })
-  }, [hash])
+    const li = document.getElementById(id)
+    if (!li) return
+    if (root) {
+      document.getElementById("journey")?.scrollIntoView({ block: "start" })
+      root.scrollTop += li.getBoundingClientRect().top - root.getBoundingClientRect().top - ROW_OFFSET
+    }
+    li.querySelector<HTMLElement>("a")?.focus({ preventScroll: true })
+  }, [hash, root])
 
-  // Rows come in as they scroll into view: data-seen, with a small stagger when several arrive at once.
-  useEffect(() => {
+  // Rows come in as they scroll into view (of the timeline, or of the window): data-seen, with a
+  // small stagger when several arrive at once. A new line starts over, before it is painted.
+  const drawn = useRef<Line | null>(null)
+  useLayoutEffect(() => {
     const ol = list.current
     if (!ol || !motion) return
+    const rows = [...ol.querySelectorAll<HTMLElement>(":scope > li")]
+    if (drawn.current !== line) {
+      drawn.current = line
+      for (const li of rows) delete li.dataset.seen
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         let step = 0
@@ -165,11 +131,11 @@ const LineGraph: React.FC<{ line: Line }> = ({ line }) => {
           observer.unobserve(li)
         }
       },
-      { rootMargin: "0px 0px -8% 0px" },
+      { root, rootMargin: "0px 0px -8% 0px" },
     )
-    for (const li of ol.querySelectorAll<HTMLElement>(":scope > li:not([data-seen])")) observer.observe(li)
+    for (const li of rows) if (!("seen" in li.dataset)) observer.observe(li)
     return () => observer.disconnect()
-  }, [line, motion])
+  }, [line, motion, root])
 
   return (
     <ol
@@ -186,25 +152,8 @@ const LineGraph: React.FC<{ line: Line }> = ({ line }) => {
           id={row.type === "stop" || row.type === "branch" ? lineRowId(row.card) : undefined}
           data-key={rowKey(row)}
           data-row={row.type}
-          className={`flex items-stretch ${minHeight(row)}`}
-        >
-          <Rail segments={row.segments} />
-          <div data-body="" className="flex min-w-0 flex-1 items-center py-1 pl-1 sm:pl-2">
-            <RowBody row={row} search={search} />
-          </div>
-        </li>
-      ))}
-      {/* Rows a filter just removed, fading out where they were. Not part of the list for anyone else. */}
-      {leaving.map(({ row, top, height }) => (
-        <li
-          key={`leaving-${rowKey(row)}`}
-          aria-hidden="true"
-          inert
-          data-leaving=""
-          data-seen=""
-          data-top={top}
-          style={{ position: "absolute", left: 0, right: 0, top, height }}
-          className="pointer-events-none flex items-stretch"
+          // Room for the sticky bar above a row a link jumps to (the timeline's own fade when pinned).
+          className={`flex scroll-mt-32 items-stretch pin:scroll-mt-12 ${minHeight(row)}`}
         >
           <Rail segments={row.segments} />
           <div data-body="" className="flex min-w-0 flex-1 items-center py-1 pl-1 sm:pl-2">

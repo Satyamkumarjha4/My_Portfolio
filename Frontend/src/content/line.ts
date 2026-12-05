@@ -49,7 +49,7 @@ export interface Card {
   line: LineKey;
   category: LineCategory | 'always';
   status: 'active' | 'solved' | 'learning' | 'restricted' | 'record' | 'future';
-  title: string; // as the line shows it (a major project adds its status)
+  title: string; // as the line shows it (a role may follow: "hackCBS 8.0 · team lead"; a status never does)
   name: string; // the record's own name
   tag: string; // the small line above the title, e.g. "PROJECT · ACTIVE"
   subtitle: string;
@@ -77,7 +77,7 @@ export interface Line {
   lanes: number; // how many lanes to draw, the main line included
   nowRow: number;
   empty: boolean; // nothing but "Now" passed the filters
-  counts: Record<LineCategory, number>; // all entries per category, filtered or not
+  counts: Record<LineCategory, number>; // entries per category with the skill filter applied, whatever the categories picked
 }
 
 interface Entry {
@@ -139,7 +139,7 @@ const projectItems = (projects: readonly LineProject[]): Span[] =>
       tie: p.code ?? p.slug,
       card: {
         ref: p.slug, source: 'project' as const, line: 'proj' as const, category: 'proj' as const, status: p.caseStatus,
-        title: major ? `${p.title} · ${p.caseStatus}` : p.title, name: p.title, tag: branchTag('proj', p.caseStatus),
+        title: p.title, name: p.title, tag: branchTag('proj', p.caseStatus),
         subtitle: summaryOf({ summary: p.summary, description: p.description ?? '' }), when: periodText(p), major,
       },
     }];
@@ -248,21 +248,39 @@ type Event = { t: number; rank: number } & (
   | { type: 'promotion'; placed: Placed; card: Card }
 );
 
+// Every entry of the line but "Now", in the content's order.
+const lineEntries = (content: LineContent): Item[] => [
+  ...timelineItems(content.timeline, content.work),
+  ...achievementItems(content.achievements),
+  ...workItems(content.work),
+  ...projectItems(content.projects),
+];
+
+// How many entries of the line use each skill (the toolkit's numbers): a function of the skill's
+// name, matched as the skill filter matches it (case and punctuation do not matter).
+export const skillUsage = (content: LineContent): ((skill: string) => number) => {
+  const entries = lineEntries(content);
+  return (skill) => {
+    const wanted = normalise(skill);
+    return entries.filter((e) => e.skills.has(wanted)).length;
+  };
+};
+
+// The same skill, however it is written ("Node.js", "node js").
+export const sameSkill = (a: string, b: string): boolean => normalise(a) === normalise(b);
+
 export const buildLine = (content: LineContent, { filter, skill, detail = 'highlights' }: LineOptions = {}): Line => {
   const now = content.site.asOf;
   const nowMonth = monthIndex(now);
   const nowStop = nowItem(content.site, now);
-  const entries: Item[] = [
-    ...timelineItems(content.timeline, content.work),
-    ...achievementItems(content.achievements),
-    ...workItems(content.work),
-    ...projectItems(content.projects),
-  ];
-
-  const counts = Object.fromEntries(LINE_CATEGORIES.map((c) => [c, entries.filter((e) => e.card.category === c).length])) as Record<LineCategory, number>;
+  const entries = lineEntries(content);
 
   const categories = filter?.length ? new Set<string>(filter) : null;
   const wanted = skill ? normalise(skill) : null;
+  // What each chip would show: the skill filter applies, the category filter does not.
+  const counts = Object.fromEntries(
+    LINE_CATEGORIES.map((c) => [c, entries.filter((e) => e.card.category === c && (!wanted || e.skills.has(wanted))).length]),
+  ) as Record<LineCategory, number>;
   const visible = entries.filter(
     (e) =>
       (!categories || categories.has(e.card.category)) &&

@@ -1,8 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { absoluteUrl, DEFAULT_OG_IMAGE, notFoundMeta, ROUTE_JSON_LD_ID, routeJsonLd, serializeJsonLd } from '../src/content/meta.ts';
-
-export const OG_IMAGE_PATH = DEFAULT_OG_IMAGE;
+import { absoluteUrl, notFoundMeta, ROUTE_JSON_LD_ID, routeJsonLd, serializeJsonLd, shareImage } from '../src/content/meta.ts';
 
 const escapeHtml = (value) =>
   String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -16,14 +14,15 @@ const replaceOne = (html, pattern, replacement, label) => {
 
 export const canonicalFor = (siteUrl, pagePath) => `${siteUrl}${pagePath}`;
 
-// `page` is a RouteMeta (src/content/meta.ts): path, title, description and, for routes with a
-// share image of their own (the projects), image + imageAlt. `noindex` adds a robots meta tag.
+// `page` is a RouteMeta (src/content/meta.ts): path, title, description, and the share card's
+// text (imageAlt; the card is shareImage(path)). `noindex` adds a robots meta tag.
 // `preload` lists /assets/... JavaScript files the route needs at once (a lazily loaded page).
 export const renderRoutePage = (template, { siteUrl, page, noindex = false, preload = [] }) => {
   const url = canonicalFor(siteUrl, page.path);
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
-  const image = escapeHtml(absoluteUrl(siteUrl, page.image ?? OG_IMAGE_PATH));
+  const image = escapeHtml(absoluteUrl(siteUrl, shareImage(page.path)));
+  const alt = escapeHtml(page.imageAlt ?? page.title);
 
   let html = template;
   html = replaceOne(html, /<title>[^<]*<\/title>/, `<title>${title}</title>`, '<title>');
@@ -37,15 +36,8 @@ export const renderRoutePage = (template, { siteUrl, page, noindex = false, prel
   html = replaceOne(html, /<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${title}" />`, 'twitter:title');
   html = replaceOne(html, /<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${description}" />`, 'twitter:description');
   html = replaceOne(html, /<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${image}" />`, 'twitter:image');
-  if (page.image) {
-    // The template describes the default 1200x630 card. Other images have other sizes, and
-    // both tags are optional, so they are dropped rather than left wrong.
-    const alt = escapeHtml(page.imageAlt ?? page.title);
-    html = replaceOne(html, /<meta property="og:image:alt" content="[^"]*" \/>/, `<meta property="og:image:alt" content="${alt}" />`, 'og:image:alt');
-    html = replaceOne(html, /[ \t]*<meta property="og:image:width" content="[^"]*" \/>\r?\n?/, '', 'og:image:width');
-    html = replaceOne(html, /[ \t]*<meta property="og:image:height" content="[^"]*" \/>\r?\n?/, '', 'og:image:height');
-  }
-  // A project page also describes itself as software, next to the site-wide Person data.
+  html = replaceOne(html, /<meta property="og:image:alt" content="[^"]*" \/>/, `<meta property="og:image:alt" content="${alt}" />`, 'og:image:alt');
+  // Structured data: the Person on the home page, a project page as software (meta.ts routeJsonLd).
   const jsonLd = routeJsonLd(page, siteUrl);
   if (jsonLd) {
     html = replaceOne(html, /<\/head>/, `  <script type="application/ld+json" id="${ROUTE_JSON_LD_ID}">${serializeJsonLd(jsonLd)}</script>\n  </head>`, '</head>');

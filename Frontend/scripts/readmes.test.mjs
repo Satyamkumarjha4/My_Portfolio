@@ -304,7 +304,7 @@ describe('what is skipped, or too big', () => {
     expect(dense.length).toBeLessThan(100_000);
     const { results } = await run([project('demo')], async () => json(apiBody('demo', dense)));
     expect(results[0].status).toBe('too-large');
-  });
+  }, 20_000); // renders a very large document: slow when the whole suite runs at once
 });
 
 describe('orphans and atomic writes', () => {

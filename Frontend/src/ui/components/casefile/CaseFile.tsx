@@ -1,5 +1,5 @@
 import type React from "react"
-import { useEffect, useId, useLayoutEffect, useRef } from "react"
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import { SHEET_LABEL, SHEETS, type FileDoc, type SheetId } from "../../../content/files"
 import type { ReadmeCache } from "../../../content/readme/cache"
 import { useSheetFlip } from "./flip"
@@ -78,6 +78,35 @@ const CaseFile: React.FC<Props> = ({ doc, sheet, onSheet, nextFile, readme, link
   }, [index])
   useSheetFlip(index, paper, flipHost)
 
+  // The sheet tabs scroll sideways when they do not fit (phones): a fade marks each edge with more
+  // tabs past it, and the open sheet's tab is always scrolled into view.
+  const strip = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState({ before: false, after: false })
+  const measure = useCallback(() => {
+    const el = strip.current
+    if (!el) return
+    const before = el.scrollLeft > 1
+    const after = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setMore((m) => (m.before === before && m.after === after ? m : { before, after }))
+  }, [])
+  useLayoutEffect(() => {
+    const el = strip.current
+    const tab = tabs.current[index]
+    if (!el || !tab) return
+    const pad = 32 // clear of the fade
+    if (tab.offsetLeft < el.scrollLeft + pad) el.scrollLeft = tab.offsetLeft - pad
+    else if (tab.offsetLeft + tab.offsetWidth > el.scrollLeft + el.clientWidth - pad) el.scrollLeft = tab.offsetLeft + tab.offsetWidth - el.clientWidth + pad
+    measure()
+  }, [index, measure])
+  useEffect(() => {
+    const el = strip.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [measure])
+  const fade = `linear-gradient(to right, ${more.before ? "transparent, #000 32px" : "#000, #000"}, ${more.after ? "#000 calc(100% - 32px), transparent" : "#000"})`
+
   useEffect(() => {
     if (!fromFoot.current) return
     fromFoot.current = false
@@ -121,10 +150,15 @@ const CaseFile: React.FC<Props> = ({ doc, sheet, onSheet, nextFile, readme, link
         <div aria-hidden="true" className="absolute top-6 right-[22px] bottom-[22px] left-[34px] hidden -rotate-[0.8deg] rounded-[3px] border border-file-paper-edge bg-file-paper-back min-[480px]:block" />
 
         <div
+          ref={strip}
           role="tablist"
           aria-label="Sheets"
           data-paper=""
+          data-more-before={more.before || undefined}
+          data-more-after={more.after || undefined}
           onKeyDown={onKeyDown}
+          onScroll={measure}
+          style={more.before || more.after ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
           className="relative z-[1] -mb-px flex shrink-0 gap-1.5 overflow-x-auto overflow-y-hidden [scrollbar-width:thin] min-[480px]:pl-14"
         >
           {sheets.map((s, i) => {

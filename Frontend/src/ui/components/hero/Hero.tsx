@@ -18,7 +18,12 @@ const Hero: React.FC = () => {
   const [first, rest] = splitName(site.name)
 
   return (
-    <section id="top" aria-labelledby="hero-name" className={`${PAGE} flex flex-wrap items-center gap-12 pt-10 pb-10 sm:pt-16`}>
+    // One window tall below the top bar, its content centred, with a cue to scroll at the bottom.
+    <section
+      id="top"
+      aria-labelledby="hero-name"
+      className={`${PAGE} relative flex min-h-[calc(100svh-var(--topbar-h))] flex-wrap content-center items-center gap-12 pt-10 pb-24 sm:pb-[110px]`}
+    >
       <div className="min-w-0 flex-[999_1_560px]">
         <p className="mb-[18px] flex items-center gap-2.5 font-mono text-[13px] text-muted">
           <span aria-hidden="true" className="inline-block size-3.5 shrink-0 rounded-full border-4 border-work bg-bg" />
@@ -47,6 +52,16 @@ const Hero: React.FC = () => {
         </div>
       </div>
       <PhotoStack photos={site.photos} />
+      {/* Not on short screens, where it would sit on the content. */}
+      <SectionLink
+        id="journey"
+        className="absolute bottom-5 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 rounded-sm px-2 py-1 font-mono text-xs text-muted no-underline hover:text-ink sm:bottom-7 [@media(max-height:599.98px)]:hidden"
+      >
+        Scroll to ride the line
+        <span aria-hidden="true" className="relative block h-9 w-0.5 overflow-hidden bg-linear-to-b from-ink to-transparent">
+          <span className="hero-cue absolute inset-0 bg-bg" />
+        </span>
+      </SectionLink>
     </section>
   )
 }

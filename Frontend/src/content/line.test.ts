@@ -224,7 +224,7 @@ describe('buildLine: filters', () => {
   it('gives each card its tag line and its own name, as the prototype words them', () => {
     const tagged = build(c)
     const byRef = Object.fromEntries(cards(tagged.rows).map((r) => [`${r.type}:${r.card.ref}`, r.card]))
-    expect(byRef['branch:ml']).toMatchObject({ tag: 'PROJECT · SOLVED', name: 'ML', title: 'ML · solved' })
+    expect(byRef['branch:ml']).toMatchObject({ tag: 'PROJECT · SOLVED', name: 'ML', title: 'ML' })
     expect(byRef['branch:web']).toMatchObject({ tag: 'PROJECT · LEARNING', name: 'WEB' })
     expect(byRef['branch:acme']).toMatchObject({ tag: 'WORK · RESTRICTED FILE', name: 'acme' })
     expect(byRef['stop:hack'].tag).toBe('HACKATHON')
@@ -244,14 +244,19 @@ describe('buildLine: filters', () => {
     expect(rows[indexOf(rows, 'merge', 'ml')]).toMatchObject({ title: 'ML', source: 'project' })
   })
 
-  it('titles a major project with its status', () => {
+  it('keeps the status out of the title (the tag line says it)', () => {
     const titles = Object.fromEntries(cards(build(c).rows).map((r) => [r.card.ref, r.card.title]))
-    expect(titles.ml).toBe('ML · solved')
+    expect(titles.ml).toBe('ML')
     expect(titles.web).toBe('WEB')
   })
 
-  it('counts every entry per category, whatever the filter', () => {
+  it('counts every entry per category, whatever categories are picked', () => {
     expect(build(c, { filter: ['cert'] }).counts).toEqual({ career: 2, edu: 2, proj: 2, hack: 1, cert: 1 })
+  })
+
+  it('counts only the entries that use the skill when a skill is picked', () => {
+    expect(build(c, { skill: 'Python' }).counts).toEqual({ career: 0, edu: 0, proj: 1, hack: 1, cert: 0 })
+    expect(build(c, { skill: 'Python', filter: ['cert'] }).counts).toEqual({ career: 0, edu: 0, proj: 1, hack: 1, cert: 0 })
   })
 
   it('is empty, with only "Now", when nothing matches', () => {

@@ -325,7 +325,7 @@ describe('a case file: back to the line', () => {
 
 describe('a case file: unknown paths', () => {
   it.each(['/projects/nope', '/projects/binge-plus', '/work/nope', '/work/astro/nope', '/work/vcare/gateway', '/file/nope', '/file/astro'])('%s is a 404', async (path) => {
-    await renderApp(path, async () => screen.findByRole('heading', { level: 1, name: '404' }, LAZY))
+    await renderApp(path, async () => screen.findByRole('heading', { level: 1, name: 'Off the line.' }, LAZY))
     expect(document.title).toMatch(/^Page not found/)
   })
 })
@@ -351,7 +351,7 @@ describe('a case file: the frame', () => {
   })
 
   it('does not lock the page on a 404', async () => {
-    await renderApp('/file/nope', async () => screen.findByRole('heading', { level: 1, name: '404' }, LAZY))
+    await renderApp('/file/nope', async () => screen.findByRole('heading', { level: 1, name: 'Off the line.' }, LAZY))
     expect(document.documentElement).not.toHaveClass('casefile-open')
   })
 

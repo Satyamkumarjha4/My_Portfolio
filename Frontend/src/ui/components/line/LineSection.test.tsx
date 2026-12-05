@@ -9,7 +9,7 @@ import { entryPath } from '../../../content/routes'
 import { FILES } from '../casefile/data'
 import { site } from '../../../config/site'
 import { MockIntersectionObserver } from '../../../test/intersection'
-import { animations } from '../../../test/animate'
+import { CATEGORY_LABEL, PINNED } from './query'
 
 // The current URL, and Back / Forward buttons, so tests can see and drive the history.
 let location = { pathname: '', search: '', hash: '' }
@@ -44,6 +44,8 @@ const rowLinks = () => within(list()).getAllByRole('link')
 const chip = (name: RegExp) => within(screen.getByRole('group', { name: 'Filter my journey' })).getByRole('button', { name })
 const view = (name: string) => within(screen.getByRole('group', { name: 'How much to show' })).getByRole('button', { name })
 const live = () => document.querySelector('[aria-live="polite"]') as HTMLElement
+const LINE_CATEGORIES_OF = (counts: Record<string, number>) =>
+  Object.entries(counts).map(([c, n]) => [CATEGORY_LABEL[c as keyof typeof CATEGORY_LABEL], n] as const)
 
 describe('the line: rendering from buildLine', () => {
   it('draws one list item per row and one link per card, in order, with what each card says', () => {
@@ -90,7 +92,7 @@ describe('the line: rendering from buildLine', () => {
     const car = rowLinks().find((a) => a.getAttribute('href') === '/projects/car')!
     expect(socra.closest('li')!.className).toContain('min-h-[88px]')
     expect(car.closest('li')!.className).toContain('min-h-[72px]')
-    expect(within(socra).getByText('Socra · active').className).toContain('text-[19px]')
+    expect(within(socra).getByText('Socra').className).toContain('text-[19px]')
   })
 
   it('puts "Now" at site.asOf, whatever the visitor\'s clock says', () => {
@@ -112,7 +114,7 @@ describe('the line: where each entry opens', () => {
   it('projects open their page, companies /work/:company, everything else /file/:slug', () => {
     renderLine('/?view=all')
     const href = (ref: string) => rowLinks().find((a) => a.textContent!.includes(ref))!.getAttribute('href')
-    expect(href('Socra · active')).toBe('/projects/socra')
+    expect(href('Socra')).toBe('/projects/socra')
     expect(href('Car price predictor')).toBe('/projects/car')
     expect(href('vCare Denmark · GenAI trainee')).toBe('/work/vcare')
     expect(href('Promoted to software developer')).toBe('/work/astro')
@@ -168,6 +170,25 @@ describe('the line: filters', () => {
     expect(chip(/^Certifications/)).toHaveTextContent(`Certifications${counts.cert}`)
     expect(chip(/^All/)).toHaveTextContent(`All${Object.values(counts).reduce((a, b) => a + b, 0)}`)
     expect(chip(/^All/)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('counts only what uses the skill picked; a chip with nothing left looks off but stays focusable', async () => {
+    renderLine('/?skill=LangGraph')
+    const { counts } = expected({ skill: 'LangGraph' })
+    expect(chip(/^Projects/)).toHaveTextContent(`Projects${counts.proj}`)
+    expect(chip(/^All/)).toHaveTextContent(`All${Object.values(counts).reduce((a, b) => a + b, 0)}`)
+    const empty = LINE_CATEGORIES_OF(counts).filter(([, n]) => n === 0)
+    expect(empty.length).toBeGreaterThan(0)
+    for (const [label] of empty) {
+      const button = chip(new RegExp(`^${label}`))
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      expect(button).not.toBeDisabled()
+      button.focus()
+      expect(document.activeElement).toBe(button)
+      const before = location.search
+      await userEvent.click(button)
+      expect(location.search).toBe(before)
+    }
   })
 
   it('combines categories, keeps "Now" and the main line, and says what it shows', async () => {
@@ -303,9 +324,12 @@ describe('the line: motion', () => {
   it('staggers rows that come into view together by 40ms each, capped', () => {
     renderLine()
     const observer = MockIntersectionObserver.live[0]
-    const rows = within(list()).getAllByRole('listitem').slice(0, 10)
+    const rows = within(list()).getAllByRole('listitem').slice(0, 17)
     act(() => observer.trigger(rows.map((li) => [li, true] as [Element, boolean])))
-    expect(rows.map((li) => li.style.getPropertyValue('--stagger'))).toEqual(['0ms', '40ms', '80ms', '120ms', '160ms', '200ms', '240ms', '240ms', '240ms', '240ms'])
+    const steps = rows.map((li) => li.style.getPropertyValue('--stagger'))
+    expect(steps.slice(0, 4)).toEqual(['0ms', '40ms', '80ms', '120ms'])
+    // Capped at 14 steps.
+    expect(steps.slice(14)).toEqual(['560ms', '560ms', '560ms'])
   })
 
   it('hides nothing from find-in-page or screen readers while rows wait to come in', () => {
@@ -330,97 +354,98 @@ describe('the line: motion', () => {
   })
 })
 
-// A stand-in layout: each row of the list is 50px below the one before it.
-const rowLayout = () =>
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-    const at = this.tagName === 'LI' && this.parentElement ? [...this.parentElement.children].indexOf(this) * 50 : 0
-    return { top: at, bottom: at + 50, left: 0, right: 0, width: 0, height: 50, x: 0, y: at, toJSON: () => ({}) } as DOMRect
+describe('the line: a new line comes in like the first', () => {
+  it('filters to exactly the filtered line, with nothing left behind', async () => {
+    renderLine()
+    await userEvent.click(chip(/Hackathons/))
+    const want = expected({ filter: ['hack'] })
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(want.rows.length)
+    expect(list().querySelectorAll('li')).toHaveLength(want.rows.length)
+    expect(rowLinks().map((a) => a.getAttribute('href'))).toEqual(cardsOf(want.rows).map(entryPath))
   })
 
-describe('the line: rows moving when the filters change', () => {
-  it('still filters as before: the rows on show are exactly the filtered line, the leaving ones are not in the list', async () => {
-    const anim = animations()
-    const layout = rowLayout()
-    try {
-      renderLine()
-      await userEvent.click(chip(/Hackathons/))
-      const want = expected({ filter: ['hack'] })
-      // Only the rows of the new line are list items (the leaving ones are aria-hidden and inert).
-      expect(within(list()).getAllByRole('listitem')).toHaveLength(want.rows.length)
-      expect(rowLinks().map((a) => a.getAttribute('href'))).toEqual(cardsOf(want.rows).map(entryPath))
-      const leaving = list().querySelectorAll('li[data-leaving]')
-      const key = (r: Row) => (r.type === 'year' ? `year-${r.year}` : r.type === 'merge' ? `merge-${r.source}-${r.ref}` : `${r.type}-${r.card.source}-${r.card.ref}`)
-      const staying = new Set(want.rows.map(key))
-      expect([...leaving].map((li) => li.getAttribute('data-key') ?? li.textContent)).toHaveLength(expected().rows.filter((r) => !staying.has(key(r))).length)
-      for (const li of leaving) {
-        expect(li).toHaveAttribute('aria-hidden', 'true')
-        expect(li).toHaveAttribute('inert')
-      }
-      // They fade and slide out where they were…
-      const fades = anim.calls.filter((c) => (c.el as HTMLElement).hasAttribute('data-leaving'))
-      expect(fades).toHaveLength(leaving.length)
-      expect(fades[0].keyframes.at(-1)).toMatchObject({ opacity: 0 })
-      // …and are gone once they have faded.
-      await act(async () => fades.forEach((f) => f.finish()))
-      expect(list().querySelectorAll('li[data-leaving]')).toHaveLength(0)
-    } finally {
-      anim.restore()
-      layout.mockRestore()
-    }
+  it('plays the rows in again after a filter or Highlights/Everything, rows that stay included', async () => {
+    renderLine()
+    const first = within(list()).getAllByRole('listitem')
+    act(() => MockIntersectionObserver.live[0].trigger(first.map((li) => [li, true] as [Element, boolean])))
+    expect(first.every((li) => li.hasAttribute('data-seen'))).toBe(true)
+    await userEvent.click(view('Everything'))
+    const rows = within(list()).getAllByRole('listitem')
+    expect(rows.some((li) => li.hasAttribute('data-seen'))).toBe(false)
+    const observer = MockIntersectionObserver.live.at(-1)!
+    expect(rows.every((li) => observer.elements.has(li))).toBe(true)
+    act(() => observer.trigger(rows.slice(0, 3).map((li) => [li, true] as [Element, boolean])))
+    expect(rows.slice(0, 3).every((li) => li.hasAttribute('data-seen'))).toBe(true)
   })
 
-  it('slides the rows that stay from where they were (FLIP), and never scrolls the page', async () => {
-    const anim = animations()
-    const layout = rowLayout()
-    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-    try {
-      renderLine()
-      const target = expected({ filter: ['hack'] }).rows.find((r) => r.type === 'stop')!
-      const key = (r: Row) => ('card' in r ? `${r.type}-${r.card.source}-${r.card.ref}` : '')
-      const before = expected().rows.findIndex((r) => key(r) === key(target))
-      const after = expected({ filter: ['hack'] }).rows.findIndex((r) => key(r) === key(target))
-      await userEvent.click(chip(/Hackathons/))
-      const li = list().querySelector(`li[data-key="${key(target)}"]`)!
-      const move = anim.calls.find((c) => c.el === li)!
-      expect(move.keyframes[0]).toEqual({ transform: `translateY(${(before - after) * 50}px)` })
-      expect(move.keyframes[1]).toEqual({ transform: 'none' })
-      expect(scrollTo).not.toHaveBeenCalled()
-    } finally {
-      anim.restore()
-      layout.mockRestore()
-      scrollTo.mockRestore()
-    }
+  it('watches rows against the window when the page scrolls (no scroller of its own)', () => {
+    renderLine()
+    expect(MockIntersectionObserver.live[0].root).toBeNull()
   })
 
-  it('Highlights ↔ Everything moves the rows the same way', async () => {
-    const anim = animations()
-    const layout = rowLayout()
-    try {
-      renderLine()
-      await userEvent.click(view('Everything'))
-      expect(within(list()).getAllByRole('listitem')).toHaveLength(expected({ detail: 'everything' }).rows.length)
-      expect(anim.calls.some((c) => (c.keyframes[0] as Keyframe).transform?.toString().startsWith('translateY('))).toBe(true)
-    } finally {
-      anim.restore()
-      layout.mockRestore()
-    }
-  })
-
-  it('moves nothing for people who ask for less motion: the new rows are simply there', async () => {
-    const anim = animations()
-    const layout = rowLayout()
+  it('does not move the page for people who ask for less motion: the new rows are simply there', async () => {
     const original = window.matchMedia
     window.matchMedia = vi.fn((q: string) => ({ ...original(q), matches: q.includes('reduce') })) as typeof window.matchMedia
     try {
       renderLine()
       await userEvent.click(chip(/Hackathons/))
-      expect(anim.calls).toHaveLength(0)
-      expect(list().querySelectorAll('li[data-leaving]')).toHaveLength(0)
+      expect(MockIntersectionObserver.live).toHaveLength(0)
       expect(within(list()).getAllByRole('listitem')).toHaveLength(expected({ filter: ['hack'] }).rows.length)
     } finally {
       window.matchMedia = original
-      anim.restore()
-      layout.mockRestore()
     }
+  })
+})
+
+describe('the line: pinned (a large enough window)', () => {
+  const pinned = () => {
+    const original = window.matchMedia
+    window.matchMedia = vi.fn((q: string) => ({ ...original(q), matches: q === PINNED })) as typeof window.matchMedia
+    return () => {
+      window.matchMedia = original
+    }
+  }
+
+  it('scrolls the timeline inside the section: a focusable region named Timeline, watched as the root of the rows', () => {
+    const restore = pinned()
+    try {
+      renderLine()
+      const region = screen.getByRole('region', { name: 'Timeline' })
+      expect(region).toHaveAttribute('tabindex', '0')
+      expect(region).toContainElement(list())
+      expect(MockIntersectionObserver.live.at(-1)!.root).toBe(region)
+    } finally {
+      restore()
+    }
+  })
+
+  it('starts the timeline at its top when a filter changes', async () => {
+    const restore = pinned()
+    try {
+      renderLine()
+      const region = screen.getByRole('region', { name: 'Timeline' })
+      region.scrollTop = 400
+      await userEvent.click(chip(/Hackathons/))
+      expect(region.scrollTop).toBe(0)
+    } finally {
+      restore()
+    }
+  })
+
+  it('is not a tab stop when the page scrolls instead', () => {
+    renderLine()
+    expect(screen.getByRole('region', { name: 'Timeline' })).not.toHaveAttribute('tabindex')
+  })
+
+  it('keeps the legend for screen readers, with the swatches on the chips', () => {
+    renderLine()
+    const legend = screen.getByRole('list', { name: 'Legend' })
+    expect(legend).toHaveClass('sr-only')
+    expect(within(legend).getAllByRole('listitem')).toHaveLength(7)
+  })
+
+  it('keeps the intro from site.ts', () => {
+    renderLine()
+    expect(screen.getByText(site.lineIntro)).toBeInTheDocument()
   })
 })

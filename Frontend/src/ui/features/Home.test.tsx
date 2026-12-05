@@ -44,12 +44,12 @@ describe('Home', () => {
   it('has one h1 (the name) and one h2 per section, the terminus title from site.ts', () => {
     renderHome()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['My journey', 'My toolkit', site.terminus.title])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['My journey', 'My toolkit', site.terminus.headline])
   })
 
   it('names each section by its heading, which can take focus', () => {
     renderHome()
-    for (const [id, name] of [['journey', 'My journey'], ['toolkit', 'My toolkit'], ['terminus', site.terminus.title]]) {
+    for (const [id, name] of [['journey', 'My journey'], ['toolkit', 'My toolkit'], ['terminus', site.terminus.headline]]) {
       const section = document.getElementById(id) as HTMLElement
       const heading = within(section).getByRole('heading', { level: 2, name })
       expect(heading).toHaveAttribute('tabindex', '-1')
@@ -64,7 +64,7 @@ describe('Home', () => {
       document.getElementById('top'),
       document.getElementById('journey'),
       document.getElementById('toolkit'),
-      document.getElementById('terminus')!.firstElementChild,
+      document.getElementById('terminus'),
     ] as HTMLElement[]
     for (const box of boxes) {
       expect(box.className.split(' '), box.id || box.tagName).toEqual(expect.arrayContaining(PAGE.split(' ')))
@@ -72,11 +72,9 @@ describe('Home', () => {
     }
   })
 
-  it('marks the sections later stages build as placeholders', () => {
+  it('has no placeholders left', () => {
     renderHome()
-    for (const id of ['toolkit', 'terminus']) {
-      expect(within(document.getElementById(id) as HTMLElement).getByText(/^Placeholder:/)).toBeInTheDocument()
-    }
+    expect(screen.queryByText(/^Placeholder:/)).not.toBeInTheDocument()
   })
 })
 

@@ -7,7 +7,7 @@ import { toLineIndex } from '../src/content/lineIndex.ts';
 
 export const LINE_INDEX_ID = 'virtual:line-index';
 const RESOLVED = `\0${LINE_INDEX_ID}`;
-const FILES = ['projects', 'work', 'timeline', 'achievements'];
+const FILES = ['projects', 'work', 'timeline', 'achievements', 'techStacks'];
 
 export const readLineIndex = (contentDir) =>
   toLineIndex(Object.fromEntries(FILES.map((name) => [name, JSON.parse(fs.readFileSync(path.join(contentDir, `${name}.json`), 'utf8'))])));

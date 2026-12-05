@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PLACEHOLDER_IMAGE, absoluteUrl, findRouteMeta, notFoundMeta, projectMeta, projectTitle, routeJsonLd, routeMeta, serializeJsonLd, shareImageOf, TITLE_MAX } from './meta'
+import { absoluteUrl, findRouteMeta, notFoundMeta, personJsonLd, projectMeta, projectTitle, routeJsonLd, routeMeta, serializeJsonLd, shareImage, TITLE_MAX } from './meta'
+import { site } from '../config/site'
 import pages from '../config/pages.json'
 import projectsJson from './projects.json'
 import type { Project } from './schema'
@@ -21,41 +22,56 @@ describe('projectTitle', () => {
 })
 
 describe('projectMeta', () => {
-  it('uses the summary for the description, and the cover for the share image', () => {
-    const meta = projectMeta({ ...base, summary: 'Short summary', imageAlt: 'A screenshot' })
+  it('uses the summary for the description', () => {
+    const meta = projectMeta({ ...base, summary: 'Short summary' })
     expect(meta).toEqual({
       path: '/projects/x-project',
       title: 'X | Satyam Kumar Jha',
       description: 'Short summary',
-      image: '/project_images/x.png',
-      imageAlt: 'A screenshot',
       name: 'X',
       codeRepository: 'https://github.com/o/x',
     })
   })
-  it('falls back to the description cut at 160 characters, and the title as the alt text', () => {
+  it('falls back to the description cut at 160 characters', () => {
     const meta = projectMeta({ ...base, description: 'word '.repeat(100) })
     expect(meta.description.length).toBeLessThanOrEqual(160)
     expect(meta.description.endsWith('…')).toBe(true)
-    expect(meta.imageAlt).toBe('X')
-    expect(projectMeta({ ...base, imageAlt: '  ' }).imageAlt).toBe('X')
   })
-  it('has a real title and description for every project, and its cover unless that is the placeholder', () => {
+  it('has a real title and description for every project', () => {
     for (const p of projects) {
       const m = projectMeta(p)
       expect(m.path).toBe(`/projects/${p.slug}`)
       expect(m.title).toMatch(/ \| Satyam Kumar Jha$/)
       expect(m.description.length).toBeGreaterThan(20)
       expect(m.description.length).toBeLessThanOrEqual(160)
-      expect(m.image).toBe(shareImageOf(p.imageUrl))
     }
   })
 })
 
-describe('shareImageOf', () => {
-  it('keeps a PNG or JPEG, and drops what share cards cannot show', () => {
-    for (const keep of ['/a.png', '/a.jpg', 'https://cdn.example/a.jpeg?w=1', 'https://cdn.example/image']) expect(shareImageOf(keep), keep).toBe(keep)
-    for (const drop of [PLACEHOLDER_IMAGE, '/project_images/car/1.webp', 'https://cdn.example/a.WEBP?w=1']) expect(shareImageOf(drop), drop).toBeUndefined()
+describe('shareImage', () => {
+  it("is the route's own card under /og/, mirroring its path", () => {
+    expect(shareImage('/')).toBe('/og/home.png')
+    expect(shareImage('/projects/socra')).toBe('/og/projects/socra.png')
+    expect(shareImage('/work/astro/gateway')).toBe('/og/work/astro/gateway.png')
+    expect(shareImage('/file/now/')).toBe('/og/file/now.png')
+  })
+})
+
+describe('the Person on the home page', () => {
+  it('comes from site.ts: job title, profiles and college', () => {
+    const person = personJsonLd('https://example.dev')
+    expect(person).toMatchObject({
+      '@type': 'Person',
+      name: site.name,
+      url: 'https://example.dev/',
+      jobTitle: site.shortTitle,
+      sameAs: [site.github.url, site.linkedin.url],
+      alumniOf: { '@type': 'CollegeOrUniversity', name: site.alumniOf.name, alternateName: 'MAIT' },
+    })
+    expect(routeJsonLd({ path: '/', title: 't', description: 'd' }, 'https://example.dev')).toEqual(person)
+  })
+  it('is not on the 404 page, which has the same path', () => {
+    expect(routeJsonLd(notFoundMeta, 'https://example.dev')).toBeNull()
   })
 })
 
@@ -67,9 +83,6 @@ describe('routeMeta', () => {
     expect(routes.slice(0, pages.length).map((r) => r.path)).toEqual(pages.map((p) => p.path))
     expect(new Set(routes.map((r) => r.path)).size).toBe(routes.length)
     expect(routes.filter((r) => r.path.startsWith('/projects/'))).toHaveLength(projects.length)
-  })
-  it('only project routes carry their own share image', () => {
-    for (const r of routeMeta(pages, projects)) expect(Boolean(r.image), r.path).toBe(projects.some((p) => r.path === `/projects/${p.slug}` && shareImageOf(p.imageUrl) !== undefined))
   })
   it('finds a route by path', () => {
     expect(findRouteMeta('/projects/movie', pages, projects)?.title).toContain('Movie Buddy')
@@ -111,8 +124,8 @@ describe('routeJsonLd (SoftwareSourceCode or CreativeWork for a project page)', 
     expect(ld?.description).toBe(projectMeta({ ...base, description: 'word '.repeat(100) }).description)
   })
 
-  it('is null for the home page, other pages and the not-found page', () => {
-    for (const meta of [...pages, notFoundMeta]) expect(routeJsonLd(meta, site), meta.path).toBeNull()
+  it('is null for pages other than the home page and the projects, and for the not-found page', () => {
+    for (const meta of [{ path: '/about', title: 'A', description: 'B' }, notFoundMeta]) expect(routeJsonLd(meta, site), meta.path).toBeNull()
   })
 
   it('describes a project without a public repository as a CreativeWork, with no code link', () => {
