@@ -17,18 +17,24 @@ const Admin = import.meta.env.DEV ? lazy(() => import('./admin/Page/Admin')) : n
 
 // Where the page was scrolled to, per history entry, so Back and Forward land where you were.
 // Kept in sessionStorage so a reload keeps it too.
+// The home page's timeline scrolls by itself on a desktop (the one-screen journey): its place is
+// kept the same way, so Back lands on the row the visitor left from.
 const STORE = 'scroll-positions';
-const readPositions = (): Record<string, number> => {
+const LINE_STORE = 'scroll-positions-line';
+const LINE = '[data-line-scroll]';
+const readPositions = (store: string): Record<string, number> => {
     try {
-        return JSON.parse(sessionStorage.getItem(STORE) ?? '{}');
+        return JSON.parse(sessionStorage.getItem(store) ?? '{}');
     } catch {
         return {};
     }
 };
-const positions = readPositions();
+const positions = readPositions(STORE);
+const linePositions = readPositions(LINE_STORE);
 const persistPositions = () => {
     try {
         sessionStorage.setItem(STORE, JSON.stringify(positions));
+        sessionStorage.setItem(LINE_STORE, JSON.stringify(linePositions));
     } catch {
         /* storage blocked: scroll restoration just works for this visit */
     }
@@ -50,10 +56,16 @@ export const ScrollToTop: React.FC = () => {
         const onScroll = () => {
             positions[current.current] = window.scrollY;
         };
+        // An element's scroll does not bubble: caught on the way down.
+        const onLineScroll = (e: Event) => {
+            if (e.target instanceof HTMLElement && e.target.matches(LINE)) linePositions[current.current] = e.target.scrollTop;
+        };
         window.addEventListener('scroll', onScroll, { passive: true });
+        document.addEventListener('scroll', onLineScroll, { capture: true, passive: true });
         window.addEventListener('pagehide', persistPositions);
         return () => {
             window.removeEventListener('scroll', onScroll);
+            document.removeEventListener('scroll', onLineScroll, { capture: true });
             window.removeEventListener('pagehide', persistPositions);
         };
     }, []);
@@ -68,7 +80,11 @@ export const ScrollToTop: React.FC = () => {
         }
         // Old anchor names (#line) still find their section (content/routes.ts currentAnchor).
         const target = hash ? document.getElementById(currentAnchor(decodeURIComponent(hash.slice(1)))) : null;
-        if (navigationType === 'POP' && saved !== undefined) window.scrollTo(0, saved);
+        if (navigationType === 'POP' && saved !== undefined) {
+            window.scrollTo(0, saved);
+            const line = document.querySelector<HTMLElement>(LINE);
+            if (line && linePositions[key] !== undefined) line.scrollTop = linePositions[key];
+        }
         // The terminus waits behind the page (sticky at the bottom): its place is the very end.
         else if (target && getComputedStyle(target).position === 'sticky') window.scrollTo(0, document.documentElement.scrollHeight);
         // A #fragment (e.g. /#toolkit) scrolls to that element (the sticky top bar's height is

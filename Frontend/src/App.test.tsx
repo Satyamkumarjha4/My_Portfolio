@@ -86,6 +86,21 @@ describe('ScrollToTop', () => {
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 700)
   })
 
+  it('on Back, also returns the timeline (which scrolls by itself on a desktop) to where it was', () => {
+    document.body.innerHTML = '<ol data-line-scroll></ol>'
+    const line = () => document.querySelector<HTMLElement>('[data-line-scroll]')!
+    setup()
+    line().scrollTop = 359
+    line().dispatchEvent(new Event('scroll')) // an element's scroll does not bubble
+    act(() => navigate('/projects/binge'))
+    // The home page comes back with a new timeline, at its top.
+    document.body.innerHTML = '<ol data-line-scroll></ol>'
+    act(() => navigate(-1))
+    expect(line().scrollTop).toBe(359)
+    window.dispatchEvent(new Event('pagehide'))
+    expect(Object.values(JSON.parse(sessionStorage.getItem('scroll-positions-line') ?? '{}'))).toContain(359)
+  })
+
   it('prefers the saved position over the #fragment on Back (the user scrolled on from it)', async () => {
     document.body.innerHTML = '<section id="projects"></section>'
     setup('/#projects')

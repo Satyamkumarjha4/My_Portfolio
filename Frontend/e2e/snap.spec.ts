@@ -194,6 +194,23 @@ for (const size of SIZES) {
       expect(g.y).toBe(g.T)
     })
 
+    test('Back from a case file returns to the same place in the journey', async ({ page }) => {
+      await wheel(page, 60)
+      if (size.oneScreen) await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = 600))
+      else await jump(page, (await geo(page)).J + 900)
+      await page.waitForTimeout(300)
+      const before = await geo(page)
+      const card = page.locator('#journey li a').filter({ visible: true }).nth(2)
+      await card.evaluate((a) => (a as HTMLElement).click())
+      await expect(page).not.toHaveURL(/\/$|\/#/)
+      await page.goBack()
+      await expect(page.getByRole('heading', { level: 2, name: 'My journey' })).toBeVisible()
+      await page.waitForTimeout(400)
+      const after = await geo(page)
+      expect(after.y).toBe(before.y)
+      expect(after.list.top).toBe(before.list.top)
+    })
+
     test('from the footer, scrolling up stops at the toolkit first', async ({ page }) => {
       const { max, T } = await geo(page)
       await jump(page, max)
