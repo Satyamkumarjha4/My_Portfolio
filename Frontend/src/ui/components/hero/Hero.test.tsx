@@ -18,7 +18,7 @@ vi.mock('../../../config/site', async (importOriginal) => {
       statusLine: 'Now · testing the hero',
       roleLine: 'A role line for the test.',
       bio: 'A bio for the test.',
-      photos: ['/photos/a.jpg', '/photos/b.jpg', '/photos/c.jpg'],
+      photos: ['a', 'b', 'c'].map((n) => ({ src: `/photos/${n}.webp`, small: `/photos/${n}-600.webp`, alt: `Photo ${n}` })),
     },
   }
 })
@@ -69,7 +69,7 @@ describe('Hero', () => {
 })
 
 describe('PhotoStack', () => {
-  const photos = ['/photos/1.jpg', '/photos/2.jpg', '/photos/3.jpg']
+  const photos = [1, 2, 3].map((n) => ({ src: `/photos/${n}.webp`, small: `/photos/${n}-600.webp`, alt: `Photo number ${n}` }))
   const top = () => document.querySelector('[data-pos="0"]') as HTMLElement
 
   it('shows empty frames of the same size, and no image, while the files do not exist', () => {
@@ -84,12 +84,24 @@ describe('PhotoStack', () => {
   })
 
   it('shows the photos that exist, with a fixed size so nothing moves when they load', () => {
-    render(<PhotoStack photos={photos} present={['/photos/2.jpg']} />)
+    render(<PhotoStack photos={photos} present={['/photos/2.webp']} />)
     const images = document.querySelectorAll('img')
     expect(images).toHaveLength(1)
-    expect(images[0]).toHaveAttribute('src', '/photos/2.jpg')
+    expect(images[0]).toHaveAttribute('src', '/photos/2.webp')
+    expect(images[0]).toHaveAttribute('alt', 'Photo number 2')
     expect(images[0]).toHaveAttribute('width')
     expect(images[0]).toHaveAttribute('height')
+    // No half-size copy, so no srcset pointing at a missing file.
+    expect(images[0]).not.toHaveAttribute('srcset')
+  })
+
+  it('offers both widths, and loads only the first photo straight away', () => {
+    const files = photos.flatMap((p) => [p.src, p.small])
+    render(<PhotoStack photos={photos} present={files} />)
+    const images = [...document.querySelectorAll('img')]
+    expect(images[0]).toHaveAttribute('srcset', '/photos/1-600.webp 600w, /photos/1.webp 1200w')
+    expect(images[0]).toHaveAttribute('sizes')
+    expect(images.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'lazy', 'lazy'])
   })
 
   it('a tap brings the next photo to the top, and after the last comes the first again', async () => {
@@ -100,6 +112,8 @@ describe('PhotoStack', () => {
 
     await user.click(button)
     expect(screen.getByText('Tap the stack · photo 2 of 3')).toBeInTheDocument()
+    // Screen readers also hear what the photo on top shows.
+    expect(screen.getByText('Tap the stack · photo 2 of 3').closest('p')).toHaveTextContent('photo 2 of 3: Photo number 2')
     expect(top()).toHaveAttribute('data-photo', '2')
     expect(top().style.zIndex).toBe('3')
 

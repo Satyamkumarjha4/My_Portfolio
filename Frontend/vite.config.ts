@@ -74,5 +74,8 @@ export default defineConfig(({ mode }) => {
       // The files in public/photos/: the hero shows a photo of site.ts only when its file is here.
       __PHOTOS_PRESENT__: JSON.stringify(fs.existsSync(photosDir) ? fs.readdirSync(photosDir).map((f) => `/photos/${f}`) : []),
     },
+    // The dev server serves files from the project folder too: not the original photos
+    // (photos/src/, scripts/photos.mjs). The build copies only public/, so they are never deployed.
+    server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/photos/src/**'] } },
   }
 })

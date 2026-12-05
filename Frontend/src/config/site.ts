@@ -27,15 +27,29 @@ export const site = {
     workOn: ["Agentic AI and LangGraph systems", "Automation, backends and APIs", "Open to collaborating and learning"],
     emailLabel: "Email me",
     resumeLabel: "Download résumé",
-    // The photo behind the panel (public/photos/), and its smaller copy for narrow screens. Until
-    // the real photo is dropped in it is a neutral placeholder: change `alt` with the photo.
-    photo: { src: "/photos/terminus.webp", small: "/photos/terminus-1200.webp", alt: "Placeholder photo: a warm gradient with fine diagonal lines" },
+    // The photo behind the panel (public/photos/, made by scripts/photos.mjs), its size, and its
+    // half-size copy for narrow screens. `position` keeps the subject (top left) in view above the
+    // panel; `edge` is the colour of the photo's bottom edge, for the card below it on phones.
+    photo: {
+      src: "/photos/terminus.webp",
+      small: "/photos/terminus-960.webp",
+      width: 1920,
+      height: 1081,
+      position: "left top",
+      edge: "#1a2a40",
+      alt: "Satyam in a white shirt, hands in his pockets, looking to the side, on a dark blue background",
+    },
   },
   // The line above the terminus card; the date is the month of the build.
   footer: { credit: "Built by Satyam", stack: "React, Vite, content in JSON" },
   now,
-  // Paths in public/. The files may not exist yet.
-  photos: ["/photos/satyam-1.jpg", "/photos/satyam-2.jpg", "/photos/satyam-3.jpg"],
+  // The hero's photo stack, top first: paths in public/ (made by scripts/photos.mjs, 1200 and 600
+  // wide, 15:16) and what each shows. A photo whose file is missing is an empty frame.
+  photos: [
+    { src: "/photos/satyam-1.webp", small: "/photos/satyam-1-600.webp", alt: "Satyam in a dark grey suit and navy tie, against a grey backdrop" },
+    { src: "/photos/satyam-2.webp", small: "/photos/satyam-2-600.webp", alt: "Satyam in a white polo shirt, in an office" },
+    { src: "/photos/satyam-3.webp", small: "/photos/satyam-3-600.webp", alt: "Satyam in a navy blazer and black shirt, against a grey backdrop" },
+  ],
   email: "satyamjha4@gmail.com",
   github: {
     handle: "Satyamkumarjha4",

@@ -87,7 +87,10 @@ describe('the terminus', () => {
     const img = again.container.querySelector('img')
     expect(img).toHaveAttribute('src', site.terminus.photo.src)
     expect(img).toHaveAttribute('alt', site.terminus.photo.alt)
-    expect(img?.getAttribute('srcset')).toContain(`${site.terminus.photo.small} 1200w`)
+    expect(img?.getAttribute('srcset')).toContain(`${site.terminus.photo.small} 960w`)
+    expect(img).toHaveAttribute('width', String(site.terminus.photo.width))
+    expect(img).toHaveAttribute('height', String(site.terminus.photo.height))
+    expect(img).toHaveAttribute('loading', 'lazy')
   })
 
   it('is held behind the page only when the photo keeps 70px above the panel', () => {

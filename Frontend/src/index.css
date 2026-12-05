@@ -412,6 +412,14 @@
   flex: none;
   padding-top: 180px;
 }
+/* The photo fills the card, except where the strip above the panel (--term-room, set by Terminus)
+   is short, as on phones: then it is three times that strip tall, so the top third of the photo,
+   where the subject is, shows above the panel. Below it is the card, in the photo's edge colour,
+   which the photo fades into. */
+.term-photo {
+  height: min(100%, calc(var(--term-room, 100%) * 3));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+}
 .term-shade {
   position: absolute;
   inset: 0;

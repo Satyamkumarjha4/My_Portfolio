@@ -85,6 +85,8 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_
       const card = el.querySelector<HTMLElement>("[data-terminus-card]")
       const panel = el.querySelector<HTMLElement>("[data-terminus-panel]")
       if (!card || !panel || card.clientHeight < panel.offsetHeight + PHOTO_ROOM) delete el.dataset.pin
+      // How much of the card shows above the panel, for the photo's height (index.css, .term-photo).
+      if (card && panel) card.style.setProperty("--term-room", `${panel.offsetTop}px`)
     }
     pin()
     let timer = 0
@@ -125,16 +127,19 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_
           </p>
         </div>
 
-        <div data-terminus-card="" className="term-card">
+        <div data-terminus-card="" className="term-card" style={hasPhoto ? { background: t.photo.edge } : undefined}>
           {hasPhoto && (
             <img
               src={t.photo.src}
-              srcSet={photos.includes(t.photo.small) ? `${t.photo.small} 1200w, ${t.photo.src} 2400w` : undefined}
+              srcSet={photos.includes(t.photo.small) ? `${t.photo.small} 960w, ${t.photo.src} 1920w` : undefined}
               sizes="(min-width: 1200px) 1200px, 100vw"
               alt={t.photo.alt}
+              width={t.photo.width}
+              height={t.photo.height}
               decoding="async"
               loading="lazy"
-              className="absolute inset-0 size-full object-cover"
+              style={{ objectPosition: t.photo.position }}
+              className="term-photo absolute inset-x-0 top-0 w-full object-cover"
             />
           )}
           {/* A soft dark gradient at the bottom, so the photo never fights the panel. */}

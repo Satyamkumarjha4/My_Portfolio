@@ -48,3 +48,7 @@ public/og/
 # Playwright
 test-results/
 playwright-report/
+
+# The original photos (scripts/photos.mjs makes public/photos/ from them). Kept out of the
+# public repository: only the cropped WebP copies are published.
+photos/src/
