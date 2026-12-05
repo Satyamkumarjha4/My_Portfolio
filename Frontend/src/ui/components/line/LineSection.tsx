@@ -1,24 +1,15 @@
 import type React from "react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { site } from "../../../config/site"
-import { buildLine, LINE_CATEGORIES, type LineCategory } from "../../../content/line"
+import { buildLine, LINE_CATEGORIES } from "../../../content/line"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
 import { PAGE } from "../shell/page"
+import { CHIP_SWATCH, pill } from "./chipStyle"
+import { SwatchMark } from "./chips"
 import LineGraph from "./LineGraph"
 import { LINE_CONTENT } from "./data"
 import { CATEGORY_LABEL as LABEL, filterNote, PINNED, toggleCategory, useLineQuery } from "./query"
 
-// Swatches for the chips: a short piece of line, or a stop mark. On a pressed chip (ink
-// background) they take the chip's text colour.
-type Swatch = "edu" | "work" | "proj" | "hackathon" | "certificate"
-const SWATCH: Record<Swatch, string> = {
-  edu: "w-6 border-t-[5px] border-solid border-edu",
-  work: "w-6 border-t-[5px] border-double border-work",
-  proj: "w-6 border-t-[5px] border-solid border-proj",
-  hackathon: "size-[13px] rounded-[3px] border-[3px] border-hack bg-fill",
-  certificate: "size-[9px] rounded-full bg-cert",
-}
-const CHIP_SWATCH: Record<LineCategory, Swatch> = { career: "work", edu: "edu", proj: "proj", hack: "hackathon", cert: "certificate" }
 // What the rail's lines and marks mean, for screen readers (the chips show the swatches).
 const LEGEND = [
   "Main line: a solid line, dashed after Now",
@@ -30,26 +21,15 @@ const LEGEND = [
   "Certificate: a dot",
 ]
 
-const SwatchMark: React.FC<{ kind: Swatch; on?: boolean }> = ({ kind, on }) => (
-  <span aria-hidden="true" className={`inline-block shrink-0 ${SWATCH[kind]} ${on ? "border-current! bg-transparent!" : ""}`} />
-)
-
-// A chip with nothing to show (the skill picked is used nowhere in its category) looks switched
-// off: dashed and muted, still at full text contrast, and still focusable.
-const pill = (on: boolean, empty = false) =>
-  `inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold ${
-    on ? "border-ink bg-ink text-bg" : empty ? "cursor-default border-dashed border-rule text-muted" : "border-rule text-ink hover:border-ink"
-  }`
-
 const headingClass = "font-extrabold tracking-[-0.015em] [font-stretch:118%] focus:outline-none"
 
 // "My journey", the line: its header, the filters (kept in the URL, see query.ts) and the graph.
 // "Now" is site.asOf, the same for every visitor.
 //
-// On a large enough screen (PINNED) the section is one window tall: the header stays put and the
-// timeline scrolls inside it, under soft fades. Reaching either end of the list carries on
-// scrolling the page. Elsewhere the page scrolls as usual, and the header is a compact bar that
-// sticks to the top of the window while the line is on screen.
+// On a large enough screen (PINNED) the section is one window tall under the top bar: the header
+// stays put and only the timeline scrolls, under soft fades (overscroll contained: the page's snap,
+// hooks/useSectionSnap.ts, carries on from either end). Elsewhere the page scrolls as usual, and the
+// header is a compact bar that sticks under the top bar while the line is on screen.
 const LineSection: React.FC = () => {
   const [query, update] = useLineQuery()
   const pinned = useMediaQuery(PINNED)
@@ -88,25 +68,30 @@ const LineSection: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line])
 
-  const intro = <p className="mt-2 max-w-[60ch] text-[15px] leading-normal text-muted">{site.lineIntro}</p>
+  // The intro, with the names of the two views in bold, as on the switch beside it.
+  const intro = (
+    <p className="mt-1.5 max-w-[62ch] text-[13px] leading-normal text-muted pin:text-[15px]">
+      {site.journeyIntro.split(/(Highlights|Everything)/).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))}
+    </p>
+  )
 
   return (
     <section
       ref={section}
       id="journey"
       aria-labelledby="journey-heading"
-      className={`${PAGE} pt-8 pb-14 pin:flex pin:h-[calc(100svh-var(--topbar-h))] pin:flex-col pin:pb-0`}
+      className={`${PAGE} pt-6 pb-14 pin:flex pin:h-[calc(100svh-var(--topbar-h))] pin:flex-col pin:pt-5 pin:pb-0`}
     >
       {/* The header. Unboxed below the pinned layout, so the bar inside can stick for the whole section. */}
       <div className="contents pin:block pin:flex-none pin:border-b pin:border-rule pin:pb-3">
-        {/* Phones and short screens: this part sticks to the top of the window. */}
+        {/* Phones and short screens: this part sticks to the top of the window, under the top bar. */}
         <div
           data-line-bar=""
-          className="sticky top-0 z-20 -mx-4 bg-bg px-4 pt-2.5 pb-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-bg after:to-transparent sm:-mx-6 sm:px-6 pin:static pin:mx-0 pin:bg-transparent pin:p-0 pin:after:hidden"
+          className="sticky top-[var(--topbar-h)] z-20 -mx-4 bg-bg px-4 pt-2.5 pb-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-bg after:to-transparent sm:-mx-6 sm:px-6 pin:static pin:mx-0 pin:bg-transparent pin:p-0 pin:after:hidden"
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pin:items-end">
             <div className="min-w-0">
-              <h2 id="journey-heading" tabIndex={-1} data-section-heading className={`text-[22px] leading-none pin:text-[44px] ${headingClass}`}>
+              <h2 id="journey-heading" tabIndex={-1} data-section-heading className={`text-[26px] leading-[1.05] pin:text-[36px] ${headingClass}`}>
                 My journey
               </h2>
               {pinned && intro}
@@ -134,7 +119,7 @@ const LineSection: React.FC = () => {
           <div
             role="group"
             aria-label="Filter my journey"
-            className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-4 pin:flex-wrap pin:overflow-visible pin:p-0"
+            className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-3.5 pin:flex-wrap pin:overflow-visible pin:p-0"
           >
             <button type="button" aria-pressed={all} onClick={() => !all && update({ show: [] })} className={pill(all)}>
               All
@@ -162,7 +147,7 @@ const LineSection: React.FC = () => {
         </div>
 
         {!pinned && intro}
-        <div className="mt-2 flex min-h-8 flex-wrap items-center gap-2.5 pin:mt-3">
+        <div className="mt-2 flex min-h-8 flex-wrap items-center gap-2.5 pin:mt-2.5">
           <p className="font-mono text-xs text-muted">{filterNote(query)}</p>
           {query.skill && (
             <button
@@ -194,7 +179,7 @@ const LineSection: React.FC = () => {
         aria-label="Timeline"
         tabIndex={pinned ? 0 : undefined}
         data-line-scroll=""
-        className="pt-5 pin:min-h-0 pin:flex-1 pin:overflow-x-hidden pin:overflow-y-auto pin:overscroll-auto pin:pt-6 pin:pr-3 pin:pb-[72px] pin:[scrollbar-width:thin] pin:mask-[linear-gradient(to_bottom,transparent_0,#000_40px,#000_calc(100%-64px),transparent_100%)]"
+        className="pt-5 pin:min-h-0 pin:flex-1 pin:overflow-x-hidden pin:overflow-y-auto pin:overscroll-contain pin:pt-5 pin:pr-3 pin:pb-20 pin:[scrollbar-width:thin] pin:mask-[linear-gradient(to_bottom,transparent_0,#000_40px,#000_calc(100%-64px),transparent_100%)]"
       >
         {line.empty && (
           <div className="mb-6 rounded-[4px] border border-dashed border-rule px-4 py-5">

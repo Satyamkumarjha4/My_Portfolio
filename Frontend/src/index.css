@@ -112,27 +112,14 @@
 /* ---- The line in motion (components/line) ----------------------------------------------------
    LineGraph sets data-motion on the list only when the visitor has not asked for less motion (and
    the rules below also sit inside the media query), and marks each row data-seen as it comes into
-   view, with --stagger (40ms a row, capped) when several arrive at once. Until then a row's stop,
-   card and branch pieces wait, scaled or faded: opacity and transforms only, so nothing moves in
-   the layout, and nothing is display:none, so find-in-page and screen readers reach every row.
-     - The main line (data-draw="main") grows downward with the scroll: its tip sits 25% above the
-       bottom of the window. Where scroll-driven animations are missing, each piece grows when its
-       row is seen instead.
-     - A branch draws along its elbows, bottom to top: out of the main line at the fork, up the
-       lane, back into the main line at the merge.
-     - Stops scale in from 0.6 and fade; cards fade up 12px (a keyframe animation, so a new line
-       can play it again: LineGraph clears data-seen).
-     - Hovering or focusing a card grows its row's stop a little. */
+   view, with --stagger (40ms a row, at most 14 steps) when several arrive at once. Only the card
+   bodies move: they wait faded and fade up 12px (a keyframe animation, so a new line can play it
+   again: LineGraph clears data-seen). The rail is never animated, so the main line is always drawn
+   to the last row. Nothing is display:none, so find-in-page and screen readers reach every row.
+   Hovering or focusing a card grows its row's stop to 1.15. */
 @media (prefers-reduced-motion: no-preference) {
   [data-motion] [data-seg="mark"] {
-    transition:
-      scale 250ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms),
-      opacity 250ms ease-out var(--stagger, 0ms),
-      transform 180ms ease;
-  }
-  [data-motion] > li:not([data-seen]) [data-seg="mark"] {
-    scale: 0.6;
-    opacity: 0;
+    transition: transform 180ms ease;
   }
   [data-motion] > li:has([data-card]:is(:hover, :focus-visible)) [data-seg="mark"] {
     transform: scale(1.15);
@@ -141,53 +128,7 @@
     opacity: 0;
   }
   [data-motion] > li[data-seen] > [data-body] {
-    animation: line-row-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms) both;
-  }
-
-  /* Branches. Up the lane: from the bottom; the fork's elbow: out from the main line (left); the
-     merge's elbow: back in towards it (right to left). */
-  [data-motion] [data-draw^="up"] {
-    transform-origin: bottom;
-    transition: scale 400ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--stagger, 0ms) + var(--after, 0ms));
-  }
-  [data-motion] [data-draw="up-late"] {
-    --after: 200ms;
-  }
-  [data-motion] [data-draw="fork"],
-  [data-motion] [data-draw="merge"] {
-    transition: scale 200ms ease-out calc(var(--stagger, 0ms) + var(--after, 0ms));
-  }
-  [data-motion] [data-draw="fork"] {
-    transform-origin: left;
-  }
-  [data-motion] [data-draw="merge"] {
-    transform-origin: right;
-    --after: 400ms;
-  }
-  [data-motion] > li:not([data-seen]) [data-draw^="up"] {
-    scale: 1 0;
-  }
-  [data-motion] > li:not([data-seen]) :is([data-draw="fork"], [data-draw="merge"]) {
-    scale: 0 1;
-  }
-
-  /* The main line, tied to the scroll. */
-  @supports (animation-timeline: view()) {
-    [data-motion] [data-draw="main"] {
-      transform-origin: top;
-      animation: line-main-draw linear both;
-      animation-timeline: view(block 0% 25%);
-      animation-range: entry 0% entry 100%;
-    }
-  }
-  @supports not (animation-timeline: view()) {
-    [data-motion] [data-draw="main"] {
-      transform-origin: top;
-      transition: scale 300ms linear var(--stagger, 0ms);
-    }
-    [data-motion] > li:not([data-seen]) [data-draw="main"] {
-      scale: 1 0;
-    }
+    animation: line-row-in 450ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms) both;
   }
 }
 /* ---- The hero's cue (components/hero/Hero.tsx) ------------------------------------------------
@@ -240,14 +181,6 @@
   to {
     opacity: 1;
     translate: none;
-  }
-}
-@keyframes line-main-draw {
-  from {
-    scale: 1 0;
-  }
-  to {
-    scale: 1 1;
   }
 }
 

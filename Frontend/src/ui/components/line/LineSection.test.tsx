@@ -444,8 +444,19 @@ describe('the line: pinned (a large enough window)', () => {
     expect(within(legend).getAllByRole('listitem')).toHaveLength(7)
   })
 
-  it('keeps the intro from site.ts', () => {
+  it('has the intro from site.ts, the two views named in bold', () => {
     renderLine()
-    expect(screen.getByText(site.lineIntro)).toBeInTheDocument()
+    expect(site.journeyIntro).toBe('Tap any stop to see its details. Highlights shows the main stops; Everything shows the whole journey.')
+    const intro = screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === site.journeyIntro)
+    expect([...intro.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['Highlights', 'Everything'])
+    expect(document.body).not.toHaveTextContent(/Branches took time/)
+  })
+
+  it('leaves 48px between the rail and the cards (24px on phones), lanes 28px apart with curves of 14 (14 and 9 below 768px)', () => {
+    renderLine()
+    const ol = screen.getByRole('list', { name: 'My journey, newest first' })
+    for (const c of ['[--gap:14px]', '[--r:9px]', 'md:[--gap:28px]', 'md:[--r:14px]']) expect(ol.className.split(' ')).toContain(c)
+    const body = ol.querySelector('[data-body]') as HTMLElement
+    expect(body.className.split(' ')).toEqual(expect.arrayContaining(['pl-6', 'md:pl-12']))
   })
 })

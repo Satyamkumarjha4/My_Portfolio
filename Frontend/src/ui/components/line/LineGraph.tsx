@@ -22,8 +22,8 @@ const Arrow: React.FC = () => (
 )
 
 const LIFT = [
-  "hover:border-rule hover:bg-card hover:shadow-[inset_3px_0_0_var(--proj),0_6px_18px_rgb(0_0_0/0.06)] motion-safe:hover:translate-x-1.5",
-  "focus-visible:border-rule focus-visible:bg-card focus-visible:shadow-[inset_3px_0_0_var(--proj),0_6px_18px_rgb(0_0_0/0.06)] motion-safe:focus-visible:translate-x-1.5",
+  "hover:border-rule hover:bg-card hover:shadow-[inset_3px_0_0_var(--proj),0_8px_22px_-10px_rgb(0_0_0/0.22)] motion-safe:hover:translate-x-1.5",
+  "focus-visible:border-rule focus-visible:bg-card focus-visible:shadow-[inset_3px_0_0_var(--proj),0_8px_22px_-10px_rgb(0_0_0/0.22)] motion-safe:focus-visible:translate-x-1.5",
 ].join(" ")
 
 // The card passes the line's query to the page it opens, so that page's "Back to my journey" link
@@ -84,9 +84,9 @@ const ROW_OFFSET = 48
 // itself scrolls.
 //
 // Motion (none at all for people who ask for less): as a row comes into view it is marked
-// data-seen, and its card fades up while its stop and branch draw in (CSS: index.css, "The line in
-// motion"); the main line follows the scroll. A new line (a filter, Highlights/Everything) comes
-// in the same way. Transforms and opacity only, and nothing is hidden from find-in-page.
+// data-seen, and its card fades up (CSS: index.css, "The line in motion"). Only the cards move: the
+// rail is always drawn whole. A new line (a filter, Highlights/Everything) comes in the same way.
+// Transforms and opacity only, and nothing is hidden from find-in-page.
 const LineGraph: React.FC<{ line: Line; root: HTMLElement | null }> = ({ line, root }) => {
   const list = useRef<HTMLOListElement>(null)
   const { search, hash } = useLocation()
@@ -131,7 +131,7 @@ const LineGraph: React.FC<{ line: Line; root: HTMLElement | null }> = ({ line, r
           observer.unobserve(li)
         }
       },
-      { root, rootMargin: "0px 0px -8% 0px" },
+      { root, rootMargin: "0px 0px -6% 0px" },
     )
     for (const li of rows) if (!("seen" in li.dataset)) observer.observe(li)
     return () => observer.disconnect()
@@ -143,8 +143,10 @@ const LineGraph: React.FC<{ line: Line; root: HTMLElement | null }> = ({ line, r
       aria-label="My journey, newest first"
       data-motion={motion ? "" : undefined}
       style={{ "--lanes": line.lanes } as React.CSSProperties}
-      // Lane geometry (see Rail): tighter below sm so six or more lanes fit on a 360px screen.
-      className="relative m-0 list-none p-0 [--gap:12px] [--r:8px] [--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+10px)] [--x0:12px] sm:[--gap:20px] sm:[--r:12px] sm:[--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+14px)] sm:[--x0:18px]"
+      // Lane geometry (see Rail): lanes 28px apart with curves of radius 14 from md, 14px and 9 below
+      // it, so six or more lanes fit on a 360px screen. The rail ends just past its last lane (room
+      // for a mark on it); the cards start 48px further on (24px on phones).
+      className="relative m-0 list-none p-0 [--gap:14px] [--r:9px] [--rail-w:calc(var(--x0)+(var(--lanes)-1)*var(--gap)+8px)] [--x0:12px] md:[--gap:28px] md:[--r:14px] md:[--x0:18px]"
     >
       {line.rows.map((row) => (
         <li
@@ -156,7 +158,7 @@ const LineGraph: React.FC<{ line: Line; root: HTMLElement | null }> = ({ line, r
           className={`flex scroll-mt-32 items-stretch pin:scroll-mt-12 ${minHeight(row)}`}
         >
           <Rail segments={row.segments} />
-          <div data-body="" className="flex min-w-0 flex-1 items-center py-1 pl-1 sm:pl-2">
+          <div data-body="" className="flex min-w-0 flex-1 items-center py-1 pl-6 md:pl-12">
             <RowBody row={row} search={search} />
           </div>
         </li>

@@ -17,7 +17,7 @@ export const site = {
   bio: "Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.",
   location: "Delhi NCR, India",
   // The paragraph under the "My journey" heading.
-  lineIntro: "Branches took time; stops were single days. Tap any row to open its file.",
+  journeyIntro: "Tap any stop to see its details. Highlights shows the main stops; Everything shows the whole journey.",
   // The card at the end of the page ("Contact me").
   terminus: {
     label: "End of the line, for now",
