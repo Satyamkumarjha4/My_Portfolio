@@ -187,11 +187,11 @@
     }
   }
 }
-/* The hero's scroll cue: a light running down its line. */
+/* The hero's scroll cue: pointing at it or focusing it runs a light down its line. Not on its own:
+   the first screen stays still once it has drawn. */
 @media (prefers-reduced-motion: no-preference) {
-  .hero-cue {
-    /* Twice, then still: nothing on the page moves for more than five seconds on its own. */
-    animation: hero-cue 1.8s cubic-bezier(0.6, 0, 0.4, 1) 1s 2;
+  :is(:hover, :focus-visible) > * > .hero-cue {
+    animation: hero-cue 1.1s cubic-bezier(0.6, 0, 0.4, 1) infinite;
   }
 }
 .hero-cue {
@@ -201,7 +201,7 @@
   0% {
     translate: 0 -100%;
   }
-  60%,
+  70%,
   100% {
     translate: 0 100%;
   }
