@@ -60,26 +60,37 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **One home page** (`/`), in the order of `src/config/sections.ts`: the hero, the line ("My
   journey", `#journey`), the toolkit ("My toolkit") and the terminus (the footer, with the contact details). The same list builds the top bar's links.
   All sections share one page width (`components/shell/page.ts`). The hero fills the window under
-  the top bar (`--topbar-h`, measured by `TopBar`), with a "Scroll to ride the line" cue (hidden in
-  windows under 600px tall).
+  the top bar (`--topbar-h`, measured by `TopBar`), with a "Ride my journey ↓" cue that pulses three
+  times until the first scroll (hidden in windows under 600px tall; still for reduced motion).
+- **Snaps** (`ui/utils/snap.ts`, `ui/utils/glide.ts`, `ui/hooks/useSectionSnap.ts`): the hero, the
+  journey and the toolkit snap to one another; below the toolkit's top the page scrolls as usual.
+  `decideSnap()` is a pure function of the page and the gesture (unit-tested rule by rule) and returns
+  a place to glide to, "swallow", `{list}` (scroll the timeline) or null; the hook feeds it wheel
+  (a gesture is fresh 220ms after the last event), touch (a 28px swipe), PageUp/PageDown/arrows/Space
+  (not in fields; Space on a button presses it), and a phone's fling that rests between the journey's
+  end and the toolkit (settles after 140ms). The glide is 600ms ease-in-out on requestAnimationFrame;
+  input is ignored meanwhile and the rest of the gesture swallowed after it; reduced motion jumps.
+  The top bar's links and the hero's buttons use the same glide (`scrollToSection`); "Contact me"
+  goes to the very end.
 - **The line**, headed "My journey" (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
-  else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px, curves of radius 12,
-  lanes 20px apart, 12px below `sm` so six or more lanes fit on a 360px screen) and are aria-hidden.
+  else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px; lanes 28px apart with
+  curves of radius 14 from `md`, 14px and 9 below it so six or more lanes fit on a 360px screen; the
+  cards 48px from the rail, 24px on phones) and are aria-hidden.
   The filters live in the URL (`?show=projects,hackathons&skill=LangGraph&view=all`, see
   `line/query.ts`): each change is a history entry that keeps the scroll position (router state
   `keepScroll`), so a filtered line can be shared and Back undoes a filter. Motion (index.css, "The
   line in motion"; none at all for reduced motion, and nothing hidden from find-in-page or screen
-  readers): the main line draws down with the scroll (a CSS scroll-driven animation, or per row where
-  that is missing); as a row comes into view its stop scales in, its card fades up and its branch
-  draws along its elbows, 40ms apart when several arrive (at most 14 steps); a new line (a filter,
-  Highlights/Everything) comes in the same way, from the top of the list. Hovering or focusing a card
+  readers): only the card bodies move. As a row comes into view its card fades up, 40ms apart when
+  several arrive (at most 14 steps); a new line (a filter, Highlights/Everything) comes in the same
+  way, from the top of the list. The rail is never animated, so the main line is always drawn to the
+  last row. Hovering or focusing a card
   lifts it (card background, hairline border, a 3px accent bar, a soft shadow; it slides 6px right and
   its stop grows, except for reduced motion). Transforms and opacity only. Layout: in windows at
   least 768px wide and 640px tall (`PINNED` in `line/query.ts`, the `pin` variant in `index.css`) the
-  section is one window tall, its header stays put and the timeline scrolls inside it (a focusable
-  "Timeline" region, with fades at both ends; reaching an end carries on scrolling the page);
-  elsewhere the page scrolls and the header is a compact bar that sticks to the top while the line is
-  on screen. Chip counts follow the skill filter. "Now" is `site.asOf`
+  section is one window tall under the sticky top bar, its header stays put and only the timeline
+  scrolls (a focusable "Timeline" region, with fades at both ends and overscroll contained; the
+  snaps carry on from either end); elsewhere the page scrolls and the header is a compact bar that
+  sticks under the top bar while the line is on screen. Chip counts follow the skill filter. "Now" is `site.asOf`
   (`src/config/now.ts`), the same for every visitor whatever their clock says. The home page draws
   the line from a build-time copy of the content with only the fields the line reads
   (`src/content/lineIndex.ts`, served as `virtual:line-index` by `scripts/line-index.mjs`).
@@ -103,19 +114,29 @@ beside it, and the pages offer both (`src/content/images.ts`).
   binding onto the new one, or the new one turns back in; Web Animations, transforms only; a 150ms
   crossfade for reduced motion).
 - **My toolkit** (`components/toolkit/`): the skills of `techStacks.json`, grouped as in the content,
-  each with the number of entries of the line that use it (`skillUsage` in `line.ts`); tapping one
-  sets the journey's `&skill=`, brings the journey into view at the top of its list, and the journey
-  announces how many entries are left. "Also familiar" is plain text.
-- **The terminus** (`components/terminus/`, the page's footer): a card with a photo (the first of
-  `site.photos` that exists) or the line motif behind a panel in the opposite contrast to the theme,
-  with email, the résumé, GitHub, LinkedIn and the location (all from `site.ts`), then the footer line.
+  each with the number of stops that use it: the length of `skillResults()` (`line.ts`), where a
+  company counts as each of its case files that uses the skill. Tapping one opens the split view: the
+  groups move into a 300px column (FLIP) and the results slide in (`Results.tsx`): "N stops where I
+  used X", Highlights/Everything, and the journey's category chips (counts for this skill, 0 disabled,
+  several at once), which combine independently; blocks newest first that open their case files. The
+  same skill, "✕ Close" or Escape go back, focus on the skill; below 768px the skills are one sticky
+  row of chips. The view is not in the URL; the journey's `&skill=` still works on its own. "Also
+  familiar" is plain text.
+- **The terminus** (`components/terminus/`, the page's footer), revealed from behind the page: `<main>`
+  is above it (rounded bottom corners, a shadow) and the footer is held at the bottom of the window,
+  one window tall under the top bar, while the photo keeps at least 70px above the panel (measured on
+  load and resize, `data-pin`); otherwise it scrolls as usual. The colophon line (the build month),
+  then the photo card (`public/photos/terminus.webp`, a placeholder for now) with a panel in the
+  opposite contrast to the theme: the headline, Email me and the résumé, "What I work on", and tiles
+  for email (with Copy), LinkedIn and GitHub, then the location (all from `site.ts`).
 - **404** (`components/NotFound.tsx`): "Off the line.", with the way back to the journey. Unknown
   paths, case files included, answer with a 404 status (`dist/404.html`).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in
   three theme colours; `public/S.svg` is the same drawing as the favicon) with the name, the section
-  links, the résumé and the theme toggle. It scrolls away with the page. Below `md` the links fold
-  into a menu (below `lg` on a case file, whose back links sit after the logo).
-  A link click scrolls, writes `#section` to the URL without a history entry, and focuses the
+  links, the résumé and the theme toggle. On the home page it sticks to the top of the window (the
+  snaps stop under it); on a case file it is part of the page. Below `md` the links fold into a menu
+  (below `lg` on a case file, whose back links sit after the logo).
+  A link click glides, writes `#section` to the URL without a history entry, and focuses the
   section's heading.
 - **Theme** (`src/ui/theme/`): the colours are CSS variables from `palettes.ts` (three families, one
   active), written into `index.html` at build time and mapped to Tailwind colours in `index.css`.

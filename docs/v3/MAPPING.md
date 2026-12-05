@@ -41,7 +41,7 @@ All stops and both education records are stored, with `slug`, `highlight`, `futu
 
 ## Identity (`site.ts`)
 
-`roleLine`, `statusLine`, `bio` (the hero's paragraph), `lineIntro` (under "My journey"), `location`, `terminus`, `now`, `photos`.
+`roleLine`, `statusLine`, `bio` (the hero's paragraph), `journeyIntro` (under "My journey"), `location`, `terminus`, `now`, `photos`.
 `shortTitle` is still written where it is shown (`index.html`, `pages.json`).
 
 ## Toolkit (`techStacks.json`)
@@ -97,6 +97,8 @@ Each case file is derived from the records above; nothing is stored for it.
   MedPredict AI “Patient history (invented data)”; DBLLM “‘Delete all rows’ refused”, “Insert form filled from a sentence”;
   Movie Buddy “A non-superhero pick”; Food item detection “Its JSON list”.
 - `public/photos/satyam-1..3.jpg`.
+- The terminus photo: `public/photos/terminus.webp` (2400×1350) and `terminus-1200.webp` are a neutral
+  placeholder; replace both (and `site.terminus.photo.alt`).
 - Demo videos.
 - Team size for MedPredict AI and Binge+ (both team projects).
 - Tags for a company (only its case files have them).
