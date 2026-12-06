@@ -346,6 +346,30 @@ html:has([aria-modal="true"]) .to-top {
   }
 }
 
+/* A case file's sheet scrolls on its own paper, the same in both themes: the track is the paper,
+   the thumb the file's muted ink (6.9:1 on it), darker under the pointer. color-scheme: light, or
+   the dark theme would draw the browser's dark scrollbar on light paper. Thin, still wide enough
+   to grab. scrollbar-color for Firefox and Chrome; ::-webkit-scrollbar for Safari. */
+[data-sheet-scroll] {
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: var(--file-muted) var(--file-paper);
+}
+[data-sheet-scroll]::-webkit-scrollbar {
+  width: 10px;
+}
+[data-sheet-scroll]::-webkit-scrollbar-track {
+  background: var(--file-paper);
+}
+[data-sheet-scroll]::-webkit-scrollbar-thumb {
+  border: 2px solid var(--file-paper);
+  border-radius: 999px;
+  background: var(--file-muted);
+}
+[data-sheet-scroll]::-webkit-scrollbar-thumb:hover {
+  background: var(--file-ink);
+}
+
 /* The page flip (components/casefile/flip.ts): copies of the sheets, turning over the real one.
    Unlayered, so these win over the copied sheet's own utility classes (its position, for one). */
 .flip-leaf {
