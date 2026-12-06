@@ -447,21 +447,43 @@ test('a resize keeps the section the page rests on under the top bar', async ({ 
   }
 })
 
-test('the footer panel holds its buttons and tiles at every width', async ({ page }) => {
+test('the footer panel holds its buttons, tiles and text at every width from 320 to 1440', async ({ page }) => {
+  test.setTimeout(90_000)
+  // Less motion: the card is not scaled while it settles, so its parts are measured at full size.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/#terminus')
   await expect(page.getByRole('heading', { name: /^Next stop/ })).toBeVisible()
   const over: string[] = []
-  for (let width = 320; width <= 1500; width += 20) {
+  for (let width = 320; width <= 1440; width += 10) {
     await page.setViewportSize({ width, height: 800 })
-    await page.waitForTimeout(60)
-    const px = await page.evaluate(() => {
-      const panel = document.querySelector('[data-terminus-panel]')!.getBoundingClientRect()
-      let worst = 0
-      for (const el of document.querySelectorAll('[data-terminus-panel] .term-tile, [data-terminus-panel] .term-btn')) worst = Math.max(worst, el.getBoundingClientRect().right - panel.right)
-      return Math.round(worst)
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForTimeout(40)
+    const found = await page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('[data-terminus-panel]')!
+      const card = panel.closest('[data-terminus-card]')!.getBoundingClientRect()
+      const p = panel.getBoundingClientRect()
+      const cs = getComputedStyle(panel)
+      // Inside the panel's padding, half a pixel for rounding.
+      const left = p.left + parseFloat(cs.paddingLeft) - 0.5
+      const right = p.right - parseFloat(cs.paddingRight) + 0.5
+      const out: string[] = []
+      if (p.left < card.left - 0.5 || p.right > card.right + 0.5) out.push('the panel past the card')
+      const parts = '.term-label, .term-headline, .term-line, .term-btn, .term-work, .term-points li, .term-tile, .term-tile > span, .term-copy, .term-city'
+      for (const el of panel.querySelectorAll<HTMLElement>(parts)) {
+        const r = el.getBoundingClientRect()
+        if (r.left < left || r.right > right) out.push(`${el.className || el.tagName} by ${Math.round(Math.max(left - r.left, r.right - right))}px`)
+      }
+      // Text that runs out of its own box, unless it is cut with an ellipsis.
+      for (const el of panel.querySelectorAll<HTMLElement>('.term-headline, .term-line, .term-btn, .term-points li, .term-tile strong, .term-tile > span > a, .term-copy, .term-city')) {
+        if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis') out.push(`${el.className || el.tagName}'s text`)
+      }
+      const copy = panel.querySelector('.term-copy')!.getBoundingClientRect()
+      const tile = panel.querySelector('.term-copy')!.closest('.term-tile')!.getBoundingClientRect()
+      if (copy.right > tile.right - 1) out.push('Copy touches its tile’s edge')
+      return out
     })
-    if (px > 0) over.push(`${width}px wide: ${px}px past the panel`)
+    if (found.length) over.push(`${width}px: ${found.join(', ')}`)
   }
   expect(over).toEqual([])
 })
