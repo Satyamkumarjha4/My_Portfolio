@@ -166,8 +166,14 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in
   three theme colours; `public/S.svg` is the same drawing as the favicon) with the name, the section
   links, the résumé and the theme toggle. On the home page it sticks to the top of the window (the
-  snaps stop under it); on a case file it is part of the page. Below `md` the links fold into a menu
-  (below `lg` on a case file, whose back links sit after the logo).
+  glides stop under it); on a case file it is part of the page. Below `md` the links fold into a menu
+  (below `lg` on a case file, whose back links sit after the logo). The menu opens over the page (it
+  pushes nothing down): a panel under the bar that fades in and slides 8px in 200ms (a fade only
+  with less motion), over a layer that blurs (10px) and dims the rest of the page, a plain tint where
+  backdrop-filter is missing; the bar stays sharp. Focus goes to its first link and stays in the menu
+  (its links and the button) until it closes, then returns to the button (without scrolling: the bar
+  is sticky). Escape, the button, a click on the blurred page or a link close it; a link then glides
+  to its section. The page holds still meanwhile (`lockScroll`), and Back to the top hides.
   A link click glides, writes `#section` to the URL without a history entry, and focuses the
   section's heading.
 - **Theme** (`src/ui/theme/`): the colours are CSS variables from `palettes.ts` (three families, one

@@ -335,6 +335,57 @@ html:has([aria-modal="true"]) .to-top {
   }
 }
 
+/* The menu (components/shell/TopBar.tsx) opens over the page, under the bar: nothing moves. The
+   panel fades in and slides down 8px in 200ms (a fade only with less motion); the rest of the page
+   is blurred and dimmed by a layer that closes the menu on a click. The bar itself stays sharp.
+   Where backdrop-filter is missing, a stronger plain tint. */
+.menu-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 1;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.12);
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease;
+}
+@starting-style {
+  .menu-panel {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+.menu-scrim {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--bg) 40%, transparent);
+  backdrop-filter: blur(10px);
+  transition: opacity 0.2s ease;
+}
+@starting-style {
+  .menu-scrim {
+    opacity: 0;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .menu-scrim {
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+  }
+}
+/* Less motion: the fade stays (the rule above would cut it to nothing), the slide goes. */
+@media (prefers-reduced-motion: reduce) {
+  .menu-panel,
+  .menu-scrim {
+    transition: opacity 0.2s ease !important;
+  }
+  @starting-style {
+    .menu-panel {
+      translate: none;
+    }
+  }
+}
+
 /* A case file fills the window under the top bar and the page itself does not scroll: only the
    sheet's content does (CaseFilePage adds the class while it is open). Short windows (a phone held
    sideways) keep ordinary page scrolling instead: the frame is not fixed there either. */
