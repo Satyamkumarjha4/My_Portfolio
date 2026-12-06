@@ -35,7 +35,9 @@ export interface RouteMeta extends PageConfig {
 // part before the site name stays within TITLE_MAX characters.
 export const projectTitle = (title: string): string => `${truncateAtWord(title, TITLE_MAX)} | ${SITE_NAME}`;
 
-export const projectPath = (slug: string): string => `/projects/${slug}`;
+// Where a project's page is (routes.ts, which the dev server's config loads without the site's words).
+export { projectPath } from './routes.ts';
+import { projectPath } from './routes.ts';
 
 // Shown by projects that have no screenshot yet.
 export const PLACEHOLDER_IMAGE = '/project_images/placeholder.svg';

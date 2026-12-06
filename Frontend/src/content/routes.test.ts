@@ -29,3 +29,11 @@ describe('where the entries of the line open', () => {
     for (const id of ['journey', 'journey-work-astro', 'toolkit', 'terminus', 'lines', 'top']) expect(currentAnchor(id)).toBe(id)
   })
 })
+
+describe('routes.ts', () => {
+  it('imports nothing: the dev server’s config loads it, and would restart on every change to what it imports (site.json, which the admin writes)', async () => {
+    const fs = await import('node:fs');
+    const source = fs.readFileSync(`${process.cwd()}/src/content/routes.ts`, 'utf8');
+    expect(source).not.toMatch(/^\s*import\s/m);
+  });
+});
