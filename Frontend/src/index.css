@@ -97,6 +97,26 @@
   }
 }
 
+/* Everything that can be clicked shows the hand; what cannot (disabled, aria-disabled: the dashed
+   chips with nothing to show) says so. Tailwind 4's preflight leaves buttons with the arrow. */
+@layer base {
+  button,
+  [role="button"],
+  a[href],
+  summary,
+  label[for],
+  select,
+  input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  [data-clickable] {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"],
+  a[href][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 /* Lenis, the page's scroll engine on a wheel (ui/utils/smoothScroll.ts): its own stylesheet's rules,
    less the one that clips the overflow when it stops (that would drop the scrollbar and shift the
    page sideways; the lock below keeps its room). Inner scrollers marked data-lenis-prevent scroll

@@ -33,7 +33,7 @@ const Prints: React.FC<{ shots: readonly Shot[]; zoomable?: boolean }> = ({ shot
             <li key={`${s.src}-${i}`}>
               <figure className={`m-0 border border-file-paper-edge bg-file-photo px-2.5 pt-2.5 pb-3 shadow-[0_1px_2px_rgb(0_0_0/0.08)] ${TILT[i % TILT.length]}`}>
                 {zoomable ? (
-                  <button type="button" onClick={() => setOpen(i)} className="block w-full cursor-zoom-in" aria-label={`Enlarge: ${s.alt}`}>
+                  <button type="button" onClick={() => setOpen(i)} className="block w-full" aria-label={`Enlarge: ${s.alt}`}>
                     {img}
                   </button>
                 ) : (

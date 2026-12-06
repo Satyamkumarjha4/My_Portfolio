@@ -148,7 +148,7 @@ const Toolkit: React.FC = () => {
         aria-disabled={count === 0 && !on ? true : undefined}
         onClick={() => (count > 0 || on) && open(name)}
         className={`tap inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 font-medium whitespace-nowrap ${compact ? "min-h-9 text-sm" : "min-h-10 text-[15px]"} ${
-          on ? "border-ink bg-ink text-bg" : count ? "border-rule text-ink hover:border-ink" : "cursor-default border-dashed border-rule text-muted"
+          on ? "border-ink bg-ink text-bg" : count ? "border-rule text-ink hover:border-ink" : "cursor-not-allowed border-dashed border-rule text-muted"
         }`}
       >
         {/* Read as "LangGraph 5 stops": the visible text, then what the number means. */}

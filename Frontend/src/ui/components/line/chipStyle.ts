@@ -20,5 +20,5 @@ export const CHIP_SWATCH: Record<LineCategory, Swatch> = { career: "work", edu: 
 // off: dashed and muted, still at full text contrast.
 export const pill = (on: boolean, empty = false): string =>
   `tap inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold ${
-    on ? "border-ink bg-ink text-bg" : empty ? "cursor-default border-dashed border-rule text-muted" : "border-rule text-ink hover:border-ink"
+    on ? "border-ink bg-ink text-bg" : empty ? "cursor-not-allowed border-dashed border-rule text-muted" : "border-rule text-ink hover:border-ink"
   }`
