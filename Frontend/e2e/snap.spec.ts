@@ -479,6 +479,30 @@ test('a resize keeps the journey under the top bar if the page rests there; else
   }
 })
 
+test('no line between the journey and the toolkit, at every size and in both themes', async ({ page }) => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768], [700, 800], [390, 844], [320, 640]]) {
+      await page.setViewportSize({ width, height })
+      await page.goto('/')
+      // From the journey's last element down to the toolkit's heading: no border, no rule element.
+      const lines = await page.evaluate(() => {
+        const found: string[] = []
+        const journey = document.getElementById('journey')!
+        const toolkit = document.getElementById('toolkit')!
+        const head = toolkit.querySelector('[data-toolkit-head]')!
+        const w = (el: Element, side: 'Top' | 'Bottom') => parseFloat(getComputedStyle(el)[`border${side}Width`])
+        if (w(journey, 'Bottom')) found.push('journey bottom')
+        if (w(toolkit, 'Top')) found.push('toolkit top')
+        if (w(head, 'Top')) found.push('toolkit heading top')
+        if (journey.nextElementSibling !== toolkit) found.push('something between the sections')
+        return found
+      })
+      expect(lines, `${width}x${height} ${colorScheme}`).toEqual([])
+    }
+  }
+})
+
 test.describe('Lenis', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 

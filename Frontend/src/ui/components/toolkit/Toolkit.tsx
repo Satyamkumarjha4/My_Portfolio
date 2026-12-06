@@ -166,7 +166,7 @@ const Toolkit: React.FC = () => {
 
   return (
     <section ref={section} id="toolkit" aria-labelledby="toolkit-heading" data-split={split ? "" : undefined} className={`${PAGE} pt-14 pb-32`}>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-t-2 border-ink pt-[18px]">
+      <div data-toolkit-head="" className="mb-6 flex flex-wrap items-end justify-between gap-3 pt-[18px]">
         <div className="min-w-0">
           <h2 id="toolkit-heading" tabIndex={-1} data-section-heading className={`text-[44px] leading-[1.05] ${headingClass}`}>
             My toolkit
