@@ -97,6 +97,26 @@
   }
 }
 
+/* Lenis, the page's scroll engine on a wheel (ui/utils/smoothScroll.ts): its own stylesheet's rules,
+   less the one that clips the overflow when it stops (that would drop the scrollbar and shift the
+   page sideways; the lock below keeps its room). Inner scrollers marked data-lenis-prevent scroll
+   natively and do not pass the wheel on to the page. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+/* The page held still while the menu or a dialog is open: no overflow, the scrollbar's room kept. */
+html[data-scroll-locked] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
 /* Respect users who ask the OS for less motion */
 @media (prefers-reduced-motion: reduce) {
   *,

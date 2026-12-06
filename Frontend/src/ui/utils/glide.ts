@@ -1,8 +1,12 @@
-// The page's glide between the places of the home page (the hero, "My journey", "My toolkit", the
-// end): 600ms, ease-in-out (cubic), one requestAnimationFrame step at a time. While it runs every
-// scroll input is ignored (hooks/useSectionSnap.ts asks `gliding()`), and after it ends the rest
-// of the gesture is swallowed (`absorbing()`), so a trackpad's momentum cannot start a second one.
-// People who ask for less motion jump at once.
+import { smooth } from "./smoothScroll"
+
+// The page's glide between the hero and "My journey", and to a section from a link or Back to the
+// top: 600ms, ease-in-out (cubic). With Lenis running (utils/smoothScroll.ts, a wheel or trackpad)
+// it is Lenis's own scrollTo, locked against the wheel until it lands, so the two never fight;
+// otherwise one requestAnimationFrame step at a time. While it runs every scroll input is ignored
+// (hooks/useSectionSnap.ts asks `gliding()`), and after it ends the rest of the gesture is
+// swallowed (`absorbing()`), so a trackpad's momentum cannot start a second one. People who ask
+// for less motion jump at once.
 
 export const GLIDE_MS = 600
 
@@ -14,6 +18,7 @@ export const easeInOutCubic = (t: number): number => (t < 0.5 ? 4 * t * t * t : 
 let running = false
 let absorb = false
 let frame = 0
+let watchdog = 0
 
 export const gliding = (): boolean => running
 export const absorbing = (): boolean => absorb
@@ -43,24 +48,34 @@ export const sectionY = (id: string): number | null => {
 
 export const glideTo = (y: number, ms = GLIDE_MS, reduced = prefersReducedMotion()): void => {
   const target = Math.max(0, Math.min(maxScroll(), Math.round(y)))
+  const lenis = smooth()
   cancelAnimationFrame(frame)
-  if (reduced || typeof requestAnimationFrame === "undefined") {
-    window.scrollTo({ top: target, behavior: "instant" })
+  window.clearTimeout(watchdog)
+  const done = () => {
+    window.clearTimeout(watchdog)
     running = false
     absorb = true
+  }
+  if (reduced || typeof requestAnimationFrame === "undefined") {
+    window.scrollTo({ top: target, behavior: "instant" })
+    lenis?.scrollTo(target, { immediate: true, force: true })
+    done()
+    return
+  }
+  running = true
+  // Should anything cut the glide short (Lenis stopped by the menu), the wheel is not held for long.
+  watchdog = window.setTimeout(done, ms + 250)
+  if (lenis) {
+    lenis.scrollTo(target, { duration: ms / 1000, easing: easeInOutCubic, lock: true, force: true, onComplete: done })
     return
   }
   const from = window.scrollY
   const start = performance.now()
-  running = true
   const step = (now: number) => {
     const p = Math.min(1, (now - start) / ms)
     window.scrollTo({ top: from + (target - from) * easeInOutCubic(p), behavior: "instant" })
     if (p < 1) frame = requestAnimationFrame(step)
-    else {
-      running = false
-      absorb = true
-    }
+    else done()
   }
   frame = requestAnimationFrame(step)
 }

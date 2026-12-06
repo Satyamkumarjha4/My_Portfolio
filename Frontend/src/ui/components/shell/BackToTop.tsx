@@ -93,7 +93,7 @@ const BackToTop: React.FC = () => {
     }
   }, [])
 
-  // The site's glide to the hero (utils/glide.ts, so the snaps do not fight it; instant with less
+  // The site's glide to the hero (utils/glide.ts: Lenis's scrollTo where it runs; instant with less
   // motion), and focus on the hero's heading, so a keyboard is not left at the bottom of the page.
   const toTop = () => {
     if (!scrollToSection("top")) window.scrollTo({ top: 0, behavior: "instant" })

@@ -81,8 +81,8 @@ for (const [width, height] of [
       // The row of skills that sticks under the top bar.
       await check(page.locator('[data-skill-scroll] [data-skill]'), missed)
       const filters = page.getByRole('group', { name: 'Filter these stops' })
-      await filters.scrollIntoViewIfNeeded()
-      await page.evaluate(() => window.scrollBy(0, -120))
+      // In the middle of the window, clear of the sticky rows at the top.
+      await filters.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await page.waitForTimeout(200)
       await check(filters.getByRole('button'), missed)
       await check(page.locator('#toolkit').getByRole('group', { name: 'How much to show' }).getByRole('button'), missed)

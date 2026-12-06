@@ -201,6 +201,7 @@ const Toolkit: React.FC = () => {
         ) : (
           <div
             data-skill-scroll=""
+            data-lenis-prevent={split ? "" : undefined}
             className={split ? "min-h-0 overflow-y-auto pr-2 [scrollbar-width:thin]" : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-x-9 gap-y-7"}
           >
             {groups.map((group) => (

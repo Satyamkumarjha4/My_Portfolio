@@ -110,6 +110,7 @@ const Results: React.FC<Props> = ({ ref, headingRef, skill, results, everything,
 
       <ol
         ref={list}
+        data-lenis-prevent=""
         aria-label={`Where I used ${skill}, newest first`}
         className="m-0 grid list-none content-start gap-2.5 p-0 pt-4 pb-12 md:min-h-0 md:flex-1 md:overflow-y-auto md:[scrollbar-width:thin] md:mask-[linear-gradient(to_bottom,transparent_0,#000_16px,#000_calc(100%-48px),transparent)]"
       >

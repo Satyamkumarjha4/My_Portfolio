@@ -2,10 +2,10 @@ import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { site } from '../src/config/site'
 
-// Stage 4b in a real browser: the snaps between the hero, "My journey" and "My toolkit", the
-// toolkit's split view, and the terminus revealed from behind the page; at a desktop window, a
-// narrow window (the journey a normal section) and a phone. Each size sets its own viewport, so
-// these run in the desktop project only.
+// In a real browser: the glides between the hero and "My journey" (from the journey down the page
+// scrolls freely, eased by Lenis on a wheel), the toolkit's split view, and the terminus revealed
+// from behind the page; at a desktop window, a narrow window (the journey a normal section) and a
+// phone. Each size sets its own viewport, so these run in the desktop project only.
 
 const SIZES = [
   { name: 'desktop 1280×800', width: 1280, height: 800, oneScreen: true },
@@ -40,14 +40,26 @@ const geo = (page: Page): Promise<Geo> =>
       oneScreen: matchMedia('(min-width: 768px) and (min-height: 640px)').matches,
     }
   })
-const near = (a: number, b: number) => Math.abs(a - b) <= 2
 
+// Until the page stops moving: Lenis eases a wheel over several hundred ms, and its last frames
+// move by less than a pixel (html.lenis-smooth until it lands).
+const settle = async (page: Page) => {
+  let last = -1
+  for (let i = 0; i < 50; i++) {
+    const { y, easing } = await page.evaluate(() => ({ y: scrollY, easing: document.documentElement.classList.contains('lenis-smooth') }))
+    if (y === last && !easing) return
+    last = y
+    await page.waitForTimeout(80)
+  }
+}
 // One wheel gesture over the middle of the window, then time for the glide it may start.
 const wheel = async (page: Page, dy: number) => {
   await page.mouse.wheel(0, dy)
   await page.waitForTimeout(GLIDE)
+  await settle(page)
 }
 const jump = async (page: Page, y: number) => {
+  await settle(page)
   await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y)
   await page.waitForTimeout(300)
 }
@@ -104,7 +116,7 @@ for (const size of SIZES) {
       }
     })
 
-    test('the journey to its end, then the toolkit; back up to the journey; back up to the hero', async ({ page }) => {
+    test('from the journey on into the toolkit and back up with no stop between them; up across the journey’s top stops there, then the hero', async ({ page }) => {
       await wheel(page, 60)
       let g = await geo(page)
       expect(g.y).toBe(g.J)
@@ -116,61 +128,59 @@ for (const size of SIZES) {
         g = await geo(page)
         expect(g.y).toBe(g.J)
         expect(g.list.top).toBeGreaterThan(200)
-        // At its end, one more gesture over it: the toolkit.
+        // At its end, more wheel over it: the page goes on by about that much (no glide to the toolkit).
         await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = el.scrollHeight))
         await page.waitForTimeout(300)
-        await wheel(page, 100)
+        await wheel(page, 150)
         g = await geo(page)
-        expect(g.y).toBe(g.T)
-        // Up at the toolkit: back to the journey, the list where it was.
-        await wheel(page, -100)
-        g = await geo(page)
-        expect(g.y).toBe(g.J)
-        expect(g.list.top).toBeGreaterThanOrEqual(g.list.max - 2)
-        // Up at the journey with the list at its top: the hero.
-        await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = 0))
-        await page.waitForTimeout(300)
-        await wheel(page, -100)
-        expect((await geo(page)).y).toBe(0)
+        expect(g.y).toBeGreaterThan(g.J + 75)
+        expect(g.y).toBeLessThan(g.T - 75)
       } else {
-        // Inside the journey the page scrolls as usual.
+        // Inside the journey the page scrolls as usual; past its last row it goes on into the toolkit.
         await wheel(page, 300)
         g = await geo(page)
         expect(g.y).toBeGreaterThan(g.J + 200)
-        // The last row at the bottom of the screen: one more gesture glides to the toolkit.
         await jump(page, g.E)
-        await wheel(page, 100)
+        await wheel(page, 150)
         g = await geo(page)
-        expect(g.y).toBe(g.T)
-        // Up at the toolkit: back to the journey's end.
-        await wheel(page, -100)
-        g = await geo(page)
-        expect(near(g.y, g.E)).toBe(true)
-        // Going up across the journey's top stops there; up again: the hero.
-        await jump(page, g.J + 60)
-        await wheel(page, -120)
-        g = await geo(page)
-        expect(g.y).toBe(g.J)
-        await wheel(page, -100)
-        expect((await geo(page)).y).toBe(0)
+        expect(g.y).toBeGreaterThan(g.E + 75)
+        expect(Math.abs(g.y - g.T)).toBeGreaterThan(4)
       }
+      // Down through the toolkit's top and back up through it: no stop there, no swallowed wheel.
+      await page.mouse.move(size.width / 2, size.height - 60)
+      await jump(page, g.T - 100)
+      await wheel(page, 200)
+      g = await geo(page)
+      expect(g.y).toBeGreaterThan(g.T + 50)
+      await wheel(page, -200)
+      g = await geo(page)
+      expect(g.y).toBeLessThan(g.T - 50)
+      // Going up across the journey's top stops there; up again: the hero.
+      await page.mouse.move(size.width / 2, 120)
+      await jump(page, g.J + 60)
+      await wheel(page, -120)
+      g = await geo(page)
+      expect(g.y).toBe(g.J)
+      if (size.oneScreen) await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = 0))
+      await wheel(page, -100)
+      expect((await geo(page)).y).toBe(0)
     })
 
-    test('at the journey, a wheel outside the timeline goes on: down to the toolkit, up to the hero', async ({ page }) => {
+    test('at the journey, a wheel outside the timeline: down, the page goes on; up, the hero', async ({ page }) => {
       test.skip(!size.oneScreen, 'the one-screen journey only')
       await wheel(page, 60)
       let g = await geo(page)
       expect(g.y).toBe(g.J)
-      // Over the title, with the list at its top: on to the toolkit; the list is not moved.
+      // Over the title, with the list at its top: the page scrolls on; the list is not moved.
       const title = (await page.getByRole('heading', { level: 2, name: 'My journey' }).boundingBox())!
       await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2)
       await wheel(page, 100)
       g = await geo(page)
-      expect(g.y).toBe(g.T)
+      expect(g.y).toBeGreaterThan(g.J + 50)
+      expect(g.y).toBeLessThan(g.T - 50)
       expect(g.list.top).toBe(0)
-      // Back to the journey, the list part-way down; over the title again, up: the hero.
-      await wheel(page, -100)
-      expect((await geo(page)).y).toBe(g.J)
+      // Back to the journey's top, the list part-way down; over the title again, up: the hero.
+      await jump(page, g.J)
       await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = 400))
       await page.waitForTimeout(300)
       await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2)
@@ -180,7 +190,7 @@ for (const size of SIZES) {
       expect(g.list.top).toBe(400)
     })
 
-    test('at the journey, the scroll keys still drive the timeline, then go on to the toolkit', async ({ page }) => {
+    test('at the journey, the scroll keys drive the timeline, then the page scrolls on', async ({ page }) => {
       test.skip(!size.oneScreen, 'the one-screen journey only')
       await wheel(page, 60)
       await page.getByRole('heading', { level: 2, name: 'My journey' }).focus()
@@ -192,8 +202,18 @@ for (const size of SIZES) {
       await page.locator('[data-line-scroll]').evaluate((el) => (el.scrollTop = el.scrollHeight))
       await page.keyboard.press('PageDown')
       await page.waitForTimeout(GLIDE)
+      await settle(page)
       g = await geo(page)
-      expect(g.y).toBe(g.T)
+      expect(g.y).toBeGreaterThan(g.J + 100)
+      // Home and End work as usual.
+      await page.keyboard.press('End')
+      await page.waitForTimeout(GLIDE)
+      await settle(page)
+      expect((await geo(page)).y).toBe(g.max)
+      await page.keyboard.press('Home')
+      await page.waitForTimeout(GLIDE)
+      await settle(page)
+      expect((await geo(page)).y).toBe(0)
     })
 
     test('Back from a case file returns to the same place in the journey', async ({ page }) => {
@@ -213,11 +233,16 @@ for (const size of SIZES) {
       expect(after.list.top).toBe(before.list.top)
     })
 
-    test('from the footer, scrolling up stops at the toolkit first', async ({ page }) => {
+    test('from the footer, scrolling up runs through the toolkit with no stop at its top', async ({ page }) => {
       const { max, T } = await geo(page)
       await jump(page, max)
-      for (let i = 0; i < 40 && (await geo(page)).y > T + 4; i++) await wheel(page, -300)
-      expect((await geo(page)).y).toBe(T)
+      let y = max
+      for (let i = 0; i < 40 && y > T + 4; i++) {
+        await wheel(page, -300)
+        y = (await geo(page)).y
+      }
+      // The wheel that crossed the toolkit's top carried on past it.
+      expect(y).toBeLessThan(T - 4)
     })
 
     test('the main line is drawn to the last row, in Highlights and Everything', async ({ page }) => {
@@ -431,22 +456,69 @@ test.describe('a link to the terminus', () => {
   })
 })
 
-test('a resize keeps the section the page rests on under the top bar', async ({ page }) => {
+test('a resize keeps the journey under the top bar if the page rests there; elsewhere it is left alone', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await page.mouse.move(640, 400)
-  for (const id of ['J', 'T'] as const) {
-    await page.setViewportSize({ width: 1280, height: 800 })
-    await page.waitForTimeout(400)
-    await jump(page, (await geo(page))[id])
-    for (const [width, height] of [[700, 800], [390, 844], [1024, 600], [1280, 800]]) {
-      await page.setViewportSize({ width, height })
-      await page.waitForTimeout(500)
-      const g = await geo(page)
-      expect(g.y, `${id} at ${width}x${height}`).toBe(g[id])
-    }
+  await jump(page, (await geo(page)).J)
+  for (const [width, height] of [[700, 800], [390, 844], [1024, 600], [1280, 800]]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(500)
+    const g = await geo(page)
+    expect(g.y, `journey at ${width}x${height}`).toBe(g.J)
   }
+  // At the toolkit nothing snaps the page anywhere: the browser keeps the toolkit in view.
+  await jump(page, (await geo(page)).T)
+  for (const [width, height] of [[700, 800], [1024, 600], [1280, 800]]) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(500)
+    await expect(page.getByRole('heading', { level: 2, name: 'My toolkit' })).toBeInViewport()
+    const g = await geo(page)
+    expect(g.y, `toolkit at ${width}x${height}`).not.toBe(g.J)
+  }
+})
+
+test.describe('Lenis', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('eases the wheel (one instance on <html>), and is not started with less motion', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveClass(/\blenis\b/)
+    expect(await page.evaluate(() => (window as unknown as { lenisVersion?: string }).lenisVersion)).toMatch(/^1\./)
+    // A wheel below the journey moves the page over several frames, not at once.
+    await jump(page, (await geo(page)).T)
+    await page.mouse.move(640, 400)
+    const from = (await geo(page)).y
+    await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(50)
+    const early = (await geo(page)).y
+    await settle(page)
+    const end = (await geo(page)).y
+    expect(early).toBeLessThan(end)
+    expect(end - from).toBeGreaterThan(300)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.locator('html')).not.toHaveClass(/\blenis\b/)
+  })
+
+  test('the hero glide runs through Lenis and lands exactly; a case file’s sheet scrolls by itself', async ({ page }) => {
+    await page.goto('/')
+    await page.mouse.move(640, 400)
+    await page.mouse.wheel(0, 60)
+    await page.waitForTimeout(300)
+    // Mid-glide: Lenis is scrolling, and a wheel now is ignored.
+    expect(await page.evaluate(() => document.documentElement.classList.contains('lenis-scrolling'))).toBe(true)
+    await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(GLIDE)
+    await settle(page)
+    const g = await geo(page)
+    expect(g.y).toBe(g.J)
+    await page.goto('/work/astro/core')
+    const sheet = page.locator('[data-sheet-scroll]')
+    await expect(sheet).toHaveAttribute('data-lenis-prevent', '')
+  })
 })
 
 test('the footer panel holds its buttons, tiles and text at every width from 320 to 1440', async ({ page }) => {

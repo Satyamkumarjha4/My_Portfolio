@@ -9,6 +9,7 @@ import ThemeToggle from "./ThemeToggle"
 import Logo from "./Logo"
 import OutArrow from "./OutArrow"
 import { PAGE } from "./page"
+import { lockScroll, unlockScroll } from "../../utils/smoothScroll"
 
 
 const linkClass = "inline-flex min-h-11 items-center rounded-sm px-3 text-[15px] text-ink no-underline hover:underline hover:underline-offset-4"
@@ -54,10 +55,15 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
   // A navigation closes the menu.
   useEffect(() => setOpen(false), [pathname, hash])
 
-  // While it is open, <html data-menu-open>: the floating Back to the top button hides (index.css).
+  // While it is open, <html data-menu-open>: the floating Back to the top button hides (index.css);
+  // and the page holds still behind it (Lenis stopped, utils/smoothScroll.ts).
   useEffect(() => {
     document.documentElement.toggleAttribute("data-menu-open", open)
-    return () => document.documentElement.removeAttribute("data-menu-open")
+    if (open) lockScroll("menu")
+    return () => {
+      document.documentElement.removeAttribute("data-menu-open")
+      unlockScroll("menu")
+    }
   }, [open])
 
   useEffect(() => {
@@ -72,7 +78,7 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
   }, [open])
 
   // Its height (the open menu aside), as --topbar-h on <html>: the hero, the pinned journey and the
-  // terminus fill the window below it, and the snaps (utils/glide.ts) stop under it.
+  // terminus fill the window below it, and the glides (utils/glide.ts) stop under it.
   const bar = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = bar.current
