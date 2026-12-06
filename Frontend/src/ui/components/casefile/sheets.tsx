@@ -18,7 +18,7 @@ export const Cover: React.FC<{ doc: FileDoc }> = ({ doc }) => (
     <div>
       <p className="mb-2 font-mono text-[13px] text-file-muted">SUBJECT</p>
       <h2 data-sheet-heading="" tabIndex={-1} className={`m-0 leading-[0.95] focus:outline-none font-extrabold tracking-[-0.02em] [overflow-wrap:anywhere] hyphens-auto ${titleSize(doc.title)}`}>{doc.title}</h2>
-      <p className="mt-4 max-w-[36ch] text-lg leading-[1.4] font-medium sm:text-[21px]">{doc.tagline}</p>
+      <p data-cover-tagline="" className="mt-4 max-w-none text-lg leading-[1.4] font-medium sm:max-w-[68ch] sm:text-[21px]">{doc.tagline}</p>
     </div>
     <dl className="m-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-x-7 gap-y-[18px]">
       {doc.form.map((f) => (
