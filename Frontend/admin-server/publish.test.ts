@@ -444,3 +444,51 @@ describe('site.json (one record)', () => {
     }
   });
 });
+
+describe('site.json photos', () => {
+  // The real site record, with two hero photos and a terminus photo that exist in the test repo.
+  const seedSite = () => {
+    const [site] = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../src/content/site.json'), 'utf8'));
+    const photo = (n: string) => ({ src: `/photos/${n}.webp`, small: `/photos/${n}-600.webp`, alt: `Photo ${n}` });
+    const record = { ...site, photos: [photo('one'), photo('two')], terminus: { ...site.terminus, photo: { ...site.terminus.photo, src: '/photos/end.webp', small: '/photos/end-960.webp' } } };
+    for (const f of ['one', 'one-600', 'two', 'two-600', 'end', 'end-960']) writeIn(path.join(repos.frontend, 'public/photos', `${f}.webp`), PNG);
+    writeIn(repos.contentFile('site'), `${JSON.stringify([record], null, 2)}\n`);
+    git(repos.work, 'add', '-A');
+    git(repos.work, 'commit', '-m', 'site');
+    git(repos.work, 'push', 'origin', 'main');
+    return record;
+  };
+
+  it('a photo taken out of the hero is deleted with it; a new upload is committed with both its sizes', async () => {
+    const record = seedSite();
+    const admin = await adminFor();
+    // An uploaded photo (its two files, not committed yet).
+    for (const f of ['hero-abc', 'hero-abc-600']) writeIn(path.join(repos.frontend, 'public/photos', `${f}.webp`), PNG);
+    const { baseHash } = await admin.read('site');
+    const item = { ...record, photos: [{ src: '/photos/hero-abc.webp', small: '/photos/hero-abc-600.webp', alt: 'New' }, record.photos[0]] };
+    await admin.publish('site', { action: 'update', item, message: 'content(site): photos', baseHash });
+
+    const changed = git(repos.work, 'show', '--name-status', '--no-renames', '--format=', 'HEAD').split('\n').sort();
+    expect(changed).toEqual(
+      [
+        'A\tFrontend/public/photos/hero-abc-600.webp',
+        'A\tFrontend/public/photos/hero-abc.webp',
+        'D\tFrontend/public/photos/two-600.webp',
+        'D\tFrontend/public/photos/two.webp',
+        'M\tFrontend/src/content/site.json',
+      ].sort()
+    );
+    expect(fs.existsSync(path.join(repos.frontend, 'public/photos/two.webp'))).toBe(false);
+    expect(fs.existsSync(path.join(repos.frontend, 'public/photos/one.webp'))).toBe(true);
+    expect(git(repos.work, 'status', '--porcelain')).toBe('');
+  });
+
+  it('a failed push puts the deleted photo back', async () => {
+    const record = seedSite();
+    const admin = await adminFor((real) => async (args, o) => (args[0] === 'push' ? Promise.reject(new Error('push refused')) : real(args, o)));
+    const { baseHash } = await admin.read('site');
+    await rejection(admin.publish('site', { action: 'update', item: { ...record, photos: [record.photos[0]] }, message: 'content(site): photos', baseHash }));
+    expect(fs.readFileSync(path.join(repos.frontend, 'public/photos/two.webp')).equals(PNG)).toBe(true);
+    expect(git(repos.work, 'status', '--porcelain')).toBe('');
+  });
+});

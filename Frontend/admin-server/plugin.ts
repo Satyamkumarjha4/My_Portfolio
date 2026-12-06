@@ -7,6 +7,7 @@ import { resolveConfig } from './config.ts';
 import { AdminError } from './errors.ts';
 import { rejectReason } from './guard.ts';
 import { createAdmin, type Admin } from './publish.ts';
+import { savePhoto } from './photos.ts';
 import { saveUpload } from './upload.ts';
 
 // Dev-only admin API. `apply: 'serve'` keeps it out of `vite build` entirely; the admin UI
@@ -151,6 +152,8 @@ export const createHandler = (getAdmin: () => Promise<Admin>, opts: HandlerOptio
           return sendJson(res, 200, await admin.publish(contentName(parts[1]), (await body()) as never));
         case 'POST /upload-image':
           return sendJson(res, 200, await saveUpload(admin.config.publicDir, await body()));
+      case 'POST /upload-photo':
+        return sendJson(res, 200, await savePhoto(admin.config.publicDir, await body()));
         case 'GET /status':
           return sendJson(res, 200, await admin.status({ fetch: url.searchParams.get('fetch') === '1' }));
         case 'POST /refresh-readmes':

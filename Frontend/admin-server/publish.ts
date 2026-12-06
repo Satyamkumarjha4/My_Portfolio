@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { ContentName } from '../src/content/schema.ts';
+import { smallImageOf } from '../src/content/images.ts';
 import { checkContent, imageRefsOf } from '../src/content/validate.ts';
 import { repoPath, type AdminConfig } from './config.ts';
 import { applyChange, contentFile, readContent, serialize, writeAtomic, type Action, type Item } from './content-store.ts';
@@ -92,6 +93,19 @@ const defaultExec: Exec = (file, args) =>
       err ? reject(err) : resolve(stdout)
     );
   });
+
+// The files in public/photos/ a change to site.json stops using (a photo taken out of the hero, or a
+// terminus photo replaced).
+export const droppedPhotos = (before: Item, after: Item | null): string[] => {
+  const photos = (item: Item | null) =>
+    new Set(
+      (item ? imageRefsOf('site', item) : [])
+        .map(({ ref }) => decodeURIComponent(ref.split(/[?#]/)[0]))
+        .filter((ref) => /^\/photos\/[\w.-]+\.webp$/.test(ref))
+    );
+  const still = photos(after);
+  return [...photos(before)].filter((ref) => !still.has(ref));
+};
 
 const publicFileExists = (publicDir: string, ref: string) => {
   const clean = decodeURIComponent(ref.split(/[?#]/)[0]);
@@ -351,28 +365,41 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
           const nextRaw = serialize(change.next);
           if (nextRaw === raw.toString('utf8')) throw stepError('validate', 'Nothing changed.', 422);
 
-          // Images this item points at (including screenshots and the architecture figure)
-          // that are new or modified get committed with it.
+          // Images this item points at (including screenshots and the architecture figure, and the
+          // small copy beside a case file's picture) that are new or modified get committed with it.
           const images: string[] = [];
-          for (const { ref } of change.after ? imageRefsOf(name, change.after) : []) {
-            if (!ref.startsWith('/')) continue;
+          const refs = (change.after ? imageRefsOf(name, change.after) : []).flatMap(({ ref }) => [ref, smallImageOf(ref)]);
+          for (const ref of refs) {
+            if (!ref?.startsWith('/')) continue;
             const imgRel = repoPath(cfg, path.join(cfg.publicDir, decodeURIComponent(ref.split(/[?#]/)[0])));
             if (images.includes(imgRel)) continue;
             if ((await run('preflight', ['status', '--porcelain', '--', imgRel])).stdout.trim()) images.push(imgRel);
+          }
+          // A photo taken out of the home page (site.json) is deleted from public/photos/ with it, so
+          // it is no longer served.
+          const dropped = name === 'site' && change.before ? droppedPhotos(change.before, change.after) : [];
+          const originals = new Map<string, Buffer | null>([[file, raw]]);
+          for (const ref of dropped) {
+            const abs = path.join(cfg.publicDir, ref);
+            if (!fs.existsSync(abs)) continue;
+            originals.set(abs, await fsp.readFile(abs));
+            const imgRel = repoPath(cfg, abs);
+            if ((await run('preflight', ['ls-files', '--', imgRel])).stdout.trim()) images.push(imgRel);
           }
           const paths = [rel, ...images];
 
           try {
             await writeAtomic(file, nextRaw);
+            for (const ref of dropped) await fsp.rm(path.join(cfg.publicDir, ref), { force: true });
           } catch (err) {
-            throw asStep('write', err);
+            throw await rollback(err, 'write', headBefore, paths, originals);
           }
           const { sha, pushWarning } = await commitAndPush(
             req.message.trim(),
             [`${PUBLISH_TRAILER}: ${name}/${change.id}`],
             paths,
             headBefore,
-            new Map([[file, raw]])
+            originals
           );
 
           const url = await commitUrl(sha);

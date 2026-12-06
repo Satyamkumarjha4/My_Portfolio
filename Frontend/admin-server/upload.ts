@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import { AdminError } from './errors.ts';
 import { writeAtomic } from './content-store.ts';
 
@@ -74,6 +75,16 @@ export const saveUpload = async (publicDir: string, { filename, dataBase64, over
   if (!type) throw new AdminError('File is not a PNG, JPEG or WebP image', { status: 400, step: 'upload' });
   if (type !== ext) throw new AdminError(`File content is ${type.toUpperCase()} but the name ends in .${ext}`, { status: 400, step: 'upload' });
 
+  // Written again in its own format, upright, with no metadata (EXIF and its GPS, XMP, IPTC, ICC):
+  // the uploaded file itself is never saved.
+  let clean: Buffer;
+  try {
+    const image = sharp(bytes, { limitInputPixels: 60_000_000, failOn: 'error' }).rotate();
+    clean = await (type === 'png' ? image.png({ compressionLevel: 9 }) : type === 'jpg' ? image.jpeg({ quality: 90, mozjpeg: true }) : image.webp({ quality: 90 })).toBuffer();
+  } catch {
+    throw new AdminError('The image could not be read (damaged, or too many pixels)', { status: 400, step: 'upload' });
+  }
+
   const dir = path.join(publicDir, folder);
   fs.mkdirSync(dir, { recursive: true });
   const name = `${base}.${ext}`;
@@ -85,6 +96,6 @@ export const saveUpload = async (publicDir: string, { filename, dataBase64, over
       details: { suggestion: freeName(dir, base, ext) },
     });
   }
-  await writeAtomic(target, bytes);
-  return { path: `/${folder}/${name}`, bytes: bytes.length };
+  await writeAtomic(target, clean);
+  return { path: `/${folder}/${name}`, bytes: clean.length };
 };
