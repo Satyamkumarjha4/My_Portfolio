@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeItem } from '../../../../admin-server/content-store'
 import projects from '../../../content/projects.json'
-import { emptyForm, formToProject, toForm, toPayload, validateForm, type ProjectForm } from './projectForm'
+import { emptyForm, formToProject, toForm, toPayload, validateForm, type ProjectForm, toItem } from './projectForm'
 import type { Project } from '../../types'
 
 const full: Project = {
+  tier: 'major',
+  caseStatus: 'active',
   id: 'p1',
   slug: 'full-project',
   title: 'Full',
@@ -21,11 +23,11 @@ const full: Project = {
   status: 'live',
   projectType: 'personal',
   role: 'Developer',
-  period: '2025',
+  periodLabel: '2025',
   teamSize: 1,
   problem: 'Problem',
   approach: 'Approach',
-  architecture: { src: '/project_images/arch.png', alt: 'Diagram', caption: 'Flow' },
+  architectureImage: { src: '/project_images/arch.png', alt: 'Diagram', caption: 'Flow' },
   highlights: ['One', 'Two'],
   stackDetails: [{ name: 'React', purpose: 'UI' }],
   metrics: [{ value: '91%', label: 'R²', context: 'Held-out set' }, { value: '5k', label: 'rows' }],
@@ -38,18 +40,21 @@ const full: Project = {
 
 // What the admin server stores for a form: normalizeItem is what applyChange runs on it.
 const stored = (form: ProjectForm, id: string) => normalizeItem('projects', toPayload(form), id)
+// An update, as the modal sends it: over the stored record, through JSON like the real request.
+const updated = (form: ProjectForm, existing: Project) =>
+  normalizeItem('projects', JSON.parse(JSON.stringify(toItem(form, existing))), existing.id)
 
 describe('toForm / toPayload round trip', () => {
   it('stores every real project exactly as it is when the form is saved untouched', () => {
     for (const project of projects as Project[]) {
-      const out = stored(toForm(project), project.id)
+      const out = updated(toForm(project), project)
       expect(out).toEqual(project)
       expect(JSON.stringify(out)).toBe(JSON.stringify(project)) // same key order too
     }
   })
 
   it('round-trips a record that uses every field', () => {
-    expect(stored(toForm(full), 'p1')).toEqual(full)
+    expect(updated(toForm(full), full)).toEqual({ ...full, id: full.id })
   })
 
   it('round-trips readme false and omitted readme', () => {
@@ -91,6 +96,9 @@ describe('toPayload', () => {
       imageUrl: '/a.png',
       githubUrl: 'https://github.com/o/r',
       sortOrder: 2,
+      // the v3 fields a new project is given
+      tier: 'learning',
+      caseStatus: 'learning',
     })
   })
 
@@ -106,7 +114,7 @@ describe('toPayload', () => {
       filled({ highlights: [{ text: ' ' }, { text: 'Real' }], stackDetails: [{ name: '', purpose: '' }], metrics: [{ value: '', label: '', context: '' }], screenshots: [{ src: '', alt: '', caption: '' }] }),
       'p'
     )
-    expect(out).not.toHaveProperty('architecture')
+    expect(out).not.toHaveProperty('architectureImage')
     expect(out.highlights).toEqual(['Real'])
     for (const key of ['stackDetails', 'metrics', 'screenshots']) expect(out).not.toHaveProperty(key)
   })
@@ -178,7 +186,7 @@ describe('validateForm', () => {
 describe('formToProject (the Preview tab)', () => {
   it('rebuilds an existing project from its form, ignoring blank values', () => {
     for (const project of projects as Project[]) {
-      expect(formToProject(toForm(project), project.id)).toEqual(project)
+      expect(formToProject(toForm(project), project.id, project)).toEqual(project)
     }
   })
 

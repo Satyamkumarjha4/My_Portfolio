@@ -19,6 +19,9 @@ beforeAll(async () => {
   };
   put('index.html', 'HOME');
   put('projects/car/index.html', 'PROJECT car');
+  put('work/acme/index.html', 'WORK acme');
+  put('work/acme/billing/index.html', 'CASE FILE acme/billing');
+  put('file/c10/index.html', 'FILE c10');
   put('404.html', 'NOT FOUND PAGE');
   put('assets/app-abc.js', 'console.log(1)');
   put('og-image.png', 'png');
@@ -48,10 +51,22 @@ describe('routing like vercel.json', () => {
   });
 
   it.each([
-    ['/contact', '/#contact'],
+    ['/work/acme', 'WORK acme'],
+    ['/work/acme/billing', 'CASE FILE acme/billing'],
+    ['/file/c10', 'FILE c10'],
+  ])('serves the prebuilt page of %s (the line links there), with and without a trailing slash', async (p, body) => {
+    for (const url of [p, `${p}/`]) {
+      const res = await get(url);
+      expect(res.status, url).toBe(200);
+      expect(await res.text(), url).toBe(body);
+    }
+  });
+
+  it.each([
+    ['/contact', '/#terminus'],
     ['/status', '/'],
-    ['/about', '/#about'],
-    ['/projects', '/#projects'],
+    ['/about', '/#journey'],
+    ['/projects', '/#journey'],
     ['/info', '/'],
   ])('redirects the removed page %s to %s (308), with or without a trailing slash', async (from, to) => {
     for (const p of [from, `${from}/`]) {
@@ -90,7 +105,7 @@ describe('routing like vercel.json', () => {
   });
 
   it('returns a real 404 for everything else, with the 404.html page as the body', async () => {
-    for (const p of ['/nope', '/projects/unknown', '/projects/unknown/', '/projects/a/b', '/Status', '/assets/missing.js']) {
+    for (const p of ['/nope', '/projects/unknown', '/projects/unknown/', '/projects/a/b', '/Status', '/assets/missing.js', '/work/unknown', '/work/acme/unknown', '/work/acme/billing/x', '/file/unknown', '/file', '/work']) {
       const res = await get(p);
       expect(res.status, p).toBe(404);
       expect(res.headers.get('content-type'), p).toContain('text/html');
@@ -131,7 +146,7 @@ describe('headers from vercel.json', () => {
     expect(served).toBe(original);
     expect(served).toContain("connect-src 'self';");
     // nothing on the site is framed any more (certificates open in a new tab), so nothing may be
-    expect(served).toContain("frame-src 'none';");
+    expect(served).toContain('frame-src https://www.youtube-nocookie.com;');
     expect(served).not.toMatch(/google\.com|usercontent/);
     expect(served).toContain("frame-ancestors 'none'");
     expect(served).not.toContain('onrender.com');
@@ -167,8 +182,8 @@ describe('the /projects/:slug rewrite in vercel.json', () => {
     expect(regex.test('/projects/a/b')).toBe(false);
   });
 
-  it('is the only rewrite: the old /about, /projects and /info page rewrites are gone', () => {
-    expect(vercelJson.rewrites).toEqual([rule]);
+  it('is the only /projects rewrite: the old /about, /projects and /info page rewrites are gone', () => {
+    expect(vercelJson.rewrites.map((r) => r.source)).toEqual(['/projects/:slug', '/work/:company', '/work/:company/:file', '/file/:slug']);
   });
 });
 

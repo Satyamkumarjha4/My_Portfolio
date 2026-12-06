@@ -4,14 +4,15 @@
 // stripping: keep it to erasable TypeScript and use ".ts" on relative imports.
 import { summaryOf, truncateAtWord } from './derive.ts';
 import type { Project } from './schema.ts';
+import { site } from '../config/site.ts';
 
 const SITE_NAME = 'Satyam Kumar Jha';
 export const TITLE_MAX = 60;
 
-// The share card used wherever a route has no image of its own (1200x630, in public/).
-export const DEFAULT_OG_IMAGE = '/og-image.png';
-export const DEFAULT_OG_IMAGE_ALT = 'Satyam Kumar Jha - Software Developer · GenAI, multi-agent systems & automation';
-export const DEFAULT_OG_IMAGE_SIZE = { width: 1200, height: 630 };
+// Every route has a share card of its own, 1200x630, made when the site is built
+// (scripts/og-images.mjs writes them to public/og/, mirroring the route's path).
+export const OG_IMAGE_SIZE = { width: 1200, height: 630 };
+export const shareImage = (path: string): string => (path === '/' ? '/og/home.png' : `/og${path.replace(/\/$/, '')}.png`);
 
 export interface PageConfig {
   path: string;
@@ -20,13 +21,14 @@ export interface PageConfig {
 }
 
 export interface RouteMeta extends PageConfig {
-  // Share image: a /path in public/ or an absolute URL. Absent = the site's default card.
-  image?: string;
+  // The share card's text alternative. Absent = the title. (The card itself: shareImage(path).)
   imageAlt?: string;
   // Only on project routes: the project's own name (the title adds the site name) and the
-  // address of its code, for the SoftwareSourceCode structured data.
+  // address of its code, for the structured data (see routeJsonLd).
   name?: string;
   codeRepository?: string;
+  // Kept out of search results and the sitemap.
+  noindex?: boolean;
 }
 
 // "<title> | Satyam Kumar Jha". A long project title is cut at a word (with an ellipsis) so the
@@ -35,16 +37,13 @@ export const projectTitle = (title: string): string => `${truncateAtWord(title, 
 
 export const projectPath = (slug: string): string => `/projects/${slug}`;
 
-// Shown by projects that have no screenshot yet. Social sites do not render SVG, so such a
-// project shares the site's default card instead.
+// Shown by projects that have no screenshot yet.
 export const PLACEHOLDER_IMAGE = '/project_images/placeholder.svg';
 
-export const projectMeta = (project: Pick<Project, 'slug' | 'title' | 'summary' | 'description' | 'imageUrl' | 'imageAlt' | 'githubUrl'>): RouteMeta => ({
+export const projectMeta = (project: Pick<Project, 'slug' | 'title' | 'summary' | 'description' | 'githubUrl'>): RouteMeta => ({
   path: projectPath(project.slug),
   title: projectTitle(project.title),
   description: summaryOf(project),
-  image: project.imageUrl === PLACEHOLDER_IMAGE ? undefined : project.imageUrl,
-  imageAlt: project.imageAlt?.trim() || project.title,
   name: project.title,
   codeRepository: project.githubUrl,
 });
@@ -53,6 +52,7 @@ export const notFoundMeta: RouteMeta = {
   path: '/',
   title: `Page not found | ${SITE_NAME}`,
   description: "That page doesn't exist.",
+  noindex: true,
 };
 
 // The static pages from src/config/pages.json plus one route per project.
@@ -67,18 +67,33 @@ export const findRouteMeta = (path: string, pages: readonly PageConfig[], projec
 // A /path becomes siteUrl + path; absolute URLs are left alone.
 export const absoluteUrl = (siteUrl: string, ref: string): string => (ref.startsWith('/') ? `${siteUrl}${ref}` : ref);
 
-// Structured data (schema.org) for a project page: a piece of software with its code
-// repository and its author. null for routes that are not projects.
+// Structured data (schema.org): the Person on the home page; for a project page, a piece of
+// software with its code repository or, for a project whose code is not public, a creative work,
+// with its author. null for every other route.
 export const ROUTE_JSON_LD_ID = 'route-jsonld';
 
+// Who the site is about: the home page's structured data (site.ts).
+export const personJsonLd = (siteUrl: string): Record<string, unknown> => ({
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  url: `${siteUrl}/`,
+  image: absoluteUrl(siteUrl, shareImage('/')),
+  jobTitle: site.shortTitle,
+  description: site.roleLine,
+  sameAs: [site.github.url, site.linkedin.url],
+  alumniOf: { '@type': 'CollegeOrUniversity', name: site.alumniOf.name, alternateName: site.alumniOf.alternateName },
+});
+
 export const routeJsonLd = (meta: RouteMeta, siteUrl: string): Record<string, unknown> | null => {
-  if (!meta.name || !meta.codeRepository) return null;
+  if (meta.path === '/' && !meta.noindex) return personJsonLd(siteUrl);
+  if (!meta.name) return null;
   return {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareSourceCode',
+    '@type': meta.codeRepository ? 'SoftwareSourceCode' : 'CreativeWork',
     name: meta.name,
     description: meta.description,
-    codeRepository: meta.codeRepository,
+    ...(meta.codeRepository ? { codeRepository: meta.codeRepository } : {}),
     url: `${siteUrl}${meta.path}`,
     author: { '@type': 'Person', name: SITE_NAME, url: `${siteUrl}/` },
   };

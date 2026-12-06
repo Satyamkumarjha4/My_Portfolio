@@ -1,0 +1,2070 @@
+{
+  "_readme": "Source of truth for portfolio v3 (branch 3.0). Built from the finalized content sheet + prototype on 2026-12-03. Do not invent content; where a field is missing, leave it empty.",
+  "rules": [
+    "Never show a phone number",
+    "Some organisations, people and topics must never be mentioned (the list is kept outside the repository)",
+    "No company-internal names, code, data or numbers in work case files",
+    "Lab booking software: no company name anywhere, no repo link",
+    "Socra and Contact Manager: no repo link until repos are renamed",
+    "Status words: Active, Solved, Learning, Restricted"
+  ],
+  "identity": {
+    "name": "Satyam Kumar Jha",
+    "roleLine": "I build agentic AI and automation systems that hold up in production.",
+    "shortTitle": "Software Developer · GenAI, multi-agent systems & automation",
+    "bio": "Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.",
+    "statusLine": "Now · B.Tech final year",
+    "location": "Delhi NCR, India",
+    "email": "satyamjha4@gmail.com",
+    "github": "https://github.com/Satyamkumarjha4",
+    "linkedin": "https://www.linkedin.com/in/satyamkumarjha4",
+    "resumeUrl": "PENDING (new Drive link coming; keep the current one until then)",
+    "photos": [
+      "public/photos/satyam-1.jpg",
+      "public/photos/satyam-2.jpg",
+      "public/photos/satyam-3.jpg"
+    ],
+    "terminus": {
+      "title": "End of the line, for now.",
+      "line": "I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have."
+    }
+  },
+  "projects": [
+    {
+      "slug": "socra",
+      "tier": "major",
+      "status": "active",
+      "period": {
+        "start": "2026-09",
+        "end": null,
+        "label": "Sep 2026 →"
+      },
+      "kind": "major",
+      "id": "socra",
+      "code": "P-10",
+      "title": "Socra",
+      "opened": "Sep 2026",
+      "statusText": "Active",
+      "tagline": "A tutor that finds out what you already know, then builds an interactive lesson for the rest.",
+      "tags": [
+        "LangGraph",
+        "Django",
+        "Next.js",
+        "Celery",
+        "PostgreSQL"
+      ],
+      "skills": [
+        "Python",
+        "TypeScript",
+        "LangGraph",
+        "LangChain",
+        "Anthropic",
+        "Gemini",
+        "Groq",
+        "OpenAI",
+        "Django",
+        "Celery",
+        "PostgreSQL",
+        "Redis",
+        "React",
+        "Next.js",
+        "Tailwind CSS",
+        "Playwright",
+        "Docker",
+        "GitHub Actions"
+      ],
+      "stack": [
+        [
+          "Next.js 16, React 19, TypeScript, Tailwind",
+          "The web app and staff console"
+        ],
+        [
+          "Django 5.2, DRF, SimpleJWT",
+          "The API and sign-in"
+        ],
+        [
+          "LangGraph + Postgres checkpoints",
+          "Lesson flows that pause for the learner and resume later"
+        ],
+        [
+          "Celery, Redis",
+          "Background runs, progress events, caching, rate limits"
+        ],
+        [
+          "Anthropic, Gemini, Groq, Ollama, OpenAI",
+          "A model gateway with per-step routing and fallbacks"
+        ],
+        [
+          "esbuild, Babel, Playwright",
+          "Compiling, scanning and test-rendering generated lesson code"
+        ],
+        [
+          "Docker Compose, pytest, GitHub Actions",
+          "Local stack, tests, CI"
+        ]
+      ],
+      "graph": [
+        "Load context",
+        "Quick check",
+        "Grade",
+        "Level gate",
+        "Prerequisites or plan",
+        "Write pages + questions",
+        "Plan interactives",
+        "Media + widgets",
+        "Alignment judge",
+        "Compile",
+        "Render check",
+        "Repair",
+        "Save lesson"
+      ],
+      "graphNote": "Pages, questions, media and widgets are built in parallel. Any step can fall to “mark failed”, then retry from that step.",
+      "system": "Web app → API → Redis queue → Celery worker → LangGraph flow → model gateway → LLM providers. The flow also calls image search and the code sandbox, saves checkpoints to Postgres, and streams progress back to the web app.",
+      "problem": "A lesson written for everyone is too easy for some learners and too hard for others. Lessons and code written by a model can also be wrong, unsafe or broken in the browser.",
+      "approach": "A quick diagnostic places the learner and picks the path: foundations first, a lesson at their level, or study sheets. A LangGraph flow plans the lesson, writes pages and questions in parallel, then builds interactives and media. Validators and a judge check the content; code is compiled, scanned and test-rendered in a headless browser; failures are repaired where they happen instead of regenerating everything.",
+      "highlights": [
+        "Pauses with Postgres checkpoints, so a learner can come back days later",
+        "Parallel fan-out with targeted retries",
+        "Generated code is render-tested before anyone sees it",
+        "Model routing editable without code changes",
+        "Credits added only from signature-verified payment events"
+      ],
+      "learned": [
+        "Passing validators offline says little about real models",
+        "A validator can be wrong too",
+        "Slow tests came from password hashing, not the tests"
+      ],
+      "numbers": [
+        "Backend test suite: 16 min 50 s → 1 min 50 s across 6,491 tests"
+      ],
+      "facts": [
+        [
+          "role",
+          "Design and build, solo"
+        ],
+        [
+          "status",
+          "Active"
+        ]
+      ],
+      "repoLabel": "README.md",
+      "repoUrl": "",
+      "shots": [
+        "Diagnostic quiz, mid-answer",
+        "Lesson with an interactive in use",
+        "Run progress while a lesson builds",
+        "Staff console: model routing"
+      ],
+      "links": []
+    },
+    {
+      "slug": "med",
+      "tier": "major",
+      "status": "active",
+      "period": {
+        "start": "2026-06",
+        "end": null,
+        "label": "Jun 2026 →"
+      },
+      "kind": "major",
+      "id": "med",
+      "code": "P-09",
+      "title": "MedPredict AI",
+      "opened": "Jun 2026",
+      "statusText": "Active",
+      "role": "Team member",
+      "tagline": "A graph neural network that scores drug combinations for harmful side effects.",
+      "tags": [
+        "PyTorch Geometric",
+        "GraphSAGE",
+        "FastAPI",
+        "React"
+      ],
+      "skills": [
+        "Python",
+        "JavaScript",
+        "PyTorch Geometric",
+        "scikit-learn",
+        "Pandas",
+        "NumPy",
+        "FastAPI",
+        "Node.js",
+        "Express",
+        "PostgreSQL",
+        "React",
+        "Tailwind CSS",
+        "Gemini"
+      ],
+      "stack": [
+        [
+          "PyTorch, PyTorch Geometric (GraphSAGE), RDKit",
+          "The model and drug fingerprints"
+        ],
+        [
+          "pandas, NumPy, scikit-learn",
+          "Data preparation and evaluation"
+        ],
+        [
+          "FastAPI",
+          "The model service"
+        ],
+        [
+          "Express, Sequelize, PostgreSQL, JWT",
+          "Accounts, patients, history, prediction cache"
+        ],
+        [
+          "React 19, Vite, Tailwind, jsPDF",
+          "The web app and PDF report"
+        ],
+        [
+          "Gemini API",
+          "Explanations and the chatbot"
+        ]
+      ],
+      "graph": [
+        "Drug + protein data",
+        "Training notebook",
+        "Checkpoint",
+        "Model service",
+        "GraphSAGE scores pairs",
+        "Express API + cache",
+        "Web app"
+      ],
+      "graphNote": "Inside the model: three relation-specific SAGE layers → a shared layer → a side-effect decoder → a harm score.",
+      "problem": "Patients on several drugs can have harmful interactions, and the possible combinations far outnumber any hand-written list.",
+      "approach": "Drugs and proteins form one graph with three edge types. GraphSAGE produces embeddings, a bilinear decoder predicts side effects per pair, and a small head turns those into a harm score. A clinician enters drugs, sees pairwise risk and saves patient history.",
+      "highlights": [
+        "A graph of 21,257 nodes and about 1.8 million edges",
+        "Separate message passing per relation type",
+        "Results cached by a hash of the sorted drug list",
+        "The app degrades cleanly when the model is down"
+      ],
+      "learned": [
+        "High recall can hide poor precision",
+        "Always compare against a simple baseline before crediting the model",
+        "The data split decides what a score means"
+      ],
+      "numbers": [
+        "ROC-AUC 0.884 on 6,348 test pairs, against 0.895 for a simple no-graph baseline. An engineering and learning project, not a clinical tool."
+      ],
+      "facts": [
+        [
+          "team",
+          "Team project"
+        ],
+        [
+          "my part",
+          "Data and training notebook, model, FastAPI service, frontend wiring, the later retrain"
+        ]
+      ],
+      "repoLabel": "readme.md · Med_Predict",
+      "repoUrl": "https://github.com/Satyamkumarjha4/Med_Predict",
+      "shots": [
+        "Analyzer with pairwise results",
+        "Interaction network view",
+        "Patient history (invented data)"
+      ],
+      "links": [
+        [
+          "Source on GitHub ↗",
+          "https://github.com/Satyamkumarjha4/Med_Predict"
+        ]
+      ]
+    },
+    {
+      "slug": "dbllm",
+      "tier": "major",
+      "status": "solved",
+      "period": {
+        "start": "2026-06",
+        "end": "2026-08",
+        "label": "Jun – Aug 2026"
+      },
+      "kind": "major",
+      "id": "dbllm",
+      "code": "P-08",
+      "title": "DBLLM",
+      "opened": "Jun 2026",
+      "statusText": "Solved",
+      "tagline": "Ask your database in plain English; it writes safe SQL, runs it and explains the result.",
+      "tags": [
+        "LangGraph",
+        "Groq",
+        "sqlglot",
+        "SQLAlchemy",
+        "Streamlit"
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "LangGraph",
+        "LangChain",
+        "Groq",
+        "Langfuse",
+        "PostgreSQL",
+        "MySQL",
+        "SQLite",
+        "Streamlit",
+        "Pandas"
+      ],
+      "stack": [
+        [
+          "Python, Streamlit",
+          "The chat UI, connection form, tables, charts, write forms"
+        ],
+        [
+          "LangGraph",
+          "The node graph and routing"
+        ],
+        [
+          "Groq, Pydantic",
+          "Model calls with a fallback per role, structured outputs"
+        ],
+        [
+          "SQLAlchemy, sqlglot",
+          "Schema reading and syntax-tree checks"
+        ],
+        [
+          "psycopg2, PyMySQL",
+          "PostgreSQL and MySQL"
+        ],
+        [
+          "Langfuse",
+          "Tracing"
+        ]
+      ],
+      "graph": [
+        "Guardrail",
+        "Intent check",
+        "Planner",
+        "Analyst",
+        "Validator",
+        "Executor",
+        "Speaker"
+      ],
+      "graphNote": "Writes branch off at the planner to a form you review, then run as a parameterised write. Out-of-scope, blocked and invalid queries go straight to the speaker.",
+      "problem": "Answers from a database normally need SQL and knowledge of the schema, and letting a model write SQL freely risks destructive queries.",
+      "approach": "On connect, the app reads the schema and a model describes each table. Each question passes scope and intent checks; a planner picks tables and the analyst writes SQL from only those tables. A syntax-tree validator rejects mutations before execution. Inserts and updates go through a form you review; deletes and schema changes are refused.",
+      "highlights": [
+        "SQL safety checked on the parsed tree, not strings",
+        "Short schema summaries for routing, full detail only for chosen tables",
+        "Models health-checked with automatic fallback",
+        "Writes never run model-written SQL",
+        "Results shown as text, table or chart by shape"
+      ],
+      "learned": [
+        "A reasoning model can burn a small token limit before answering",
+        "Creating a client doesn’t prove the model exists",
+        "String checks on SQL are easy to bypass"
+      ],
+      "numbers": [],
+      "facts": [
+        [
+          "role",
+          "Solo, personal project"
+        ]
+      ],
+      "repoLabel": "README.md · DBLLM",
+      "repoUrl": "https://github.com/Satyamkumarjha4/DBLLM",
+      "shots": [
+        "A join question with its table",
+        "A bar-chart answer",
+        "“Delete all rows” refused",
+        "Insert form filled from a sentence"
+      ],
+      "links": [
+        [
+          "Source on GitHub ↗",
+          "https://github.com/Satyamkumarjha4/DBLLM"
+        ]
+      ]
+    },
+    {
+      "slug": "movie",
+      "tier": "major",
+      "status": "solved",
+      "period": {
+        "start": "2025-04",
+        "end": "2025-07",
+        "label": "Apr – Jul 2025"
+      },
+      "kind": "major",
+      "id": "movie",
+      "code": "P-05",
+      "title": "Movie Buddy",
+      "opened": "Apr 2025",
+      "statusText": "Solved",
+      "tagline": "Pick a film you like and get similar ones, with posters and ratings.",
+      "tags": [
+        "scikit-learn",
+        "NLTK",
+        "Streamlit",
+        "TMDb API"
+      ],
+      "skills": [
+        "Python",
+        "scikit-learn",
+        "Pandas",
+        "NumPy",
+        "Streamlit"
+      ],
+      "stack": [
+        [
+          "pandas, NumPy, NLTK",
+          "Merging, cleaning and stemming the film data"
+        ],
+        [
+          "scikit-learn",
+          "CountVectorizer and cosine similarity"
+        ],
+        [
+          "Streamlit, TMDb API",
+          "The interface, posters and details"
+        ]
+      ],
+      "graph": [
+        "TMDb 5000 files",
+        "Ingestion",
+        "Transformation",
+        "Similarity",
+        "Saved matrix",
+        "Streamlit app",
+        "TMDb API"
+      ],
+      "graphNote": "One “tags” text per film; 10,000-term count vectors compared by cosine similarity.",
+      "problem": "Picking the next film is hard without a viewing history to learn from.",
+      "approach": "Overview, genres, keywords, top cast and director become one text per film. Multi-word names are joined so each counts as one term, words are stemmed, and the vectors are compared by cosine similarity. The app shows the closest matches with live details from TMDb.",
+      "highlights": [
+        "Needs no user data",
+        "Joining names stops unrelated people matching on a first name",
+        "Pipeline split into ingestion, transformation and similarity modules",
+        "Cached API calls"
+      ],
+      "learned": [
+        "Turning nested metadata into comparable text",
+        "Content-based similarity with count vectors",
+        "Precomputing a large matrix so the app answers fast"
+      ],
+      "numbers": [],
+      "facts": [
+        [
+          "role",
+          "Solo"
+        ]
+      ],
+      "repoLabel": "README.md · Movie_Recomendation_System",
+      "repoUrl": "https://github.com/Satyamkumarjha4/Movie_Recomendation_System",
+      "shots": [
+        "A selected film with details",
+        "A row of recommendations",
+        "A non-superhero pick"
+      ],
+      "links": [
+        [
+          "Source on GitHub ↗",
+          "https://github.com/Satyamkumarjha4/Movie_Recomendation_System"
+        ],
+        [
+          "Live app ↗",
+          "https://movie-recomendation-system-skj.streamlit.app/"
+        ]
+      ]
+    },
+    {
+      "slug": "food",
+      "tier": "major",
+      "status": "solved",
+      "period": {
+        "start": "2025-05",
+        "end": "2025-05",
+        "label": "May 2025"
+      },
+      "kind": "major",
+      "id": "food",
+      "code": "P-06",
+      "title": "Food item detection",
+      "opened": "May 2025",
+      "statusText": "Solved",
+      "tagline": "A YOLO11 model that finds food items in an image and lists what it detected.",
+      "tags": [
+        "YOLO11",
+        "Ultralytics",
+        "Python"
+      ],
+      "skills": [
+        "Python",
+        "YOLO"
+      ],
+      "stack": [
+        [
+          "Python",
+          "All scripts"
+        ],
+        [
+          "Ultralytics YOLO11 (large)",
+          "Training and detection"
+        ],
+        [
+          "PyYAML",
+          "The dataset configuration"
+        ]
+      ],
+      "graph": [
+        "Labelled images",
+        "80/20 split",
+        "Dataset config",
+        "YOLO training",
+        "Weights",
+        "Detector",
+        "Annotated image + JSON"
+      ],
+      "graphNote": "",
+      "problem": "Naming the food items in a photo by hand is slow.",
+      "approach": "Fine-tuned a pretrained YOLO11-large at 640 px. The detector runs on one image or a folder, saves annotated images and writes the unique items it found to JSON.",
+      "highlights": [
+        "Transfer learning from a pretrained detector",
+        "Many look-alike dishes in one model",
+        "Separate split, configuration and detection classes"
+      ],
+      "learned": [
+        "Preparing data in a detector’s format",
+        "Reading precision, recall and mAP across epochs",
+        "Spotting overfitting from the loss curves"
+      ],
+      "numbers": [
+        "Validation, final epoch: precision 0.80 · recall 0.63 · mAP@50 0.70"
+      ],
+      "facts": [
+        [
+          "role",
+          "Solo"
+        ]
+      ],
+      "repoLabel": "README.md · FoodDetection",
+      "repoUrl": "https://github.com/Satyamkumarjha4/FoodDetection",
+      "shots": [
+        "A meal photo with boxes",
+        "Its JSON list",
+        "Training curves"
+      ],
+      "links": [
+        [
+          "Source on GitHub ↗",
+          "https://github.com/Satyamkumarjha4/FoodDetection"
+        ]
+      ]
+    },
+    {
+      "slug": "car",
+      "tier": "learning",
+      "status": "learning",
+      "period": {
+        "start": "2025-03",
+        "end": "2025-04",
+        "label": "Mar – Apr 2025"
+      },
+      "kind": "learning",
+      "id": "car",
+      "code": "P-02",
+      "title": "Car price predictor",
+      "opened": "Mar 2025",
+      "tagline": "Enter a used car’s details and get an estimated selling price.",
+      "tags": [
+        "scikit-learn",
+        "CatBoost",
+        "Flask"
+      ],
+      "skills": [
+        "Python",
+        "scikit-learn",
+        "Pandas",
+        "NumPy",
+        "Flask",
+        "Render"
+      ],
+      "stack": [
+        [
+          "pandas, scikit-learn, XGBoost, CatBoost",
+          "Preparation, models, tuning"
+        ],
+        [
+          "Flask, Render",
+          "The web form and hosting"
+        ]
+      ],
+      "concepts": [
+        "Splitting an ML project into ingestion, transformation, training and prediction",
+        "ColumnTransformer for imputing, scaling and encoding",
+        "Comparing models by R² and tuning with GridSearchCV",
+        "Serving a saved model through a web form"
+      ],
+      "shots": [
+        "A prediction on screen"
+      ],
+      "links": [
+        [
+          "Source on GitHub ↗",
+          "https://github.com/Satyamkumarjha4/Car_Price_Predictor"
+        ],
+        [
+          "Live app (slow first load) ↗",
+          "https://car-price-predictor-4aiw.onrender.com/"
+        ]
+      ]
+    },
+    {
+      "slug": "lab",
+      "tier": "learning",
+      "status": "learning",
+      "period": {
+        "start": "2026-09",
+        "end": "2026-09",
+        "label": "Sep 2026"
+      },
+      "kind": "learning",
+      "id": "lab",
+      "code": "P-07",
+      "title": "Lab booking software",
+      "opened": "Sep 2026",
+      "tagline": "Book diagnostic tests at lab centres and pay through a simulated payment flow.",
+      "tags": [
+        "Django",
+        "PostgreSQL",
+        "Celery",
+        "Next.js"
+      ],
+      "skills": [
+        "Python",
+        "TypeScript",
+        "Django",
+        "Celery",
+        "PostgreSQL",
+        "Redis",
+        "React",
+        "Next.js",
+        "Tailwind CSS",
+        "Docker",
+        "GitHub Actions"
+      ],
+      "stack": [
+        [
+          "Django, DRF, PostgreSQL",
+          "The API, row locks, unique constraints"
+        ],
+        [
+          "Redis, Celery",
+          "Caching, rate limits, delayed webhooks"
+        ],
+        [
+          "Next.js, Tailwind",
+          "The booking site and analytics dashboard"
+        ],
+        [
+          "Docker, GitHub Actions",
+          "Local stack and CI"
+        ]
+      ],
+      "concepts": [
+        "Idempotent payment webhooks with a unique constraint",
+        "Preventing race conditions with ordered row locks",
+        "Signing and verifying webhooks with HMAC",
+        "Role-based access in queries",
+        "Cache invalidation"
+      ],
+      "shots": [
+        "Booking flow",
+        "Analytics dashboard"
+      ],
+      "links": []
+    },
+    {
+      "slug": "binge",
+      "tier": "learning",
+      "status": "learning",
+      "period": {
+        "start": "2024-08",
+        "end": "2025-08",
+        "label": "Aug 2024 – Aug 2025"
+      },
+      "kind": "learning",
+      "id": "binge",
+      "code": "P-03",
+      "title": "Binge+",
+      "opened": "Aug 2024 – Aug 2025",
+      "role": "Team member",
+      "tagline": "A movie and series browsing platform, built as a static site and later rebuilt in React.",
+      "tags": [
+        "React",
+        "Express",
+        "Prisma",
+        "MongoDB"
+      ],
+      "skills": [
+        "JavaScript",
+        "Node.js",
+        "Express",
+        "MongoDB",
+        "PostgreSQL",
+        "React",
+        "Tailwind CSS",
+        "Streamlit",
+        "Docker",
+        "GitHub Actions"
+      ],
+      "stack": [
+        [
+          "HTML, CSS, JavaScript, Express, MongoDB",
+          "The first version"
+        ],
+        [
+          "React, Vite, Tailwind",
+          "The second version’s interface"
+        ],
+        [
+          "Express, Prisma, PostgreSQL, Supabase",
+          "The second version’s API and storage"
+        ],
+        [
+          "Docker, GitHub Actions",
+          "Containers and deployments"
+        ]
+      ],
+      "concepts": [
+        "Moving from static pages to components",
+        "Relational modelling for films, series, seasons and episodes",
+        "Working across several repos in a team",
+        "Separate dev and production deployments"
+      ],
+      "shots": [
+        "Browse page",
+        "Title details"
+      ],
+      "links": [
+        [
+          "The team’s GitHub ↗",
+          "https://github.com/binge-plus"
+        ]
+      ]
+    },
+    {
+      "slug": "contact",
+      "tier": "learning",
+      "status": "learning",
+      "period": {
+        "start": "2024-08",
+        "end": "2024-08",
+        "label": "Aug 2024"
+      },
+      "kind": "learning",
+      "id": "contact",
+      "code": "P-01",
+      "title": "Contact Manager",
+      "opened": "Aug 2024",
+      "tagline": "Add, update, search, view and delete contacts in a small web app.",
+      "tags": [
+        "Streamlit",
+        "SQLite"
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "SQLite",
+        "Streamlit"
+      ],
+      "stack": [
+        [
+          "Python, Streamlit",
+          "The app"
+        ],
+        [
+          "SQLite",
+          "Storing contacts"
+        ],
+        [
+          "PyQt5",
+          "A separate desktop version"
+        ]
+      ],
+      "concepts": [
+        "Create, read, update, delete",
+        "Parameterised SQL",
+        "Handling duplicates with a primary key",
+        "The same app as a desktop GUI and a web app"
+      ],
+      "shots": [
+        "The contact list"
+      ],
+      "links": [
+        [
+          "Live app ↗",
+          "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/"
+        ]
+      ]
+    },
+    {
+      "slug": "ttt",
+      "tier": "learning",
+      "status": "learning",
+      "period": {
+        "start": "2024-09",
+        "end": "2024-09",
+        "label": "Sep 2024"
+      },
+      "kind": "learning",
+      "id": "ttt",
+      "code": "P-04",
+      "title": "Tic-Tac-Toe",
+      "opened": "Sep 2024",
+      "tagline": "Play a friend, or an AI at easy, medium or hard.",
+      "tags": [
+        "Python",
+        "Streamlit",
+        "Minimax"
+      ],
+      "skills": [
+        "Python",
+        "Streamlit"
+      ],
+      "stack": [
+        [
+          "Python",
+          "Game logic"
+        ],
+        [
+          "Streamlit",
+          "The board and controls"
+        ]
+      ],
+      "concepts": [
+        "Minimax search",
+        "Rule-based play: win, else block",
+        "Keeping game state across Streamlit reruns",
+        "Difficulty levels as separate strategies"
+      ],
+      "shots": [
+        "A game against the hard AI"
+      ],
+      "links": [
+        [
+          "Source on GitHub ↗",
+          "https://github.com/Satyamkumarjha4/AI_Projects"
+        ],
+        [
+          "Live app ↗",
+          "https://minmax-tic-tac-toe.streamlit.app/"
+        ]
+      ]
+    }
+  ],
+  "work": [
+    {
+      "slug": "vcare",
+      "company": "vCare Denmark",
+      "tagline": "GenAI trainee. My first hands-on work with LLMs.",
+      "period": {
+        "start": "2025-03",
+        "end": "2025-08",
+        "label": "Mar – Aug 2025"
+      },
+      "role": "Trainee, generative AI",
+      "promotion": null,
+      "mode": "Remote",
+      "caseFiles": [
+        {
+          "kind": "restricted",
+          "status": "restricted",
+          "id": "nutri",
+          "code": "W-01 / A",
+          "title": "Nutrition from a plate photo",
+          "when": "Mar – Aug 2025",
+          "tagline": "Estimates a meal’s ingredients and nutrients from a photo and compares them with a person’s requirements.",
+          "tags": [
+            "Vision LLMs",
+            "AWS Bedrock",
+            "Pydantic"
+          ],
+          "skills": [
+            "Python",
+            "Anthropic",
+            "PostgreSQL",
+            "pgvector"
+          ],
+          "stackList": [
+            "Python",
+            "AWS Bedrock (Claude, Amazon Nova)",
+            "boto3",
+            "Pydantic",
+            "PostgreSQL",
+            "pgvector",
+            "Jupyter"
+          ],
+          "topics": [
+            "Vision-model prompting",
+            "Structured output validation",
+            "Image downscaling",
+            "Confidence handling",
+            "Fallback estimates",
+            "Comparison with requirements"
+          ],
+          "learned": [
+            "Model output is untrusted input: parse it, check it, and define what happens when it’s invalid",
+            "Recognising ingredients and looking up their nutrients are separate problems",
+            "A confidence value and a list of estimated items show how far to trust a result"
+          ],
+          "decisions": [
+            "A vision LLM recognises dishes and ingredients, so no custom labelled model is needed",
+            "Nutrients calculated from reference data, not asked of the model, so figures are traceable",
+            "Images downscaled and compressed before sending",
+            "A zero-confidence fallback keeps the pipeline from crashing"
+          ],
+          "flow": [
+            "Plate photo",
+            "Image optimiser",
+            "Vision model",
+            "Output validator",
+            "Nutrient lookup",
+            "Totals",
+            "Requirement comparison",
+            "Food report"
+          ],
+          "flowNote": ""
+        },
+        {
+          "kind": "restricted",
+          "status": "restricted",
+          "id": "retr",
+          "code": "W-01 / B",
+          "title": "Matching food names to nutrition data",
+          "when": "Mar – Aug 2025",
+          "tagline": "Storage and ingredient search that matches free-text food names to nutrition reference data.",
+          "tags": [
+            "PostgreSQL",
+            "pgvector",
+            "Alembic"
+          ],
+          "skills": [
+            "Python",
+            "SQL",
+            "PostgreSQL",
+            "pgvector"
+          ],
+          "stackList": [
+            "Python",
+            "PostgreSQL",
+            "pgvector",
+            "Trigram search",
+            "SQLAlchemy",
+            "Alembic",
+            "sentence-transformers",
+            "PyMuPDF",
+            "Docker"
+          ],
+          "topics": [
+            "Schema migrations",
+            "Embeddings",
+            "Document ingestion",
+            "Cosine similarity search",
+            "Fuzzy matching",
+            "Layered fallbacks",
+            "Response caching"
+          ],
+          "learned": [
+            "Free-text ingredient names rarely match reference data exactly, so matching needs several strategies",
+            "The nearest search result isn’t always a correct one; a threshold matters",
+            "Estimated values must be marked so they aren’t mistaken for reference values"
+          ],
+          "decisions": [
+            "Vectors kept in Postgres with pgvector: one database for records and search",
+            "A three-level lookup: exact match, then similar match, then model estimate",
+            "A stricter threshold for dish-level matches",
+            "Schema managed with Alembic"
+          ],
+          "flow": [
+            "Ingredient name",
+            "Exact match",
+            "Similarity search",
+            "Model estimate",
+            "Nutrient values"
+          ],
+          "flowNote": "Reference documents are extracted, embedded and stored in the vector database ahead of time."
+        }
+      ]
+    },
+    {
+      "slug": "astro",
+      "company": "Astroraaga AI",
+      "tagline": "Intern, then software developer. Agentic systems, automation and backends.",
+      "period": {
+        "start": "2025-11",
+        "end": "2026-10",
+        "label": "Nov 2025 – Oct 2026"
+      },
+      "role": "Intern → Software developer",
+      "promotion": {
+        "date": "2026-06",
+        "title": "Promoted to software developer"
+      },
+      "mode": "Remote",
+      "caseFiles": [
+        {
+          "kind": "restricted",
+          "status": "restricted",
+          "id": "jyotiq",
+          "code": "W-02 / A",
+          "title": "JyotiQ",
+          "when": "Nov 2025 – Oct 2026",
+          "tagline": "An AI astrology assistant: a multi-step agent backend with multilingual answers, reports and in-app payments. On Google Play and the App Store.",
+          "tags": [
+            "LangGraph",
+            "Node.js",
+            "MongoDB",
+            "Redis"
+          ],
+          "skills": [
+            "JavaScript",
+            "Node.js",
+            "Express",
+            "MongoDB",
+            "Redis",
+            "LangGraph",
+            "OpenAI",
+            "Gemini",
+            "React",
+            "GitHub Actions"
+          ],
+          "stackList": [
+            "Node.js",
+            "Express",
+            "MongoDB",
+            "Prisma",
+            "Redis",
+            "LangGraph (JS)",
+            "OpenAI",
+            "Gemini",
+            "Razorpay",
+            "Stripe",
+            "In-app purchases",
+            "Socket.IO",
+            "GitHub Actions"
+          ],
+          "topics": [
+            "Agent orchestration",
+            "Human-in-the-loop pauses",
+            "Checkpointing across instances",
+            "Structured model output",
+            "Background chat jobs",
+            "Streaming",
+            "Caching with fallback",
+            "Rate limits and quotas",
+            "Payment verification",
+            "Webhooks and idempotency",
+            "Deployment automation"
+          ],
+          "learned": [
+            "A paused agent step can run again on resume, so the pausing step should have no side effects",
+            "Agent state has to live outside the process once several instances can pick up a conversation",
+            "Payment code has to expect repeated and out-of-order callbacks"
+          ],
+          "decisions": [
+            "Separate planner, fetcher, analyst and writer steps, each tuned on its own",
+            "Thin pause gates, so resuming never repeats expensive work",
+            "A shared checkpoint store protected against concurrent writes, so any instance can resume",
+            "Chat requests run as jobs with streaming, so long model calls don’t depend on an open request",
+            "Model settings editable by admins within an allowlist, no deploy needed"
+          ],
+          "flow": [
+            "User question",
+            "Follow-up questions",
+            "Pause for answers",
+            "Planner",
+            "Data fetcher",
+            "Analyst",
+            "Response writer",
+            "Report offer",
+            "Report builder",
+            "PDF"
+          ],
+          "flowNote": "Greetings and out-of-scope questions exit early.",
+          "links": [
+            [
+              "JYOTIQ on Google Play ↗",
+              "https://play.google.com/store/apps/details?id=com.app.jyotiq"
+            ]
+          ]
+        },
+        {
+          "kind": "restricted",
+          "status": "restricted",
+          "id": "poco",
+          "code": "W-02 / B",
+          "title": "PoCo automation project",
+          "when": "Jul – Sep 2026",
+          "tagline": "Collects purchase-order documents from a supplier portal, reads them, checks them against business rules and routes exceptions for approval.",
+          "tags": [
+            "Playwright",
+            "NestJS",
+            "TypeScript",
+            "MySQL"
+          ],
+          "skills": [
+            "TypeScript",
+            "Node.js",
+            "NestJS",
+            "Express",
+            "Playwright",
+            "MySQL",
+            "React",
+            "Docker"
+          ],
+          "stackList": [
+            "Node.js",
+            "NestJS",
+            "TypeScript",
+            "Playwright",
+            "MySQL",
+            "MikroORM",
+            "PDF and spreadsheet parsing",
+            "Socket.IO",
+            "React",
+            "TanStack Query",
+            "Docker"
+          ],
+          "topics": [
+            "Browser automation",
+            "Document parsing",
+            "Retries and de-duplication",
+            "Start / pause / resume / stop",
+            "Rule-based validation",
+            "Hold and approval workflows",
+            "Audit trails",
+            "Role-based access",
+            "Live status updates"
+          ],
+          "learned": [
+            "Automating a site you don’t control needs retries and clear failure states from day one",
+            "Re-running a pipeline is normal, so every step should recognise work it already did",
+            "Automation earns trust when a mismatch stops and asks a person instead of guessing"
+          ],
+          "decisions": [
+            "Drive the portal through a browser where no integration exists",
+            "Keep the automation worker apart from the main backend, so browser work can’t stall the app",
+            "A central orchestrator with pause and resume",
+            "Hold mismatches for email approval",
+            "Rule checks with a recorded history, so results are explainable"
+          ],
+          "flow": [
+            "Order source",
+            "Fetcher",
+            "Document parser",
+            "Validator",
+            "Output record or hold queue",
+            "Approver",
+            "Audit log"
+          ],
+          "flowNote": "Every outcome writes to the audit log."
+        },
+        {
+          "kind": "restricted",
+          "status": "restricted",
+          "id": "core",
+          "code": "W-02 / C",
+          "title": "Core backend",
+          "when": "Sep – Oct 2026",
+          "tagline": "The foundation of a backend service for accounts, members and invitations, designed to run as multiple instances behind an API gateway. Built during the development phase.",
+          "tags": [
+            "Django",
+            "PostgreSQL",
+            "Redis",
+            "Celery"
+          ],
+          "skills": [
+            "Python",
+            "Django",
+            "PostgreSQL",
+            "Redis",
+            "Celery"
+          ],
+          "stackList": [
+            "Python",
+            "Django",
+            "DRF",
+            "JWT",
+            "PostgreSQL",
+            "Redis",
+            "Celery",
+            "OpenAPI",
+            "mypy",
+            "pytest",
+            "Podman Compose"
+          ],
+          "topics": [
+            "Project architecture",
+            "Schema design and migrations",
+            "Member management",
+            "Invitation lifecycle",
+            "First sign-in password change",
+            "OTP-verified contact changes",
+            "Background tasks",
+            "Type checking in CI"
+          ],
+          "learned": [
+            "Settling the data model early makes later features much cheaper",
+            "Changing an email or phone needs proof of control before it takes effect",
+            "An invitation is a lifecycle with states, not just an insert"
+          ],
+          "decisions": [
+            "Shared state in the database and Redis, not the process, so instances can be added or replaced",
+            "Slow work like notifications on a task queue",
+            "First sign-in forces a password change",
+            "OTP check before saving new contact details",
+            "API docs generated from code"
+          ],
+          "flow": [
+            "Client",
+            "Gateway",
+            "Backend instance",
+            "Database · cache · task queue",
+            "Worker",
+            "Email"
+          ],
+          "flowNote": ""
+        },
+        {
+          "kind": "restricted",
+          "status": "restricted",
+          "id": "gateway",
+          "code": "W-02 / D",
+          "title": "API gateway",
+          "when": "Sep – Oct 2026",
+          "tagline": "Authenticates, rate-limits and routes API traffic, and protects callers when an upstream service is unhealthy.",
+          "tags": [
+            "FastAPI",
+            "Redis",
+            "JWT"
+          ],
+          "skills": [
+            "Python",
+            "FastAPI",
+            "Redis",
+            "SQLite",
+            "GitHub Actions"
+          ],
+          "stackList": [
+            "Python",
+            "FastAPI",
+            "Uvicorn",
+            "SQLModel",
+            "Redis",
+            "HTTPX",
+            "JWT",
+            "APScheduler",
+            "pytest",
+            "Podman",
+            "GitHub Actions"
+          ],
+          "topics": [
+            "Route registry sync",
+            "Token verification and revocation",
+            "Key rotation",
+            "Sliding-window rate limiting",
+            "Routing and payload mapping",
+            "Circuit breaking",
+            "Health checks and alerting",
+            "Request logging",
+            "CSRF protection",
+            "End-to-end tests"
+          ],
+          "learned": [
+            "Rate limiting needs an atomic operation in a shared store, or concurrent requests slip through",
+            "Signed tokens alone don’t give you logout; you need a server-side record",
+            "Health checks need an alerting rule too, or one outage becomes a flood of messages"
+          ],
+          "decisions": [
+            "A local copy of the route registry synced from the core service, so routing needs no live lookup",
+            "Verify tokens locally and cache access decisions",
+            "Rate limits after authentication, per route and caller",
+            "Sliding-window limits with no burst at window edges",
+            "A circuit breaker with health polling and a maintenance response"
+          ],
+          "flow": [
+            "Client",
+            "Route matcher",
+            "Authenticator",
+            "Rate limiter",
+            "Health guard",
+            "Payload mapper",
+            "Upstream service",
+            "Request log"
+          ],
+          "flowNote": "An unhealthy upstream gets a maintenance response instead."
+        },
+        {
+          "kind": "restricted",
+          "status": "restricted",
+          "id": "dwh",
+          "code": "W-02 / E",
+          "title": "Automating data warehouse dashboard for monitoring client transactions",
+          "when": "Jan – Jul 2026",
+          "tagline": "Cleans warehouse extracts, highlights mismatches between sources and produces review reports.",
+          "tags": [
+            "Streamlit",
+            "DuckDB",
+            "Playwright"
+          ],
+          "skills": [
+            "Python",
+            "Pandas",
+            "NumPy",
+            "Streamlit",
+            "Playwright"
+          ],
+          "stackList": [
+            "Python",
+            "Streamlit",
+            "pandas",
+            "DuckDB",
+            "Parquet",
+            "Plotly",
+            "XlsxWriter",
+            "Playwright"
+          ],
+          "topics": [
+            "Loading and caching",
+            "Column standardisation",
+            "Reconciliation between sources",
+            "Discrepancy matrices",
+            "Spreadsheet reports",
+            "Automated export"
+          ],
+          "learned": [
+            "Most reconciliation effort goes into making names and formats comparable",
+            "A dashboard that recomputes on every click needs deliberate caching",
+            "Reviewers want a spreadsheet they can act on, not only a chart"
+          ],
+          "decisions": [
+            "A columnar cache for fast reloads",
+            "An embedded analytical engine, no database server",
+            "One shared loading layer for standardising columns",
+            "A browser script that retries and summarises each export run"
+          ],
+          "flow": [
+            "Warehouse extracts",
+            "Loader",
+            "Cache",
+            "Cleaner",
+            "Comparison engine",
+            "Dashboard views",
+            "Report export"
+          ],
+          "flowNote": "An automation runner drives the views and exports."
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "start": "2022-06",
+      "end": "2023-07",
+      "label": "2022 – 23",
+      "id": "jee",
+      "kind": "record",
+      "status": "record",
+      "title": "JEE preparation",
+      "tagline": "A year preparing for JEE.",
+      "facts": [
+        [
+          "period",
+          "2022 – 2023"
+        ]
+      ],
+      "overview": "",
+      "problem": ""
+    },
+    {
+      "start": "2023-08",
+      "end": "2027",
+      "label": "2023 → 2027",
+      "id": "btech",
+      "kind": "record",
+      "status": "record",
+      "title": "B.Tech CSE · MAIT",
+      "tagline": "Computer Science Engineering. Focused on AI and full-stack development.",
+      "facts": [
+        [
+          "college",
+          "Maharaja Agrasen Institute of Technology"
+        ],
+        [
+          "university",
+          "GGSIPU, Delhi"
+        ],
+        [
+          "cgpa",
+          "8.7 (up to 6th semester)"
+        ]
+      ],
+      "overview": "Bachelor of Technology in Computer Science Engineering, graduating in 2027.",
+      "problem": ""
+    }
+  ],
+  "stops": [
+    {
+      "kind": "record",
+      "date": "2019-10",
+      "label": "Oct 2019",
+      "future": false,
+      "highlight": false,
+      "id": "bad19",
+      "status": "record",
+      "title": "CBSE State Championship · badminton",
+      "tagline": "Represented the North Zone (Delhi).",
+      "facts": [
+        [
+          "level",
+          "CBSE State Championship"
+        ],
+        [
+          "zone",
+          "North Zone, Delhi"
+        ]
+      ],
+      "overview": "Represented the North Zone (Delhi) in the CBSE State Championship for badminton.",
+      "problem": ""
+    },
+    {
+      "kind": "record",
+      "date": "2019-12",
+      "label": "Dec 2019",
+      "future": false,
+      "highlight": false,
+      "id": "net19",
+      "status": "record",
+      "title": "Inter-zonal netball captain",
+      "tagline": "Led the zone team to 2nd of 10.",
+      "facts": [
+        [
+          "role",
+          "Captain"
+        ],
+        [
+          "result",
+          "2nd of 10 teams"
+        ]
+      ],
+      "overview": "Captained the zone team to second place out of ten in Delhi’s inter-zonal competition.",
+      "problem": ""
+    },
+    {
+      "kind": "record",
+      "date": "2020-05",
+      "label": "2020",
+      "future": false,
+      "highlight": false,
+      "id": "c10",
+      "status": "record",
+      "title": "Class X · CBSE",
+      "tagline": "Where the line starts.",
+      "facts": [
+        [
+          "school",
+          "Arwachin International School, Delhi"
+        ],
+        [
+          "board",
+          "CBSE"
+        ],
+        [
+          "score",
+          "91.4%"
+        ]
+      ],
+      "overview": "Completed Class X under the CBSE board.",
+      "problem": ""
+    },
+    {
+      "kind": "record",
+      "date": "2022-05",
+      "label": "2022",
+      "future": false,
+      "highlight": false,
+      "id": "c12",
+      "status": "record",
+      "title": "Class XII · PCM + CS",
+      "tagline": "Physics, chemistry, maths and computer science.",
+      "facts": [
+        [
+          "school",
+          "Arwachin International School, Delhi"
+        ],
+        [
+          "board",
+          "CBSE"
+        ],
+        [
+          "score",
+          "84.6%"
+        ]
+      ],
+      "overview": "Completed Class XII under the CBSE board.",
+      "problem": ""
+    },
+    {
+      "kind": "record",
+      "date": "2024-07",
+      "label": "Jul 2024",
+      "future": false,
+      "highlight": false,
+      "id": "py",
+      "status": "record",
+      "title": "Programming with Python",
+      "tagline": "Internshala. Core Python.",
+      "facts": [
+        [
+          "issuer",
+          "Internshala"
+        ],
+        [
+          "date",
+          "Jul 2024"
+        ]
+      ],
+      "overview": "Core Python.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://drive.google.com/file/d/16jUid31uqQuA6RBvcLXuq0YjanL3sOzH/view?usp=drive_link"
+        ]
+      ]
+    },
+    {
+      "kind": "record",
+      "date": "2024-08",
+      "label": "Aug 2024",
+      "future": false,
+      "highlight": false,
+      "id": "ml",
+      "status": "record",
+      "title": "Machine Learning",
+      "tagline": "Internshala. Supervised and unsupervised learning.",
+      "facts": [
+        [
+          "issuer",
+          "Internshala"
+        ],
+        [
+          "date",
+          "Aug 2024"
+        ]
+      ],
+      "overview": "Supervised and unsupervised learning.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://drive.google.com/file/d/12-ooGdY1TRg4mHjNx_UoGgIxX8iE7C_0/view?usp=drive_link"
+        ]
+      ]
+    },
+    {
+      "kind": "event",
+      "date": "2024-09",
+      "label": "Sep 2024",
+      "future": false,
+      "highlight": false,
+      "status": "record",
+      "id": "sih24",
+      "title": "Smart India Hackathon 2024",
+      "when": "Sep 2024 · internal round",
+      "role": "AI/ML and database",
+      "tagline": "Top 25 of 250+ teams in the internal round.",
+      "overview": "A freelancer platform with AI job matching using cosine similarity. I built the matching model and designed the database.",
+      "facts": [
+        [
+          "role",
+          "AI/ML and database"
+        ],
+        [
+          "result",
+          "Top 25 of 250+ (internal round)"
+        ]
+      ],
+      "skills": [
+        "Python",
+        "scikit-learn"
+      ]
+    },
+    {
+      "kind": "event",
+      "date": "2024-11",
+      "label": "9 – 10 Nov 2024",
+      "future": false,
+      "highlight": false,
+      "status": "record",
+      "id": "cbs7",
+      "title": "hackCBS 7.0",
+      "when": "9 – 10 Nov 2024",
+      "role": "Live code editor",
+      "tagline": "An interview platform with a live code editor.",
+      "overview": "An interview platform. My part was the live code editor, where an LLM checks each run and gives hints, in place of a code sandbox.",
+      "facts": [
+        [
+          "role",
+          "Built the live code editor"
+        ]
+      ],
+      "skills": []
+    },
+    {
+      "kind": "record",
+      "date": "2024-11",
+      "label": "Nov 2024",
+      "future": false,
+      "highlight": false,
+      "id": "aisearch",
+      "status": "record",
+      "title": "AI: Search Methods for Problem Solving",
+      "tagline": "NPTEL. Search techniques for problem solving.",
+      "facts": [
+        [
+          "issuer",
+          "NPTEL"
+        ],
+        [
+          "date",
+          "Nov 2024"
+        ]
+      ],
+      "overview": "Search techniques for problem solving.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://drive.google.com/file/d/14dbkGfkSKqVNEIDUztWLbzAeFTMx20Zk/view?usp=drive_link"
+        ]
+      ]
+    },
+    {
+      "kind": "record",
+      "date": "2024-11",
+      "label": "Nov 2024",
+      "future": false,
+      "highlight": false,
+      "id": "pyds",
+      "status": "record",
+      "title": "Python for Data Science",
+      "tagline": "NPTEL. Top 5% of the course.",
+      "facts": [
+        [
+          "issuer",
+          "NPTEL"
+        ],
+        [
+          "date",
+          "Nov 2024"
+        ]
+      ],
+      "overview": "Top 5% of the course.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://drive.google.com/file/d/1oZlciqTzt16UmPG7JvvR-qhJPWZizb0y/view?usp=drive_link"
+        ]
+      ]
+    },
+    {
+      "kind": "event",
+      "date": "2025-04",
+      "label": "3 – 6 Apr 2025",
+      "future": false,
+      "highlight": false,
+      "status": "record",
+      "id": "cn25",
+      "title": "Code Nakshatra 2025",
+      "when": "3 – 6 Apr 2025",
+      "role": "Team lead",
+      "tagline": "First time leading the team.",
+      "overview": "Team lead, database architecture and AI lead. We built FixItNow, a gig marketplace with React Native and NestJS.",
+      "facts": [
+        [
+          "role",
+          "Team lead, database, AI"
+        ],
+        [
+          "built",
+          "FixItNow"
+        ]
+      ],
+      "skills": [
+        "NestJS"
+      ]
+    },
+    {
+      "kind": "record",
+      "date": "2025-04",
+      "label": "Apr 2025",
+      "future": false,
+      "highlight": false,
+      "id": "cp",
+      "status": "record",
+      "title": "Getting Started with Competitive Programming",
+      "tagline": "NPTEL. 12 weeks: greedy, graphs, shortest paths, flows, DP.",
+      "facts": [
+        [
+          "issuer",
+          "NPTEL"
+        ],
+        [
+          "date",
+          "Apr 2025"
+        ]
+      ],
+      "overview": "12 weeks: greedy, graphs, shortest paths, flows, DP.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://drive.google.com/file/d/1iqzEnV6_7J-9uQDTTd_ss4simWa1s1b5/view?usp=sharing"
+        ]
+      ]
+    },
+    {
+      "kind": "record",
+      "date": "2025-04",
+      "label": "Apr 2025",
+      "future": false,
+      "highlight": false,
+      "id": "da",
+      "status": "record",
+      "title": "Data Analytics with Python",
+      "tagline": "NPTEL. 12 weeks, IIT faculty.",
+      "facts": [
+        [
+          "issuer",
+          "NPTEL"
+        ],
+        [
+          "date",
+          "Apr 2025"
+        ]
+      ],
+      "overview": "12 weeks, IIT faculty.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://drive.google.com/file/d/1GDtmqL86zxJo6xv7fSumU4kDU0R6eiOb/view?usp=sharing"
+        ]
+      ]
+    },
+    {
+      "kind": "record",
+      "date": "2025-05",
+      "label": "May 2025",
+      "future": false,
+      "highlight": false,
+      "id": "web",
+      "status": "record",
+      "title": "Web Development Training",
+      "tagline": "Internshala. 8 weeks: HTML, CSS, JS, React, PHP, DBMS.",
+      "facts": [
+        [
+          "issuer",
+          "Internshala"
+        ],
+        [
+          "date",
+          "May 2025"
+        ]
+      ],
+      "overview": "8 weeks: HTML, CSS, JS, React, PHP, DBMS.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://drive.google.com/file/d/1eXh0xAyFlxKaDyLPa-MgDgl-Siz3u52Y/view?usp=sharing"
+        ]
+      ]
+    },
+    {
+      "kind": "record",
+      "date": "2025-08",
+      "label": "Aug 2025",
+      "future": false,
+      "highlight": false,
+      "id": "genai",
+      "status": "record",
+      "title": "Complete Generative AI Course with LangChain and Hugging Face",
+      "tagline": "Udemy · Krish Naik. 54 hours.",
+      "facts": [
+        [
+          "issuer",
+          "Udemy · Krish Naik"
+        ],
+        [
+          "date",
+          "Aug 2025"
+        ]
+      ],
+      "overview": "54 hours.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://ude.my/UC-4e5e014d-1ef9-4d1f-84c4-b6d18d911729"
+        ]
+      ]
+    },
+    {
+      "kind": "event",
+      "date": "2025-09",
+      "label": "Sep 2025",
+      "future": false,
+      "highlight": false,
+      "status": "record",
+      "id": "sih25",
+      "title": "Smart India Hackathon 2025",
+      "when": "Sep 2025",
+      "role": "AI",
+      "tagline": "AvsarKendra AI.",
+      "overview": "Built the AI layer of AvsarKendra AI: a RAG layer over student profiles.",
+      "facts": [
+        [
+          "role",
+          "AI"
+        ],
+        [
+          "built",
+          "AvsarKendra AI"
+        ]
+      ],
+      "skills": [
+        "LangChain"
+      ]
+    },
+    {
+      "kind": "event",
+      "date": "2025-11",
+      "label": "8 – 9 Nov 2025",
+      "future": false,
+      "highlight": true,
+      "status": "record",
+      "id": "cbs8",
+      "title": "hackCBS 8.0",
+      "when": "8 – 9 Nov 2025",
+      "role": "Team lead",
+      "tagline": "Led the team, built the AI, gave the pitch.",
+      "overview": "Team lead, presentation and AI. We built WorkersHub, connecting clients with local service workers through bidding and real-time chat.",
+      "facts": [
+        [
+          "role",
+          "Lead, presentation, AI"
+        ],
+        [
+          "built",
+          "WorkersHub"
+        ]
+      ],
+      "skills": []
+    },
+    {
+      "kind": "event",
+      "date": "2026-05",
+      "label": "May 2026",
+      "future": false,
+      "highlight": true,
+      "status": "record",
+      "id": "cn26",
+      "title": "Code Nakshatra 2026",
+      "when": "May 2026",
+      "role": "Team lead",
+      "tagline": "Led the team and designed the system.",
+      "overview": "Team lead, database architect and system architect. We built a doctor–patient platform.",
+      "facts": [
+        [
+          "role",
+          "Team lead, DB architect, system architect"
+        ],
+        [
+          "built",
+          "A doctor–patient platform"
+        ]
+      ],
+      "skills": []
+    },
+    {
+      "kind": "record",
+      "date": "2026-11",
+      "label": "Dec 2026",
+      "future": false,
+      "highlight": false,
+      "id": "dsb",
+      "status": "record",
+      "title": "Complete Data Science, Machine Learning, DL, NLP Bootcamp",
+      "tagline": "Udemy · Krish Naik. 101.5 hours.",
+      "facts": [
+        [
+          "issuer",
+          "Udemy · Krish Naik"
+        ],
+        [
+          "date",
+          "Dec 2026"
+        ]
+      ],
+      "overview": "101.5 hours.",
+      "problem": "",
+      "links": [
+        [
+          "View the certificate ↗",
+          "https://ude.my/UC-8cc8e29c-2c51-49be-bfc5-ef070f760f35"
+        ]
+      ]
+    },
+    {
+      "kind": "record",
+      "date": "2026-12",
+      "label": "Dec 2026",
+      "future": false,
+      "highlight": true,
+      "id": "now",
+      "status": "record",
+      "title": "Now",
+      "tagline": "B.Tech final year.",
+      "facts": [
+        [
+          "studying",
+          "B.Tech CSE, final year"
+        ]
+      ],
+      "overview": "In the final year of the B.Tech at MAIT, Delhi.",
+      "problem": ""
+    },
+    {
+      "kind": "record",
+      "date": "2027-06",
+      "label": "2027",
+      "future": true,
+      "highlight": true,
+      "id": "ion",
+      "status": "future",
+      "title": "ION Group",
+      "tagline": "The next station. Under construction.",
+      "facts": [
+        [
+          "role",
+          "Software Developer, Leadership Development Program"
+        ]
+      ],
+      "overview": "Joining ION Group as a Software Developer on the Leadership Development Program in 2027.",
+      "problem": ""
+    }
+  ],
+  "toolkit": [
+    {
+      "group": "Languages",
+      "skills": [
+        "Python",
+        "TypeScript",
+        "JavaScript",
+        "SQL"
+      ]
+    },
+    {
+      "group": "AI / agents",
+      "skills": [
+        "LangGraph",
+        "LangChain",
+        "OpenAI",
+        "Anthropic",
+        "Gemini",
+        "Groq",
+        "Langfuse"
+      ]
+    },
+    {
+      "group": "ML / vision",
+      "skills": [
+        "scikit-learn",
+        "PyTorch Geometric",
+        "YOLO",
+        "Pandas",
+        "NumPy"
+      ]
+    },
+    {
+      "group": "Backend",
+      "skills": [
+        "Django",
+        "FastAPI",
+        "Flask",
+        "Node.js",
+        "Express",
+        "NestJS",
+        "Celery"
+      ]
+    },
+    {
+      "group": "Data",
+      "skills": [
+        "PostgreSQL",
+        "pgvector",
+        "MySQL",
+        "MongoDB",
+        "Redis",
+        "SQLite"
+      ]
+    },
+    {
+      "group": "Frontend",
+      "skills": [
+        "React",
+        "Next.js",
+        "Tailwind CSS",
+        "Streamlit"
+      ]
+    },
+    {
+      "group": "Automation and deploy",
+      "skills": [
+        "Playwright",
+        "Docker",
+        "GitHub Actions",
+        "Render"
+      ]
+    },
+    {
+      "group": "Also familiar",
+      "skills": [
+        "C/C++",
+        "Java"
+      ]
+    }
+  ],
+  "dropped": {
+    "projects": [
+      "ChatDB",
+      "Adaptive learning prototypes",
+      "Watch price predictor"
+    ],
+    "achievements": [
+      "Top Performer – Internship & Job Preparation Training"
+    ],
+    "timeline": [
+      "Vihaan 8.0 (its project now sits under Code Nakshatra 2026)"
+    ],
+    "skills": [
+      "Excel",
+      "Framer Motion",
+      "HTML",
+      "CSS",
+      "Kaggle",
+      "TensorFlow",
+      "Keras",
+      "OpenCV",
+      "BeautifulSoup",
+      "Postman"
+    ]
+  }
+}

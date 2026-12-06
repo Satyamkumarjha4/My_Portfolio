@@ -3,234 +3,273 @@
     "id": "9c06ac0b-7f8d-467d-b609-f205c8b21ceb",
     "name": "Python",
     "category": "Languages",
-    "iconName": "FaPython"
+    "iconName": "FaPython",
+    "order": 1
   },
   {
     "id": "58912f9d-bddb-431b-ad7c-5547aec01c97",
     "name": "TypeScript",
     "category": "Languages",
-    "iconName": "SiTypescript"
+    "iconName": "SiTypescript",
+    "order": 2
   },
   {
     "id": "41752953-d4e7-47c4-8cf2-c7cccaad0587",
     "name": "JavaScript",
     "category": "Languages",
-    "iconName": "FaJs"
+    "iconName": "FaJs",
+    "order": 3
   },
   {
     "id": "154ea979-bf80-4cf2-b85b-210096a3da54",
     "name": "SQL",
     "category": "Languages",
-    "iconName": "BsFiletypeSql"
+    "iconName": "BsFiletypeSql",
+    "order": 4
   },
   {
     "id": "243dbd50-4d01-4841-ba0b-4e7c25e4d084",
     "name": "LangGraph",
     "category": "AI / agents",
-    "iconName": "SiLanggraph"
+    "iconName": "SiLanggraph",
+    "order": 1
   },
   {
     "id": "73c869d5-6daf-480b-bbe1-92aa8361a1ab",
     "name": "LangChain",
     "category": "AI / agents",
-    "iconName": "SiLangchain"
+    "iconName": "SiLangchain",
+    "order": 2
   },
   {
     "id": "f7c16304-9e68-485f-ac83-cf1b1b892c7b",
     "name": "OpenAI",
     "category": "AI / agents",
-    "iconName": "SiOpenai"
+    "iconName": "SiOpenai",
+    "order": 3
   },
   {
     "id": "42912d28-20ef-427e-b672-e00a97a0e896",
     "name": "Anthropic",
     "category": "AI / agents",
-    "iconName": "SiAnthropic"
+    "iconName": "SiAnthropic",
+    "order": 4
   },
   {
     "id": "2772a3a4-395e-4ce8-a601-a231d9345d6a",
     "name": "Gemini",
     "category": "AI / agents",
-    "iconName": "SiGooglegemini"
+    "iconName": "SiGooglegemini",
+    "order": 5
   },
   {
     "id": "d7dcaf61-9a69-42d4-bfbe-d4a2cc6059dd",
     "name": "Groq",
     "category": "AI / agents",
-    "iconName": "Generic"
+    "iconName": "Generic",
+    "order": 6
   },
   {
     "id": "d7418c9f-3928-450f-9928-41074b77c875",
     "name": "Langfuse",
     "category": "AI / agents",
-    "iconName": "SiLangfuse"
+    "iconName": "SiLangfuse",
+    "order": 7
   },
   {
     "id": "f95fc364-c015-4f29-8a70-4f75990a3e51",
     "name": "scikit-learn",
     "category": "ML / vision",
-    "iconName": "SiScikitlearn"
+    "iconName": "SiScikitlearn",
+    "order": 1
   },
   {
     "id": "62064abf-c5ab-44ae-a1ea-77e63b6c08d6",
     "name": "PyTorch Geometric",
     "category": "ML / vision",
-    "iconName": "SiPytorch"
+    "iconName": "SiPytorch",
+    "order": 2
   },
   {
     "id": "670a4591-bb92-408b-9cc4-fb02300fc8ac",
     "name": "YOLO",
     "category": "ML / vision",
-    "iconName": "SiUltralytics"
+    "iconName": "SiUltralytics",
+    "order": 3
   },
   {
     "id": "fdb649e6-fbf8-4b09-96c5-11013c9899e5",
     "name": "Pandas",
     "category": "ML / vision",
-    "iconName": "SiPandas"
+    "iconName": "SiPandas",
+    "order": 4
   },
   {
     "id": "8b83aa6e-fc8a-4e93-a4b5-99dd74ef380f",
     "name": "NumPy",
     "category": "ML / vision",
-    "iconName": "SiNumpy"
+    "iconName": "SiNumpy",
+    "order": 5
   },
   {
     "id": "66cc97cc-0c0a-4650-badc-4b4fe14b5665",
     "name": "Django",
     "category": "Backend",
-    "iconName": "SiDjango"
+    "iconName": "SiDjango",
+    "order": 1
   },
   {
     "id": "7173bbab-9a80-4941-9673-e459bd63a647",
     "name": "FastAPI",
     "category": "Backend",
-    "iconName": "SiFastapi"
+    "iconName": "SiFastapi",
+    "order": 2
   },
   {
     "id": "a3d814c7-d6f2-4f0a-ae67-fd9bfe87d09a",
     "name": "Flask",
     "category": "Backend",
-    "iconName": "SiFlask"
+    "iconName": "SiFlask",
+    "order": 3
   },
   {
     "id": "21c319d4-9b18-4338-a17a-50ecc1568e45",
     "name": "Node.js",
     "category": "Backend",
-    "iconName": "SiNodedotjs"
+    "iconName": "SiNodedotjs",
+    "order": 4
   },
   {
     "id": "83a82951-ee76-4766-a03f-07776d1483ef",
     "name": "Express",
     "category": "Backend",
-    "iconName": "SiExpress"
+    "iconName": "SiExpress",
+    "order": 5
   },
   {
     "id": "547e1e5b-869f-40da-9b08-b6ca16462534",
     "name": "NestJS",
     "category": "Backend",
-    "iconName": "SiNestjs"
+    "iconName": "SiNestjs",
+    "order": 6
   },
   {
     "id": "6d0062a2-9e32-4490-800e-fc08ceb40c62",
     "name": "Celery",
     "category": "Backend",
-    "iconName": "SiCelery"
+    "iconName": "SiCelery",
+    "order": 7
   },
   {
     "id": "cdfd43b3-0629-434a-965d-cc13192dc2b0",
     "name": "PostgreSQL",
     "category": "Data",
-    "iconName": "BiLogoPostgresql"
+    "iconName": "BiLogoPostgresql",
+    "order": 1
   },
   {
     "id": "7239fa09-4e6c-4069-b70a-5cff006d105f",
     "name": "pgvector",
     "category": "Data",
-    "iconName": "Generic"
+    "iconName": "Generic",
+    "order": 2
   },
   {
     "id": "41d0645f-baf1-4140-8401-0a6719be4386",
     "name": "MySQL",
     "category": "Data",
-    "iconName": "SiMysql"
+    "iconName": "SiMysql",
+    "order": 3
   },
   {
     "id": "5d4a32b2-bccc-4d70-805a-64a7277b3e4a",
     "name": "MongoDB",
     "category": "Data",
-    "iconName": "SiMongodb"
+    "iconName": "SiMongodb",
+    "order": 4
   },
   {
     "id": "75c595a1-0114-4520-8c5e-e728a288ec42",
     "name": "Redis",
     "category": "Data",
-    "iconName": "SiRedis"
+    "iconName": "SiRedis",
+    "order": 5
   },
   {
     "id": "66a619f4-9338-416a-958f-5aac3110329b",
     "name": "SQLite",
     "category": "Data",
-    "iconName": "DiSqllite"
+    "iconName": "DiSqllite",
+    "order": 6
   },
   {
     "id": "c5a081f2-290c-4bff-8e7d-fc6a31648e7d",
     "name": "React",
     "category": "Frontend",
-    "iconName": "FaReact"
+    "iconName": "FaReact",
+    "order": 1
   },
   {
     "id": "7ae19caa-38d2-45e9-9bf7-0ee1048b062c",
     "name": "Next.js",
     "category": "Frontend",
-    "iconName": "SiNextdotjs"
+    "iconName": "SiNextdotjs",
+    "order": 2
   },
   {
     "id": "fc1323cd-d756-44af-870b-047830f7d973",
     "name": "Tailwind CSS",
     "category": "Frontend",
-    "iconName": "SiTailwindcss"
+    "iconName": "SiTailwindcss",
+    "order": 3
   },
   {
     "id": "529cc6ab-03a8-4376-8d52-c35c0ff8d5bb",
     "name": "Streamlit",
     "category": "Frontend",
-    "iconName": "SiStreamlit"
+    "iconName": "SiStreamlit",
+    "order": 4
   },
   {
     "id": "ca8b26c6-77d7-4102-92c4-7892cdcf5a19",
     "name": "Playwright",
     "category": "Automation and deploy",
-    "iconName": "Generic"
+    "iconName": "Generic",
+    "order": 1
   },
   {
     "id": "d666ae1e-afb6-48a6-8ca3-a047b2a1e585",
     "name": "Docker",
     "category": "Automation and deploy",
-    "iconName": "SiDocker"
+    "iconName": "SiDocker",
+    "order": 2
   },
   {
     "id": "b0bcb546-5edb-4664-b4d8-cce76778aab5",
     "name": "GitHub Actions",
     "category": "Automation and deploy",
-    "iconName": "SiGithubactions"
+    "iconName": "SiGithubactions",
+    "order": 3
   },
   {
     "id": "6c780432-55ac-4162-be60-88eaef422de1",
     "name": "Render",
     "category": "Automation and deploy",
-    "iconName": "SiRender"
+    "iconName": "SiRender",
+    "order": 4
   },
   {
     "id": "851bb202-1af9-44af-bbb9-c12bf651d391",
     "name": "C/C++",
     "category": "Also familiar",
-    "iconName": "TbBrandCpp"
+    "iconName": "TbBrandCpp",
+    "order": 1
   },
   {
     "id": "c367ba07-df40-4280-9c47-5176ff6ee6b3",
     "name": "Java",
     "category": "Also familiar",
-    "iconName": "FaJava"
+    "iconName": "FaJava",
+    "order": 2
   }
 ]

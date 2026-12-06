@@ -2,12 +2,15 @@ import { defineConfig } from 'vitest/config'
 import { loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolveSiteUrl } from './scripts/site-url.mjs'
+import { lineIndexPlugin } from './scripts/line-index.mjs'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), lineIndexPlugin()],
   define: {
     'import.meta.env.VITE_SITE_URL': JSON.stringify(resolveSiteUrl(loadEnv('test', '.', 'VITE_').VITE_SITE_URL)),
     __BUILD_DATE__: JSON.stringify('2026-01-02'),
+    // Tests pass the photos that exist explicitly; by default none do.
+    __PHOTOS_PRESENT__: JSON.stringify([]),
   },
   test: {
     environment: 'jsdom',

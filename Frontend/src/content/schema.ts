@@ -4,7 +4,16 @@
 // this file to erasable TypeScript (no enums, no parameter properties) and use explicit
 // ".ts" extensions on relative imports.
 import { z } from 'zod';
-import { ACHIEVEMENT_CATEGORIES, PROJECT_STATUSES, PROJECT_TYPES, TECH_CATEGORIES, TIMELINE_TYPES } from './enums.ts';
+import {
+  ACHIEVEMENT_CATEGORIES,
+  CASE_STATUSES,
+  LINK_KINDS,
+  PROJECT_STATUSES,
+  PROJECT_TIERS,
+  PROJECT_TYPES,
+  TECH_CATEGORIES,
+  TIMELINE_TYPES,
+} from './enums.ts';
 import { SLUG_MAX, SLUG_PATTERN } from './slug.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
@@ -46,6 +55,39 @@ const slug = z.string().trim().min(3).max(SLUG_MAX).regex(SLUG_PATTERN, 'Use low
 const repoRef = z.string().trim().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/, 'Use owner/repo');
 
 const figure = z.strictObject({ src: imageRef, alt: text(200), caption: optText(200) });
+// A screenshot may be listed before its image exists; the page shows only those with a `src`.
+const screenshot = z.strictObject({ src: imageRef.optional(), alt: text(200), caption: optText(200) });
+
+const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM');
+// `end: null` means still going.
+const period = z
+  .strictObject({ start: month, end: month.nullable() })
+  .refine((p) => p.end === null || p.end >= p.start, 'end is before start');
+
+const textList = (max: number, items = 20) => z.array(text(max)).max(items);
+const facts = z.array(z.strictObject({ k: text(40), v: text(300) })).max(12);
+const link = z.strictObject({ label: text(80), url: httpUrl, kind: z.enum(LINK_KINDS) });
+// A line shown with the links that goes nowhere, such as a data source's required attribution.
+const linkNote = z.strictObject({ label: text(200), kind: z.literal('note') });
+const links = z.array(z.union([link, linkNote])).max(8);
+
+// A graph of how the project works. With no edges the nodes are read as a straight line.
+const architecture = z
+  .strictObject({
+    system: optText(1000),
+    nodes: z.array(z.strictObject({ id: text(60), label: text(100) })).min(1).max(30),
+    edges: z.array(z.strictObject({ from: text(60), to: text(60), label: optText(100) })).max(60).optional(),
+    note: optText(1000),
+  })
+  .superRefine((a, ctx) => {
+    const ids = new Set(a.nodes.map((n) => n.id));
+    if (ids.size !== a.nodes.length) ctx.addIssue({ code: 'custom', path: ['nodes'], message: 'Node ids must be unique' });
+    a.edges?.forEach((e, i) => {
+      for (const end of ['from', 'to'] as const) {
+        if (!ids.has(e[end])) ctx.addIssue({ code: 'custom', path: ['edges', i, end], message: `No node "${e[end]}"` });
+      }
+    });
+  });
 
 // Key order is the order records are written in. Keys that existed before schema v2 keep
 // their relative order, so the v2 migration only adds lines to the JSON files.
@@ -68,20 +110,36 @@ const projectSchema = z.strictObject({
   status: z.enum(PROJECT_STATUSES).optional(),
   projectType: z.enum(PROJECT_TYPES).optional(),
   role: optText(120),
-  period: optText(40), // free text like timeline.date: "2025", "Mar – May 2025"
+  period: period.optional(),
+  periodLabel: optText(40), // overrides the text made from `period` (see periodText in derive.ts)
   teamSize: z.number().int().min(1).max(50).optional(),
   problem: optText(3000),
   approach: optText(5000),
-  architecture: figure.optional(),
+  architectureImage: figure.optional(),
   highlights: z.array(text(200)).max(8).optional(),
   stackDetails: z.array(z.strictObject({ name: text(60), purpose: text(200) })).max(20).optional(),
   metrics: z.array(z.strictObject({ value: text(30), label: text(60), context: optText(200) })).max(6).optional(),
   challenges: optText(3000),
   learnings: optText(3000),
-  screenshots: z.array(figure).max(12).optional(),
+  screenshots: z.array(screenshot).max(12).optional(),
   // false = never show a README; omitted = derive the repo from githubUrl.
   readme: z.union([z.literal(false), z.strictObject({ repo: repoRef, path: optText(200), ref: optText(100) })]).optional(),
   sortOrder: z.number().int().min(0).max(10000).optional(),
+  // --- v3 ---
+  tier: z.enum(PROJECT_TIERS),
+  caseStatus: z.enum(CASE_STATUSES), // `status` above is what the current UI shows
+  code: optText(20), // "P-10"
+  opened: optText(40), // the "opened" line of the case file
+  repoLabel: optText(100), // heading of the README sheet
+  architecture: architecture.optional(),
+  // `learnings` above, when set, replaces the bullets made from these two.
+  learned: textList(300).optional(),
+  concepts: textList(300).optional(), // learning tier
+  numbers: textList(400, 8).optional(), // results as written sentences; `metrics` are the cards
+  facts: facts.optional(),
+  // When present, the repo and live links must agree with githubUrl and demoUrl.
+  links: links.optional(),
+  video: z.strictObject({ youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/, 'Use the 11-character video id'), title: text(200) }).optional(),
 });
 
 const achievementSchema = z.strictObject({
@@ -96,6 +154,15 @@ const achievementSchema = z.strictObject({
   credentialId: optText(100),
   image: imageRef.optional(), // thumbnail, e.g. /achievement_images/x.webp
   featured: z.boolean().optional(),
+  // --- v3 ---
+  slug: z.string().regex(SLUG_PATTERN).max(SLUG_MAX).optional(),
+  highlight: z.boolean().optional(),
+  future: z.boolean().optional(),
+  start: month.optional(),
+  end: month.nullish(),
+  tagline: optText(300), // when absent: "issuer. overview"
+  facts: facts.optional(), // when absent: issuer and month
+  credentialLabel: optText(80),
 });
 
 const techStackSchema = z.strictObject({
@@ -105,6 +172,7 @@ const techStackSchema = z.strictObject({
   proficiency: z.number().int().min(1).max(100).optional(),
   description: optText(1000),
   iconName: text(100),
+  order: z.number().int().min(1).max(200).optional(), // position inside its category (v3)
 });
 
 const timelineSchema = z.strictObject({
@@ -115,6 +183,50 @@ const timelineSchema = z.strictObject({
   type: z.enum(TIMELINE_TYPES),
   remarks: z.string().trim().max(2000).nullish(),
   startDate: isoDate.nullish(), // sortable form of `date`
+  // --- v3 ---
+  slug: z.string().regex(SLUG_PATTERN).max(SLUG_MAX).optional(), // a WORK entry's slug matches work.json
+  highlight: z.boolean().optional(),
+  future: z.boolean().optional(),
+  // Set when the entry has a duration. No `end` (or null) means still going.
+  start: month.optional(),
+  end: month.nullish(),
+  tagline: optText(300),
+  overview: optText(5000), // the v3 text, when it differs from `description`
+  role: optText(120),
+  skills: textList(60, 30).optional(),
+  facts: facts.optional(),
+  lineTitle: optText(200), // title on the line, when it differs from `title`
+});
+
+const caseFileSchema = z.strictObject({
+  slug: z.string().regex(SLUG_PATTERN).max(SLUG_MAX),
+  code: text(20),
+  title: text(200),
+  tagline: text(500),
+  period,
+  roleLine: text(200),
+  status: z.literal('restricted'),
+  tags: textList(60),
+  skills: textList(60, 40), // toolkit names, used by the skill filter
+  stack: textList(100, 30),
+  topics: textList(200, 30),
+  learned: textList(400),
+  decisions: textList(400),
+  flow: z.strictObject({ nodes: textList(100, 30), note: optText(500) }),
+  links: links.optional(),
+});
+
+const workSchema = z.strictObject({
+  id,
+  slug: z.string().regex(SLUG_PATTERN).max(SLUG_MAX),
+  company: text(200),
+  role: text(200),
+  mode: text(40),
+  tagline: text(500),
+  period,
+  promotion: z.strictObject({ date: month, title: text(200) }).optional(),
+  lineTitle: optText(200),
+  caseFiles: z.array(caseFileSchema).max(20),
 });
 
 // One schema per content file (file name without .json -> array of records).
@@ -123,17 +235,21 @@ export const contentSchemas = {
   techStacks: z.array(techStackSchema),
   timeline: z.array(timelineSchema),
   achievements: z.array(achievementSchema),
+  work: z.array(workSchema),
 };
 
 export type Project = z.infer<typeof projectSchema>;
 export type Achievement = z.infer<typeof achievementSchema>;
 export type TechStack = z.infer<typeof techStackSchema>;
 export type TimelineItem = z.infer<typeof timelineSchema>;
+export type Work = z.infer<typeof workSchema>;
+export type CaseFile = z.infer<typeof caseFileSchema>;
 
 export interface ContentMap {
   projects: Project[];
   techStacks: TechStack[];
   timeline: TimelineItem[];
   achievements: Achievement[];
+  work: Work[];
 }
 export type ContentName = keyof ContentMap;

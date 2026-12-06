@@ -11,3 +11,10 @@ export const PROJECT_STATUSES = ['live', 'completed', 'in-progress', 'archived']
 export const PROJECT_TYPES = ['personal', 'academic', 'hackathon', 'internship', 'freelance', 'open-source'] as const;
 
 export const ACHIEVEMENT_CATEGORIES = ['certification', 'hackathon', 'award', 'other'] as const;
+
+// v3 content (see docs/v3/MAPPING.md)
+export const PROJECT_TIERS = ['major', 'learning'] as const;
+
+export const CASE_STATUSES = ['active', 'solved', 'learning'] as const;
+
+export const LINK_KINDS = ['repo', 'live', 'store', 'other'] as const;

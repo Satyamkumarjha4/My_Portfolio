@@ -111,7 +111,7 @@ describe('publish: nested images', () => {
       action: 'update',
       item: {
         ...items[0],
-        architecture: { src: '/project_images/arch.png', alt: 'Architecture' },
+        architectureImage: { src: '/project_images/arch.png', alt: 'Architecture' },
         screenshots: [
           { src: '/project_images/shot1.png', alt: 'One' },
           { src: '/project_images/shot2.png', alt: 'Two', caption: 'Second' },

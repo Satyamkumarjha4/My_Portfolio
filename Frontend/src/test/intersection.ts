@@ -2,7 +2,7 @@
 // out of view with `intersect()`.
 export class MockIntersectionObserver implements IntersectionObserver {
   static instances: MockIntersectionObserver[] = []
-  readonly root = null
+  readonly root: Element | Document | null
   readonly rootMargin: string
   readonly thresholds: ReadonlyArray<number>
   readonly elements = new Set<Element>()
@@ -12,6 +12,7 @@ export class MockIntersectionObserver implements IntersectionObserver {
     private callback: IntersectionObserverCallback,
     options: IntersectionObserverInit = {},
   ) {
+    this.root = options.root ?? null
     this.rootMargin = options.rootMargin ?? '0px'
     this.thresholds = [options.threshold ?? 0].flat()
     MockIntersectionObserver.instances.push(this)

@@ -52,12 +52,12 @@
     },
     {
       "source": "/contact",
-      "destination": "/#contact",
+      "destination": "/#terminus",
       "permanent": true
     },
     {
       "source": "/contact/",
-      "destination": "/#contact",
+      "destination": "/#terminus",
       "permanent": true
     },
     {
@@ -72,22 +72,22 @@
     },
     {
       "source": "/about",
-      "destination": "/#about",
+      "destination": "/#journey",
       "permanent": true
     },
     {
       "source": "/about/",
-      "destination": "/#about",
+      "destination": "/#journey",
       "permanent": true
     },
     {
       "source": "/projects",
-      "destination": "/#projects",
+      "destination": "/#journey",
       "permanent": true
     },
     {
       "source": "/projects/",
-      "destination": "/#projects",
+      "destination": "/#journey",
       "permanent": true
     },
     {
@@ -105,6 +105,18 @@
     {
       "source": "/projects/:slug",
       "destination": "/projects/:slug/index.html"
+    },
+    {
+      "source": "/work/:company",
+      "destination": "/work/:company/index.html"
+    },
+    {
+      "source": "/work/:company/:file",
+      "destination": "/work/:company/:file/index.html"
+    },
+    {
+      "source": "/file/:slug",
+      "destination": "/file/:slug/index.html"
     }
   ],
   "headers": [
@@ -138,7 +150,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-EWQW9nwhac9IV5gK4+t7d2Rj21XuPKdo53w0cJZcDPM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     }

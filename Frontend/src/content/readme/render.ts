@@ -195,7 +195,7 @@ const tidy: Plugin<[{ names: string[] }], Root> = ({ names }) => {
     if (first && first.type === 'element' && first.tagName === 'h1' && wanted.has(normalise(textOf(first)))) {
       tree.children.splice(tree.children.indexOf(first), 1);
     }
-    // The page's h2 is "From the repository", so README headings start one level below it: h1 -> h3.
+    // The README sheet's h2 names the sheet, so README headings start one level below it: h1 -> h3.
     visit(tree, 'element', (node: Element) => {
       const m = /^h([1-6])$/.exec(node.tagName);
       if (m) node.tagName = `h${Math.min(6, Number(m[1]) + 2)}`;

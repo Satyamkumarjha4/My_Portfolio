@@ -20,6 +20,8 @@ const fixtures = () => ({
       githubUrl: 'https://github.com/x/y',
       demoUrl: 'https://example.com',
       sortOrder: 1,
+      tier: 'learning',
+      caseStatus: 'learning',
     },
   ],
   techStacks: [{ id: 't1', name: 'Python', category: 'Languages', proficiency: 90, description: 'd', iconName: 'FaPython' }],

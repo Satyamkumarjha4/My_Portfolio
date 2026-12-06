@@ -4,6 +4,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { renderRoutePage, outputFileFor, writeRoutePages } from './route-pages.mjs';
 import { notFoundMeta, projectMeta, routeMeta, routeJsonLd } from '../src/content/meta.ts';
+import { buildFiles } from '../src/content/files.ts';
+import { asOf, now, statusLine } from '../src/config/now.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const template = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll('__SITE_URL__', 'https://example.dev');
@@ -16,6 +18,14 @@ const extra = [
 ];
 const siteUrl = 'https://example.dev';
 const projects = JSON.parse(fs.readFileSync(path.join(root, 'src/content/projects.json'), 'utf8'));
+const readContent = (name) => JSON.parse(fs.readFileSync(path.join(root, `src/content/${name}.json`), 'utf8'));
+const files = buildFiles({
+  projects,
+  work: readContent('work'),
+  timeline: readContent('timeline'),
+  achievements: readContent('achievements'),
+  site: { asOf, now, statusLine },
+});
 const project = projectMeta(projects.find((p) => p.slug === 'movie'));
 
 const meta = (html, re) => re.exec(html)?.[1];
@@ -30,10 +40,10 @@ describe('renderRoutePage', () => {
     expect(meta(html, /property="og:url" content="([^"]*)"/)).toBe('https://example.dev/projects');
     expect(meta(html, /property="og:title" content="([^"]*)"/)).toBe('Projects | Satyam Kumar Jha');
     expect(meta(html, /property="og:description" content="([^"]*)"/)).toBe(page.description);
-    expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://example.dev/og-image.png');
+    expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://example.dev/og/projects.png');
     expect(meta(html, /name="twitter:card" content="([^"]*)"/)).toBe('summary_large_image');
     expect(meta(html, /name="twitter:title" content="([^"]*)"/)).toBe('Projects | Satyam Kumar Jha');
-    expect(meta(html, /name="twitter:image" content="([^"]*)"/)).toBe('https://example.dev/og-image.png');
+    expect(meta(html, /name="twitter:image" content="([^"]*)"/)).toBe('https://example.dev/og/projects.png');
   });
 
   it('uses a trailing-slash canonical only for the home page, and escapes HTML', () => {
@@ -48,7 +58,7 @@ describe('renderRoutePage', () => {
   it('keeps everything else in the document untouched', () => {
     const html = renderRoutePage(template, { siteUrl, page: extra[0] });
     expect(html).toContain('<div id="root"></div>');
-    expect(html).toContain('application/ld+json');
+    expect(html).toContain('<script type="module"');
   });
 
   it('throws when the template no longer has an expected tag', () => {
@@ -70,34 +80,27 @@ describe('writeRoutePages', () => {
 });
 
 describe('project routes', () => {
-  it('writes the project\'s own title, description, canonical and share image', () => {
+  it('writes the project\'s own title, description, canonical and share card', () => {
     const html = renderRoutePage(template, { siteUrl, page: project });
     expect(html).toContain('<title>Movie Buddy | Satyam Kumar Jha</title>');
     expect(meta(html, /<meta name="description" content="([^"]*)"/)).toBe(project.description);
     expect(meta(html, /<link rel="canonical" href="([^"]*)"/)).toBe('https://example.dev/projects/movie');
     expect(meta(html, /property="og:url" content="([^"]*)"/)).toBe('https://example.dev/projects/movie');
-    expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/movie_recomendation_system.png');
-    expect(meta(html, /name="twitter:image" content="([^"]*)"/)).toBe('https://example.dev/project_images/movie_recomendation_system.png');
-    expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toBe('Movie Buddy');
+    expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://example.dev/og/projects/movie.png');
+    expect(meta(html, /name="twitter:image" content="([^"]*)"/)).toBe('https://example.dev/og/projects/movie.png');
+    expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toBe('Movie Buddy | Satyam Kumar Jha');
   });
 
-  it('drops the 1200x630 size tags, which describe the default card only', () => {
-    const html = renderRoutePage(template, { siteUrl, page: project });
-    expect(html).not.toContain('og:image:width');
-    expect(html).not.toContain('og:image:height');
-    expect(html).not.toMatch(/\n[ \t]*\n[ \t]*\n/); // no blank lines left where they were
+  it('keeps the 1200x630 size tags: every card is that size', () => {
+    for (const page of [project, extra[0], pages[0]]) {
+      const html = renderRoutePage(template, { siteUrl, page });
+      expect(meta(html, /property="og:image:width" content="([^"]*)"/)).toBe('1200');
+      expect(meta(html, /property="og:image:height" content="([^"]*)"/)).toBe('630');
+    }
   });
 
-  it('keeps the size tags and the default alt text on routes without an image of their own', () => {
-    const html = renderRoutePage(template, { siteUrl, page: extra[0] });
-    expect(meta(html, /property="og:image:width" content="([^"]*)"/)).toBe('1200');
-    expect(meta(html, /property="og:image:height" content="([^"]*)"/)).toBe('630');
-    expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toContain('GenAI');
-  });
-
-  it('keeps an absolute image URL as it is, and uses the alt text given', () => {
-    const html = renderRoutePage(template, { siteUrl, page: { ...project, image: 'https://cdn.example/x.png?a=1&b=2', imageAlt: 'A "quoted" alt' } });
-    expect(meta(html, /property="og:image" content="([^"]*)"/)).toBe('https://cdn.example/x.png?a=1&amp;b=2');
+  it('uses the alt text given, escaped', () => {
+    const html = renderRoutePage(template, { siteUrl, page: { ...project, imageAlt: 'A "quoted" alt' } });
     expect(meta(html, /property="og:image:alt" content="([^"]*)"/)).toBe('A &quot;quoted&quot; alt');
   });
 
@@ -136,6 +139,52 @@ describe('writeRoutePages with projects', () => {
     fs.rmSync(dist, { recursive: true });
   });
 
+  it('writes a real, indexable page for every case file, with its own title, description and canonical', () => {
+    const dist = setup();
+    const written = writeRoutePages({ distDir: dist, siteUrl, pages: [...routeMeta(pages, []), ...files.map((f) => f.meta)] });
+    for (const f of files) {
+      const rel = `${f.path.slice(1)}/index.html`;
+      expect(written).toContain(rel);
+      const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+      expect(html, rel).not.toContain('noindex');
+      expect(html, rel).toContain(`<link rel="canonical" href="https://example.dev${f.path}" />`);
+      expect(meta(html, /<title>([^<]*)<\/title>/), rel).toBe(f.meta.title.replace(/&/g, '&amp;'));
+      expect(meta(html, /<meta name="description" content="([^"]*)"/)?.length, rel).toBeGreaterThan(20);
+    }
+    const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
+    expect(read('work/astro/gateway/index.html')).toContain('<title>API gateway | Satyam Kumar Jha</title>');
+    expect(read('file/cbs8/index.html')).toContain('<title>hackCBS 8.0 | Satyam Kumar Jha</title>');
+    fs.rmSync(dist, { recursive: true });
+  });
+
+  it('preloads the files preloadFor gives a route, inside <head>, and nothing on the others', () => {
+    const dist = setup();
+    const preloadFor = (page) => (page.path.startsWith('/projects/') ? ['/assets/CaseFilePage-abc.js'] : []);
+    writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects), preloadFor });
+    const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
+    const project = read(`projects/${projects[0].slug}/index.html`);
+    const tag = '<link rel="modulepreload" crossorigin href="/assets/CaseFilePage-abc.js" />';
+    expect(project.split(tag)).toHaveLength(2);
+    expect(project.indexOf(tag)).toBeLessThan(project.indexOf('</head>'));
+    for (const rel of ['index.html', '404.html']) expect(read(rel)).not.toContain('modulepreload');
+    fs.rmSync(dist, { recursive: true });
+  });
+
+  it('preloads the images imagesFor gives a route, first and with the <img>\'s srcset and sizes, and none on the others', () => {
+    const dist = setup();
+    const imagesFor = (page) =>
+      page.path === '/' ? [{ href: '/photos/a.webp', srcset: '/photos/a-600.webp 600w, /photos/a.webp 1200w', sizes: '(min-width: 640px) 300px, 260px' }] : [];
+    writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects), imagesFor });
+    const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
+    const home = read('index.html');
+    const tag =
+      '<link rel="preload" as="image" href="/photos/a.webp" imagesrcset="/photos/a-600.webp 600w, /photos/a.webp 1200w" imagesizes="(min-width: 640px) 300px, 260px" fetchpriority="high" />';
+    expect(home.split(tag)).toHaveLength(2);
+    expect(home.indexOf(tag)).toBeLessThan(home.indexOf('</head>'));
+    for (const rel of [`projects/${projects[0].slug}/index.html`, '404.html']) expect(read(rel)).not.toContain('as="image"');
+    fs.rmSync(dist, { recursive: true });
+  });
+
   it('does not write a 404.html when told not to', () => {
     const dist = setup();
     writeRoutePages({ distDir: dist, siteUrl, pages: [pages[0]], notFound: false });
@@ -153,12 +202,11 @@ describe('writeRoutePages with projects', () => {
 describe('structured data (JSON-LD) in the static HTML', () => {
   const ldTags = (html) => [...html.matchAll(/<script type="application\/ld\+json"([^>]*)>([\s\S]*?)<\/script>/g)].map((m) => ({ attrs: m[1], body: m[2] }));
 
-  it('a project page has the site-wide Person data and its own SoftwareSourceCode, as two valid JSON-LD blocks', () => {
+  it('a project page has its own SoftwareSourceCode as one valid JSON-LD block', () => {
     const html = renderRoutePage(template, { siteUrl, page: project });
     const tags = ldTags(html);
-    expect(tags).toHaveLength(2);
-    const [site, own] = tags.map((t) => JSON.parse(t.body));
-    expect(site['@type']).toBe('Person');
+    expect(tags).toHaveLength(1);
+    const [own] = tags.map((t) => JSON.parse(t.body));
     expect(own).toEqual(routeJsonLd(project, siteUrl));
     expect(own).toMatchObject({
       '@context': 'https://schema.org',
@@ -169,7 +217,7 @@ describe('structured data (JSON-LD) in the static HTML', () => {
       author: { '@type': 'Person', name: 'Satyam Kumar Jha', url: 'https://example.dev/' },
     });
     expect(own.description).toBe(project.description);
-    expect(tags[1].attrs).toContain('id="route-jsonld"');
+    expect(tags[0].attrs).toContain('id="route-jsonld"');
   });
 
   it('is inside <head>, and the document still has exactly one </head>', () => {
@@ -178,9 +226,11 @@ describe('structured data (JSON-LD) in the static HTML', () => {
     expect(html.match(/<\/head>/g)).toHaveLength(1);
   });
 
-  it('the home page and the 404 page keep only the Person data', () => {
-    expect(ldTags(renderRoutePage(template, { siteUrl, page: pages[0] }))).toHaveLength(1);
-    expect(ldTags(renderRoutePage(template, { siteUrl, page: notFoundMeta, noindex: true }))).toHaveLength(1);
+  it('the home page has the Person (job title, profiles, college), the 404 page none', () => {
+    const home = ldTags(renderRoutePage(template, { siteUrl, page: pages[0] }));
+    expect(home).toHaveLength(1);
+    expect(JSON.parse(home[0].body)).toMatchObject({ '@type': 'Person', jobTitle: 'Software Developer', alumniOf: { alternateName: 'MAIT' } });
+    expect(ldTags(renderRoutePage(template, { siteUrl, page: notFoundMeta, noindex: true }))).toHaveLength(0);
   });
 
   it('text from the content cannot break out of the script tag', () => {
@@ -189,8 +239,8 @@ describe('structured data (JSON-LD) in the static HTML', () => {
     const own = html.slice(html.indexOf('id="route-jsonld"'));
     expect(own.slice(0, own.indexOf('</head>'))).not.toMatch(/<script>alert/);
     const tags = ldTags(html);
-    expect(tags).toHaveLength(2);
-    expect(JSON.parse(tags[1].body).name).toBe('</script><script>alert(1)</script>');
+    expect(tags).toHaveLength(1);
+    expect(JSON.parse(tags[0].body).name).toBe('</script><script>alert(1)</script>');
   });
 
   it('every written project page has valid JSON-LD for that project', () => {
@@ -199,14 +249,14 @@ describe('structured data (JSON-LD) in the static HTML', () => {
     writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects) });
     for (const p of projects) {
       const tags = ldTags(fs.readFileSync(path.join(dist, 'projects', p.slug, 'index.html'), 'utf8'));
-      // a project without a repository carries only the site-wide Person data
-      expect(tags, p.slug).toHaveLength(p.githubUrl ? 2 : 1);
-      if (!p.githubUrl) continue;
-      const own = JSON.parse(tags[1].body);
-      expect(own['@type']).toBe('SoftwareSourceCode');
+      expect(tags, p.slug).toHaveLength(1);
+      const own = JSON.parse(tags[0].body);
+      // software with its code when the repository is public, otherwise a creative work
+      expect(own['@type']).toBe(p.githubUrl ? 'SoftwareSourceCode' : 'CreativeWork');
       expect(own.name).toBe(p.title);
       expect(own.url).toBe(`https://example.dev/projects/${p.slug}`);
       expect(own.codeRepository).toBe(p.githubUrl);
+      expect(own.author).toMatchObject({ '@type': 'Person', name: 'Satyam Kumar Jha' });
     }
     expect(ldTags(fs.readFileSync(path.join(dist, 'index.html'), 'utf8'))).toHaveLength(1);
     fs.rmSync(dist, { recursive: true });

@@ -35,17 +35,41 @@ const stripBlankKeys = (value: unknown): unknown => {
   if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
-        .filter(([, v]) => v !== undefined && v !== null && !(typeof v === 'string' && v.trim() === ''))
+        // `end: null` is a value ("still going"), not a blank
+        .filter(([k, v]) => v !== undefined && (v !== null || k === 'end') && !(typeof v === 'string' && v.trim() === ''))
         .map(([k, v]) => [k, stripBlankKeys(v)])
     );
   }
   return value;
 };
 
+type Link = { label: string; url: string; kind: string };
+
+// The admin form edits githubUrl and demoUrl; the matching entries of `links` follow them.
+const syncLinks = (links: Link[], repoUrl: unknown, liveUrl: unknown): Link[] => {
+  let out = [...links];
+  for (const [kind, url, label] of [['repo', repoUrl, 'Source on GitHub ↗'], ['live', liveUrl, 'Live app ↗']] as const) {
+    const i = out.findIndex((l) => l.kind === kind);
+    if (isBlank(url)) out = i === -1 ? out : out.filter((_, j) => j !== i);
+    else if (i === -1) out.push({ label, url: String(url).trim(), kind });
+    else out[i] = { ...out[i], url: String(url).trim() };
+  }
+  return out;
+};
+
+// The v3 fields a project must have, for records made before the admin can edit them.
+const projectDefaults = (input: Record<string, unknown>): Record<string, unknown> => {
+  const tier = input.tier ?? (input.featured ? 'major' : 'learning');
+  const caseStatus = input.caseStatus ?? (tier === 'learning' ? 'learning' : input.status === 'in-progress' ? 'active' : 'solved');
+  const links = Array.isArray(input.links) ? syncLinks(input.links as Link[], input.githubUrl, input.demoUrl) : undefined;
+  return { ...input, tier, caseStatus, ...(links ? { links } : {}) };
+};
+
 // Puts known fields in schema order; unknown fields are kept (at the end) so validation reports them.
 // Blank optional fields ('', [], null) are dropped instead of being saved as empty values.
 // `siblings` are the other records of the file (used to pick an unused project slug).
-export const normalizeItem = (name: ContentName, input: Record<string, unknown>, id: string, siblings: Item[] = []): Item => {
+export const normalizeItem = (name: ContentName, raw: Record<string, unknown>, id: string, siblings: Item[] = []): Item => {
+  const input = name === 'projects' ? projectDefaults(raw) : raw;
   const order = fieldOrder(name);
   const shape = contentSchemas[name].element.shape as Record<string, { isOptional: () => boolean }>;
   const out: Record<string, unknown> = {};

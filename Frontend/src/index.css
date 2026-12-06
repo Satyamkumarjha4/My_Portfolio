@@ -1,16 +1,100 @@
 @import "tailwindcss";
 
-/* The fixed header's height: sections and anchors leave this much room at the top. */
-:root {
-  --header-h: 3.5rem;
+/* The theme is a class on <html>, set before the first paint by the script in index.html. */
+@custom-variant dark (&:where(.dark, .dark *));
+/* "My journey" pinned: one window tall, the timeline scrolling inside (components/line/query.ts PINNED). */
+@custom-variant pin (@media (min-width: 768px) and (min-height: 640px));
+
+/* ---- Fonts ------------------------------------------------------------------------------------
+   Latin subsets of the variable fonts, made by scripts/subset-fonts.sh (Archivo: weight 400-800,
+   width 100-125%; JetBrains Mono: weight 400-500). index.html preloads both.
+   The fallback faces are local fonts scaled to the same average width and line metrics, so
+   text does not move when the web font arrives. */
+@font-face {
+  font-family: "Archivo";
+  src: url("./assets/fonts/archivo-latin-var.woff2") format("woff2");
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-style: normal;
+  font-display: swap;
 }
-@media (min-width: 768px) {
-  :root {
-    --header-h: 4rem;
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./assets/fonts/jetbrains-mono-latin-var.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica"), local("Roboto");
+  size-adjust: 98.6%;
+  ascent-override: 89%;
+  descent-override: 21.3%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("Liberation Mono"), local("Menlo"), local("Consolas");
+  size-adjust: 100%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/* ---- Colours ----------------------------------------------------------------------------------
+   The values are CSS variables written into index.html from src/ui/theme/palettes.ts (light on
+   :root, dark on :root.dark). Here they become Tailwind colours: bg-bg, text-ink, border-rule, … */
+@theme inline {
+  --font-sans: "Archivo", "Archivo Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --color-focus: var(--focus);
+  /* The lines and stops of the line (stage 2) */
+  --color-main: var(--main);
+  --color-edu: var(--edu);
+  --color-work: var(--work);
+  --color-proj: var(--proj);
+  --color-hack: var(--hack);
+  --color-cert: var(--cert);
+  --color-paper: var(--paper);
+  --color-fill: var(--fill);
+  /* Case-file folders and paper (stage 3) */
+  --color-file-ink: var(--file-ink);
+  --color-file-muted: var(--file-muted);
+  --color-file-accent: var(--file-accent);
+  --color-file-folder: var(--file-folder);
+  --color-file-folder-edge: var(--file-folder-edge);
+  --color-file-paper: var(--file-paper);
+  --color-file-paper-back: var(--file-paper-back);
+  --color-file-paper-edge: var(--file-paper-edge);
+  --color-file-margin: var(--file-margin);
+  --color-file-clip: var(--file-clip);
+  --color-file-stamp: var(--file-stamp);
+  --color-file-photo: var(--file-photo);
+  --color-file-tab-off: var(--file-tab-off);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--ink);
+    /* Anchors need a little room; on the home page, where the top bar sticks, its height. */
+    scroll-padding-top: 1rem;
+    &:has([data-topbar].sticky) {
+      scroll-padding-top: var(--topbar-h);
+    }
+    /* The top bar's height; TopBar measures it. */
+    --topbar-h: 65px;
+    @media (min-width: 768px) {
+      --topbar-h: 77px;
+    }
   }
-}
-html {
-  scroll-padding-top: calc(var(--header-h) + 0.5rem);
 }
 
 /* Respect users who ask the OS for less motion */
@@ -25,33 +109,181 @@ html {
   }
 }
 
-/* Visible keyboard focus everywhere */
-:focus-visible {
-  outline: 2px solid #818cf8;
-  outline-offset: 2px;
+/* ---- The line in motion (components/line) ----------------------------------------------------
+   LineGraph sets data-motion on the list only when the visitor has not asked for less motion (and
+   the rules below also sit inside the media query), and marks each row data-seen as it comes into
+   view, with --stagger (40ms a row, at most 14 steps) when several arrive at once. Only the card
+   bodies move: they wait faded and fade up 12px (a keyframe animation, so a new line can play it
+   again: LineGraph clears data-seen). The rail is never animated, so the main line is always drawn
+   to the last row. Nothing is display:none, so find-in-page and screen readers reach every row.
+   Hovering or focusing a card grows its row's stop to 1.15. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion] [data-seg="mark"] {
+    transition: transform 180ms ease;
+  }
+  [data-motion] > li:has([data-card]:is(:hover, :focus-visible)) [data-seg="mark"] {
+    transform: scale(1.15);
+  }
+  [data-motion] > li:not([data-seen]) > [data-body] {
+    opacity: 0;
+  }
+  [data-motion] > li[data-seen] > [data-body] {
+    animation: line-row-in 450ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--stagger, 0ms) both;
+  }
+}
+/* ---- The hero's cue (components/hero/Hero.tsx) ------------------------------------------------
+   "Ride my journey ↓" at the bottom of the hero: a ring grows out of it and fades, and the arrow
+   bobs, three times (2.6s each); Hero marks it data-cue="still" at the first scroll, which stops
+   it for good. Nothing moves for people who ask for less motion. */
+.hero-cue::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  border: 2px solid var(--proj);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cue[data-cue="pulse"]::before {
+    animation: hero-cue-ring 2.6s ease-out 3;
+  }
+  .hero-cue[data-cue="pulse"] .hero-cue-arrow {
+    animation: hero-cue-bob 2.6s ease-in-out 3;
+  }
+}
+@keyframes hero-cue-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35, 1.6);
+  }
+}
+@keyframes hero-cue-bob {
+  0%,
+  60%,
+  100% {
+    translate: none;
+  }
+  30% {
+    translate: 0 4px;
+  }
+}
+@keyframes line-row-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
 }
 
-/* ---- A README from GitHub, shown on a project page (ReadmeSection) -------------------------
+/* Visible keyboard focus everywhere, in the colour of the current theme */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The case-file paper (components/casefile) is light in both themes, so focus on it uses the light
+   theme's ring, which is visible on the paper. */
+[data-paper] :focus-visible,
+[data-paper]:focus-visible {
+  outline-color: #2f6feb;
+}
+
+/* Phones (under 768px): a tap area of at least 44x44 around a smaller control, centred on it and
+   invisible, so the control looks and sits as before. A row that scrolls sideways clips it, so
+   those rows keep the room in their padding (LineSection, Results). */
+@media (max-width: 767.98px) {
+  .tap {
+    position: relative;
+  }
+  .tap::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+
+/* A case file fills the window under the top bar and the page itself does not scroll: only the
+   sheet's content does (CaseFilePage adds the class while it is open). Short windows (a phone held
+   sideways) keep ordinary page scrolling instead: the frame is not fixed there either. */
+@custom-variant tall (@media (min-height: 520px));
+@media (min-height: 520px) {
+  html.casefile-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
+/* The page flip (components/casefile/flip.ts): copies of the sheets, turning over the real one.
+   Unlayered, so these win over the copied sheet's own utility classes (its position, for one). */
+.flip-leaf {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.flip-face,
+.flip-back {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+  border: 1px solid var(--file-paper-edge);
+  border-radius: 3px;
+  background: var(--file-paper-back);
+}
+/* The turning page darkens towards its edge as it lifts; the page beneath it is shaded at the binding. */
+.flip-gloss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to left, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0) 60%);
+}
+.flip-shade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(to right, rgb(0 0 0 / 0.2), rgb(0 0 0 / 0) 50%);
+}
+
+/* ---- A README from GitHub, on the README sheet of a case file (casefile/Readme.tsx) ----------
    The HTML is made at build time (src/content/readme/render.ts) and has no inline styles, so
-   everything about how it looks is here. Wide things scroll inside the box, not the page. */
+   everything about how it looks is here, in the paper's colours (the paper is light in both
+   themes). Wide things scroll inside the box, not the page. */
 .readme {
   overflow-wrap: anywhere;
-  color: #d1d5db;
+  color: var(--file-ink);
   line-height: 1.7;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 .readme > :first-child { margin-top: 0; }
 .readme > :last-child { margin-bottom: 0; }
 .readme h3, .readme h4, .readme h5, .readme h6 {
-  color: #fff;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.3;
   margin: 2rem 0 0.75rem;
 }
-.readme h3 { font-size: 1.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid #374151; }
-.readme h4 { font-size: 1.25rem; padding-bottom: 0.3rem; border-bottom: 1px solid #1f2937; }
-.readme h5 { font-size: 1.1rem; }
-.readme h6 { font-size: 1rem; color: #9ca3af; }
+.readme h3 { font-size: 1.45rem; font-stretch: 110%; padding-bottom: 0.4rem; border-bottom: 1px solid var(--file-paper-edge); }
+.readme h4 { font-size: 1.2rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--file-paper-edge); }
+.readme h5 { font-size: 1.05rem; }
+.readme h6 { font-size: 1rem; color: var(--file-muted); }
 .readme p, .readme ul, .readme ol, .readme blockquote, .readme pre, .readme table, .readme details, .readme dl { margin: 0 0 1rem; }
 .readme ul, .readme ol { padding-left: 1.5rem; }
 .readme ul { list-style: disc; }
@@ -59,25 +291,30 @@ html {
 .readme li > ul, .readme li > ol { margin: 0.25rem 0; }
 .readme li + li { margin-top: 0.25rem; }
 .readme li.task-list-item { list-style: none; margin-left: -1.25rem; }
-.readme input[type="checkbox"] { margin-right: 0.5rem; accent-color: #6366f1; }
-.readme a { color: #818cf8; text-decoration: underline; text-underline-offset: 2px; }
-.readme a:hover { color: #a5b4fc; }
-.readme img { max-width: 100%; height: auto; border-radius: 0.5rem; }
-.readme blockquote { padding: 0.25rem 1rem; border-left: 4px solid #4b5563; color: #9ca3af; }
-.readme hr { border: 0; border-top: 1px solid #374151; margin: 2rem 0; }
+.readme input[type="checkbox"] { margin-right: 0.5rem; accent-color: var(--file-accent); }
+.readme a { color: var(--file-ink); text-decoration: underline; text-underline-offset: 2px; }
+.readme a:hover { color: var(--file-accent); }
+.readme img { max-width: 100%; height: auto; }
+/* Shields badges: their width is only known once the image arrives, so a row of them would re-wrap
+   as they load and push the page down. Each badge gets a fixed 20px-high, 8rem-wide cell instead
+   (a wider badge scales down inside it), and its link is a 24px target. */
+.readme img[src^="https://img.shields.io/"] { display: block; width: auto; max-width: 100%; height: 20px; object-fit: contain; object-position: left center; }
+.readme a:has(> img[src^="https://img.shields.io/"]:only-child) { display: inline-block; width: 8rem; padding-block: 2px; line-height: 0; vertical-align: middle; }
+.readme blockquote { padding: 0.25rem 1rem; border-left: 4px solid var(--file-paper-edge); color: var(--file-muted); }
+.readme hr { border: 0; border-top: 1px dashed var(--file-paper-edge); margin: 2rem 0; }
 .readme code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 0.85em;
-  background: #111827;
+  background: var(--file-paper-back);
   padding: 0.15em 0.4em;
-  border-radius: 0.3rem;
+  border-radius: 3px;
 }
 .readme pre {
   overflow-x: auto;
   padding: 1rem;
-  background: #0b1020;
-  border: 1px solid #1f2937;
-  border-radius: 0.5rem;
+  background: var(--file-paper-back);
+  border: 1px solid var(--file-paper-edge);
+  border-radius: 3px;
   line-height: 1.5;
 }
 .readme pre code { background: none; padding: 0; font-size: 0.85rem; white-space: pre; overflow-wrap: normal; }
@@ -88,24 +325,546 @@ html {
   overflow-x: auto;
   border-collapse: collapse;
 }
-.readme th, .readme td { padding: 0.5rem 0.9rem; border: 1px solid #374151; }
-.readme th { background: #1f2937; color: #fff; text-align: left; }
-.readme tr:nth-child(even) td { background: rgba(31, 41, 55, 0.4); }
-.readme summary { cursor: pointer; color: #fff; }
-.readme kbd { padding: 0.1em 0.4em; border: 1px solid #4b5563; border-radius: 0.3rem; background: #111827; font-size: 0.85em; }
+.readme th, .readme td { padding: 0.5rem 0.9rem; border: 1px solid var(--file-paper-edge); }
+.readme th { background: var(--file-paper-back); text-align: left; }
+.readme summary { cursor: pointer; }
+.readme kbd { padding: 0.1em 0.4em; border: 1px solid var(--file-paper-edge); border-radius: 3px; background: var(--file-paper-back); font-size: 0.85em; }
 .readme [align="center"] { text-align: center; }
 .readme [align="right"] { text-align: right; }
 
-/* Syntax colours: classes from rehype-highlight (hljs-*), no inline styles */
-.readme .hljs-comment, .readme .hljs-quote { color: #8b949e; font-style: italic; }
-.readme .hljs-keyword, .readme .hljs-selector-tag, .readme .hljs-literal, .readme .hljs-doctag, .readme .hljs-meta .hljs-keyword { color: #ff7b72; }
-.readme .hljs-string, .readme .hljs-regexp, .readme .hljs-meta .hljs-string, .readme .hljs-addition { color: #a5d6ff; }
-.readme .hljs-number, .readme .hljs-symbol, .readme .hljs-bullet { color: #79c0ff; }
-.readme .hljs-title, .readme .hljs-title.function_, .readme .hljs-section { color: #d2a8ff; }
-.readme .hljs-title.class_, .readme .hljs-type, .readme .hljs-built_in { color: #ffa657; }
-.readme .hljs-attr, .readme .hljs-attribute, .readme .hljs-variable, .readme .hljs-template-variable, .readme .hljs-property { color: #79c0ff; }
-.readme .hljs-name, .readme .hljs-tag { color: #7ee787; }
-.readme .hljs-meta { color: #8b949e; }
-.readme .hljs-deletion { color: #ffa198; background: rgba(248, 81, 73, 0.15); }
+/* Syntax colours: classes from rehype-highlight (hljs-*), no inline styles. Light colours, each at
+   least 4.5:1 on the paper. */
+.readme .hljs-comment, .readme .hljs-quote { color: #5c6570; font-style: italic; }
+.readme .hljs-keyword, .readme .hljs-selector-tag, .readme .hljs-literal, .readme .hljs-doctag, .readme .hljs-meta .hljs-keyword { color: #b3261e; }
+.readme .hljs-string, .readme .hljs-regexp, .readme .hljs-meta .hljs-string, .readme .hljs-addition { color: #0a3069; }
+.readme .hljs-number, .readme .hljs-symbol, .readme .hljs-bullet { color: #0550ae; }
+.readme .hljs-title, .readme .hljs-title.function_, .readme .hljs-section { color: #6639ba; }
+.readme .hljs-title.class_, .readme .hljs-type, .readme .hljs-built_in { color: #8a3a00; }
+.readme .hljs-attr, .readme .hljs-attribute, .readme .hljs-variable, .readme .hljs-template-variable, .readme .hljs-property { color: #0550ae; }
+.readme .hljs-name, .readme .hljs-tag { color: #116329; }
+.readme .hljs-meta { color: #5c6570; }
+.readme .hljs-deletion { color: #82071e; background: #ffebe9; }
 .readme .hljs-emphasis { font-style: italic; }
 .readme .hljs-strong { font-weight: 700; }
+
+/* ---- The terminus (components/terminus) and the footer reveal (features/Home.tsx) ------------
+   The footer sits still behind the page: <main> is above it (z-index 1, its own background) and
+   scrolls up off it, so the footer's bottom row (Email me,
+   Download résumé) is uncovered first, then the contacts, then the headline and the photo. The
+   footer is held at the bottom of the window (sticky) and one window tall under the top bar only
+   while it fits (data-pin, set by Terminus after measuring); otherwise it scrolls as usual. */
+:root {
+  --foot: #e2dfd7;
+}
+:root.dark {
+  --foot: #08080a;
+}
+[data-reveal] {
+  background: var(--foot);
+}
+[data-reveal] > main {
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+}
+/* main's bottom edge is a dome rising off the footer like a horizon (a clip-path, set each frame by
+   hooks/useTerminusReveal.ts), traced by a glowing line: deep while the footer is covered, flat
+   once it is open. The line sits above main and under the top bar. */
+.horizon {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0;
+}
+.horizon-halo {
+  filter: blur(14px);
+}
+.horizon-glow {
+  filter: blur(4px);
+}
+.term {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--foot);
+  /* The settling card (useTerminusReveal) sits up to 12px below the footer; without this the page
+     would grow by that much early in the reveal. clip, not hidden: no scroll box, so sticky works. */
+  overflow: clip;
+}
+.term[data-pin] {
+  position: sticky;
+  bottom: 0;
+  height: calc(100svh - var(--topbar-h));
+}
+.term-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: 14px;
+  padding-bottom: 16px;
+}
+.term-colophon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  justify-content: space-between;
+  padding: 4px 4px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.term-colophon a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 2px;
+}
+.term-colophon a:hover {
+  color: var(--ink);
+}
+.term-card {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 16px;
+  /* Under the photo (and in its place until it loads): a warm gradient with fine lines. */
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.05) 0 2px, transparent 2px 26px),
+    radial-gradient(120% 90% at 78% 8%, #c9b48a 0%, #8c7b63 34%, #3f3b36 72%, #22211f 100%);
+}
+/* Not held behind the page: the photo gets its own room above the panel. */
+.term:not([data-pin]) .term-card {
+  flex: none;
+  padding-top: 180px;
+}
+/* The photo fills the card, except where the strip above the panel (--term-room, set by Terminus)
+   is short, as on phones: then it is three times that strip tall, so the top third of the photo,
+   where the subject is, shows above the panel. Below it is the card, in the photo's edge colour,
+   which the photo fades into. */
+.term-photo {
+  height: min(100%, calc(var(--term-room, 100%) * 3));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 64px), transparent);
+}
+.term-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.35));
+  pointer-events: none;
+}
+/* While covered, the card sits a little low and small (it settles from its bottom edge) and darker,
+   over the panel too: useTerminusReveal writes the transform and the dim's opacity. */
+.term-card {
+  transform-origin: 50% 100%;
+}
+.term-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The panel: the opposite contrast to the theme (near-black with light text on the light theme,
+   the dark theme's ink colour with dark text on the dark one). Every text pair is above 4.5:1;
+   focus rings take the panel's own ink so they show on it. Two columns whose bottoms line up. */
+[data-terminus-panel] {
+  --t-bg: #141414;
+  --t-ink: #f2f0eb;
+  --t-muted: #b4b1aa;
+  --t-btn: #f2f0eb;
+  --t-btn-ink: #141414;
+  --t-accent: var(--proj);
+  --t-accent-ink: #ffffff;
+  --t-ghost: rgb(255 255 255 / 0.08);
+  --t-ghost-edge: rgb(255 255 255 / 0.22);
+}
+.dark [data-terminus-panel] {
+  --t-bg: #edebe6;
+  --t-ink: #141414;
+  --t-muted: #5a5852;
+  --t-btn: #141414;
+  --t-btn-ink: #edebe6;
+  --t-accent-ink: #0f0f10;
+  --t-ghost: rgb(0 0 0 / 0.05);
+  --t-ghost-edge: rgb(0 0 0 / 0.18);
+}
+[data-terminus-panel] :focus-visible {
+  outline-color: var(--t-ink);
+}
+.term-panel {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px 56px;
+  align-items: stretch;
+  padding: 32px 36px 28px;
+  border-radius: 18px;
+  background: var(--t-bg);
+  color: var(--t-ink);
+}
+.term-left {
+  display: flex;
+  flex-direction: column;
+}
+.term-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--t-muted);
+}
+.term-headline {
+  margin: 0;
+  font-size: clamp(32px, 4.2vw, 54px);
+  line-height: 0.98;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+.term-headline:focus {
+  outline: none;
+}
+.term-line {
+  margin: 14px 0 0;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--t-muted);
+}
+.term-buttons {
+  margin-top: auto;
+  padding-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.term-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.term-btn-primary {
+  padding: 0 6px 0 20px;
+  background: var(--t-btn);
+  color: var(--t-btn-ink);
+}
+.term-btn-primary b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--t-accent);
+  color: var(--t-accent-ink);
+  font-size: 18px;
+  transition: translate 0.18s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .term-btn-primary:is(:hover, :focus-visible) b {
+    translate: 4px 0;
+  }
+}
+.term-btn-ghost {
+  padding: 0 20px;
+  gap: 6px;
+  background: var(--t-ghost);
+  border: 1px solid var(--t-ghost-edge);
+  color: var(--t-ink);
+}
+.term-btn-ghost:hover {
+  border-color: var(--t-ink);
+}
+.term-resume-short {
+  display: none;
+}
+@media (max-width: 399.98px) {
+  .term-resume-long {
+    display: none;
+  }
+  .term-resume-short {
+    display: inline;
+  }
+}
+.term-work {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--t-muted);
+}
+.term-points {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.term-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.term-points i {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--t-ink);
+  color: var(--t-bg);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.term-tiles {
+  display: grid;
+  /* One column that never grows past the panel: an auto column would take the address's full
+     width, and the tile would not shrink to its ellipsis. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.term-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 12px;
+  background: var(--t-ghost);
+  border: 1px solid var(--t-ghost-edge);
+  color: var(--t-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    translate 0.15s;
+}
+a.term-tile:hover {
+  border-color: var(--t-ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  a.term-tile:hover {
+    translate: 0 -2px;
+  }
+}
+.term-tile > span {
+  flex: 1;
+  min-width: 0;
+}
+.term-tile small {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--t-muted);
+}
+.term-tile strong,
+.term-tile > span > a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--t-ink);
+  text-decoration: none;
+}
+.term-tile > span > a:hover {
+  text-decoration: underline;
+}
+.term-copy {
+  flex: none;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--t-ghost-edge);
+  background: transparent;
+  color: var(--t-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.term-copy:hover {
+  border-color: var(--t-ink);
+}
+.term-city {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--t-muted);
+}
+.term-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 99;
+  max-width: calc(100vw - 32px);
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  opacity: 0;
+  translate: -50% 20px;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    translate 0.2s;
+}
+.term-toast:empty {
+  padding: 0;
+}
+.term-toast-on {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* Short windows: smaller headline, tiles and buttons. "What I work on" and the line always stay. */
+@media (max-height: 700px) {
+  .term-panel {
+    padding: 22px 30px 20px;
+  }
+  .term-headline {
+    font-size: clamp(28px, 3.6vw, 44px);
+  }
+  .term-line {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .term-points {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .term-work {
+    margin-bottom: 6px;
+  }
+  .term-tiles {
+    margin-top: 12px;
+    gap: 6px;
+  }
+  .term-tile {
+    min-height: 46px;
+    padding: 4px 8px 4px 12px;
+  }
+  .term-copy {
+    height: 34px;
+  }
+  .term-city {
+    margin-top: 6px;
+  }
+  .term-btn {
+    height: 46px;
+  }
+  .term-btn-primary b {
+    width: 34px;
+    height: 34px;
+  }
+}
+/* Under 900px: tighter, still two columns. */
+@media (max-width: 899px) {
+  .term-panel {
+    gap: 20px 28px;
+    padding: 24px 24px 22px;
+  }
+  .term-headline {
+    font-size: clamp(26px, 4.6vw, 40px);
+  }
+  .term-tile strong,
+  .term-tile > span > a {
+    font-size: 14px;
+  }
+}
+@media (max-width: 767px) {
+  .term-wrap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .term-card {
+    padding: 10px;
+  }
+  .term-colophon {
+    font-size: 11px;
+  }
+}
+/* Under 600px: one column; the buttons side by side, without wrapping. */
+@media (max-width: 599px) {
+  .term-panel {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 20px 18px;
+  }
+  .term-label {
+    margin-bottom: 6px;
+  }
+  .term-line {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  .term-buttons {
+    /* One row: under 400px the résumé button says just "Résumé" (below). Wrapping stays as the
+       fallback, so a longer label can never push the panel past the card. */
+    flex-wrap: wrap;
+    padding-top: 14px;
+  }
+  .term-btn {
+    flex: 1;
+    justify-content: center;
+    height: 46px;
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .term-btn-primary {
+    padding: 0 4px 0 12px;
+  }
+  .term-btn-primary b {
+    width: 34px;
+    height: 34px;
+  }
+  .term-points {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .term-tiles {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .term-tile {
+    min-height: 46px;
+    padding: 4px 8px 4px 12px;
+  }
+  .term-copy {
+    height: 34px;
+  }
+  .term-city {
+    margin-top: 6px;
+  }
+  .term-colophon p:first-child {
+    display: none;
+  }
+}

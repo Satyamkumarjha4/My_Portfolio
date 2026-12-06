@@ -7,12 +7,16 @@ import { getErrorMessage } from '../hooks';
 import type { TechStack } from '../types';
 import { TECH_CATEGORIES } from '../../content/enums';
 import { X, Save, Plus, Code, Layers } from 'lucide-react';
+import ReadOnlyFields from './ReadOnlyFields';
 
 interface Props {
     onClose: () => void;
     existingTechStack?: TechStack | null;
     onSuccess?: () => void;
 }
+
+// The fields this form edits. All others are carried over unchanged on update.
+const TECHSTACK_FIELDS = ['name', 'category', 'proficiency', 'description', 'iconName'];
 
 const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess }) => {
     useEscapeKey(onClose);
@@ -105,7 +109,7 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
         try {
             const published = await publish(
                 existingTechStack?.id
-                    ? { name: 'techStacks', action: 'update', item: { id: existingTechStack.id, ...payload } }
+                    ? { name: 'techStacks', action: 'update', item: { ...existingTechStack, ...payload } }
                     : { name: 'techStacks', action: 'create', item: payload }
             );
             if (published) {
@@ -307,6 +311,8 @@ const TechStackModal: React.FC<Props> = ({ onClose, existingTechStack, onSuccess
                                 <p className="text-red-400 text-sm mt-1">{errors.description}</p>
                             )}
                         </div>
+
+                        <ReadOnlyFields record={existingTechStack} edited={TECHSTACK_FIELDS} />
 
                         {/* Submit Error */}
                         {errors.submit && (

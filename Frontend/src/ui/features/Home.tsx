@@ -1,52 +1,40 @@
 import type React from "react"
-import { Fragment } from "react"
-import { SECTIONS } from "../../config/sections"
+import { useRef } from "react"
 import { usePageMeta } from "../hooks/usePageMeta"
-import Navbar from "../components/Navbar"
-import Hero from "../components/Hero"
-import Section from "../components/Section"
-import Techrow from "../components/Techrow"
-import Timeline from "../components/Timeline"
-import AchievementGrid from "../components/AchievementGrid"
-import ProjectsSection from "../components/ProjectsSection"
-import Footer from "../components/Footer"
-import ScrollToTopButton from "../components/ScrollToTopbutton"
+import { useSectionSnap } from "../hooks/useSectionSnap"
+import { useTerminusReveal } from "../hooks/useTerminusReveal"
+import SkipLink from "../components/shell/SkipLink"
+import TopBar from "../components/shell/TopBar"
+import Hero from "../components/hero/Hero"
+import LineSection from "../components/line/LineSection"
+import Toolkit from "../components/toolkit/Toolkit"
+import Terminus from "../components/terminus/Terminus"
+import Horizon from "../components/terminus/Horizon"
 
-// What each section id in config/sections.ts shows. The order on the page is the order of
-// that list. "contact" is the footer, which sits outside <main>.
-const BLOCKS: Record<string, React.ReactNode> = {
-  top: (
-    <section id="top" aria-label="Introduction">
-      <Hero />
-    </section>
-  ),
-  projects: <ProjectsSection />,
-  skills: (
-    <Section id="skills" title="My Skills">
-      <Techrow />
-    </Section>
-  ),
-  about: (
-    <Section id="about" title="About Me">
-      <Timeline headingLevel={3} />
-      <AchievementGrid headingLevel={3} />
-    </Section>
-  ),
-}
-
+// The home page: the hero, the line, the toolkit and the terminus, in the order of
+// config/sections.ts. The top bar sticks to the top of the window, and the hero, the journey and
+// the toolkit snap to one another (hooks/useSectionSnap.ts). The page's bottom edge rises off the
+// terminus like a horizon (hooks/useTerminusReveal.ts).
 const Home: React.FC = () => {
   usePageMeta("/")
+  useSectionSnap()
+  const main = useRef<HTMLElement>(null)
+  const horizon = useRef<SVGSVGElement>(null)
+  useTerminusReveal(main, horizon)
+
+  // data-reveal: the terminus waits behind the page, which scrolls up off it (index.css, "The terminus").
   return (
-    <>
-      <Navbar />
-      <main id="main-content" tabIndex={-1} className="pt-[var(--header-h)] focus:outline-none">
-        {SECTIONS.filter((s) => s.id !== "contact").map((s) => (
-          <Fragment key={s.id}>{BLOCKS[s.id]}</Fragment>
-        ))}
+    <div data-reveal="">
+      <SkipLink />
+      <TopBar sticky />
+      <main ref={main} id="main-content" tabIndex={-1} className="focus:outline-none">
+        <Hero />
+        <LineSection />
+        <Toolkit />
       </main>
-      <Footer />
-      <ScrollToTopButton />
-    </>
+      <Terminus />
+      <Horizon ref={horizon} />
+    </div>
   )
 }
 

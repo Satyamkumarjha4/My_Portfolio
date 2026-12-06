@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Case file</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing:border-box;width:100%;max-width:1040px;margin:0 auto;padding:24px 20px 64px;font-family:Archivo,system-ui,sans-serif;color:{{p.ink}}">
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px"><button onClick="{{close}}" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:22px;border:1.5px solid {{p.ink}};background:transparent;color:{{p.ink}};font:inherit;font-weight:600;cursor:pointer">← Back to the line</button><sc-if value="{{inSub}}" hint-placeholder-val="{{ false }}"><button onClick="{{upFile}}" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:22px;border:1.5px solid {{p.ink}};background:{{p.ink}};color:{{p.paper}};font:inherit;font-weight:600;cursor:pointer">← {{parentTitle}} file</button></sc-if></div>
+
+<div style="position:relative">
+<div style="display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 22px;border-radius:12px 12px 0 0;background:{{p.folder}};border:1px solid {{p.folderEdge}};border-bottom:0">
+<span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;letter-spacing:0.08em">{{d.code}} · {{titleCaps}}</span>
+</div>
+<div style="position:relative;background:{{p.folder}};border:1px solid {{p.folderEdge}};border-radius:0 12px 12px 12px;padding:28px 28px 34px">
+
+<div aria-hidden="true" style="position:absolute;left:40px;right:16px;top:20px;bottom:16px;background:{{p.paperBack}};border:1px solid {{p.paperEdge}};border-radius:3px;transform:rotate(1.2deg)"></div>
+<div aria-hidden="true" style="position:absolute;left:34px;right:22px;top:24px;bottom:22px;background:{{p.paperBack}};border:1px solid {{p.paperEdge}};border-radius:3px;transform:rotate(-0.8deg)"></div>
+
+<div role="tablist" aria-label="Sheets" style="position:relative;display:flex;flex-wrap:wrap;gap:6px;padding-left:56px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button role="tab" aria-selected="{{t.on}}" onClick="{{t.go}}" style="{{t.style}}"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;opacity:0.75">{{t.num}}</span> {{t.label}}</button>
+</sc-for>
+</div>
+
+<div style="position:relative;background:{{p.paper}};border:1px solid {{p.paperEdge}};border-radius:0 3px 3px 3px;min-height:620px;padding:44px 44px 40px 80px">
+<div aria-hidden="true" style="position:absolute;left:26px;top:90px;width:18px;height:18px;border-radius:50%;background:{{p.folder}};border:1px solid {{p.paperEdge}}"></div>
+<div aria-hidden="true" style="position:absolute;left:26px;top:50%;width:18px;height:18px;border-radius:50%;background:{{p.folder}};border:1px solid {{p.paperEdge}}"></div>
+<div aria-hidden="true" style="position:absolute;left:26px;bottom:90px;width:18px;height:18px;border-radius:50%;background:{{p.folder}};border:1px solid {{p.paperEdge}}"></div>
+<div aria-hidden="true" style="position:absolute;left:62px;top:0;bottom:0;border-left:1px solid {{p.margin}}"></div>
+<div aria-hidden="true" style="position:absolute;right:56px;top:-22px;width:20px;height:68px;border:3px solid {{p.clip}};border-radius:10px;transform:rotate(8deg)"></div>
+<div aria-hidden="true" style="position:absolute;right:61px;top:-12px;width:10px;height:46px;border:3px solid {{p.clip}};border-radius:6px;transform:rotate(8deg)"></div>
+
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:28px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}}">
+<span>FILE NO. {{d.code}}</span><span>SHEET {{pageNum}} OF {{pageCount}} · {{pageName}}</span>
+</div>
+
+<sc-if value="{{isCover}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:30px">
+<div>
+<p style="margin:0 0 8px;font-family:'JetBrains Mono',monospace;font-size:13px;color:{{p.muted}}">SUBJECT</p>
+<h2 style="margin:0;font-size:clamp(44px,7.5vw,96px);font-weight:800;font-stretch:125%;line-height:0.92;letter-spacing:-0.02em">{{d.title}}</h2>
+<p style="margin:16px 0 0;font-size:21px;line-height:1.4;max-width:36ch;font-weight:500">{{d.tagline}}</p>
+</div>
+<dl style="margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px 28px">
+<sc-for list="{{form}}" as="f" hint-placeholder-count="4">
+<div><dt style="font-family:'JetBrains Mono',monospace;font-size:11px;color:{{p.muted}};letter-spacing:0.06em">{{f.k}}</dt><dd style="margin:6px 0 0;padding-bottom:6px;border-bottom:1px solid {{p.ink}};font-family:'JetBrains Mono',monospace;font-size:15px">{{f.v}}</dd></div>
+</sc-for>
+</dl>
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between">
+<div style="display:flex;flex-wrap:wrap;gap:8px;max-width:520px">
+<sc-for list="{{d.tags}}" as="tg" hint-placeholder-count="5"><span style="padding:5px 9px;border:1px solid {{p.ink}};font-family:'JetBrains Mono',monospace;font-size:12px">{{tg}}</span></sc-for>
+</div>
+<span style="display:inline-block;padding:10px 16px;border:3px double {{p.stamp}};color:{{p.stamp}};font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:500;letter-spacing:0.1em;transform:rotate(-6deg)">{{stamp}}</span>
+</div>
+</div>
+</sc-if>
+
+
+<sc-if value="{{isStack}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{hasStackRows}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;gap:36px">
+<div style="flex:3 1 380px;min-width:0"><h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">STACK</h3><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr><th style="text-align:left;padding:0 12px 8px 0;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:{{p.muted}};border-bottom:1px solid {{p.ink}}">TECHNOLOGY</th><th style="text-align:left;padding:0 0 8px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:{{p.muted}};border-bottom:1px solid {{p.ink}}">USED FOR</th></tr></thead><tbody><sc-for list="{{d.stack}}" as="row" hint-placeholder-count="4"><tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid {{p.paperEdge}};font-weight:600;vertical-align:top">{{row.k}}</td><td style="padding:10px 0;border-bottom:1px solid {{p.paperEdge}};vertical-align:top">{{row.v}}</td></tr></sc-for></tbody></table>
+<sc-if value="{{hasConcepts}}" hint-placeholder-val="{{ false }}"><h3 style="margin:28px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">CONCEPTS I LEARNED</h3><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.55;max-width:64ch"><sc-for list="{{d.concepts}}" as="x" hint-placeholder-count="3"><li>{{x}}</li></sc-for></ul></sc-if>
+</div>
+<sc-if value="{{hasGraph}}" hint-placeholder-val="{{ true }}">
+<div style="flex:2 1 260px;min-width:0"><h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">ARCHITECTURE</h3><p style="margin:0 0 18px;font-size:15px;line-height:1.55">{{d.system}}</p><ol style="list-style:none;margin:0;padding:0">
+<sc-for list="{{graph}}" as="n" hint-placeholder-count="6">
+<li style="position:relative;display:flex;align-items:center;gap:14px;min-height:42px;padding-left:2px"><span aria-hidden="true" style="{{n.rail}}"></span><span aria-hidden="true" style="position:relative;flex:none;width:20px;height:20px;border-radius:50%;border:5px solid {{p.accent}};background:{{p.paper}};box-sizing:border-box"></span><span style="font-size:15px;font-weight:600;line-height:1.3">{{n.name}}</span></li>
+</sc-for>
+</ol>
+<p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:{{p.muted}};max-width:60ch">{{d.graphNote}}</p></div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{isRestricted}}" hint-placeholder-val="{{ false }}">
+<h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">STACK</h3><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{d.stackList}}" as="tg" hint-placeholder-count="6"><span style="padding:6px 10px;border:1px solid {{p.ink}};font-family:'JetBrains Mono',monospace;font-size:13px">{{tg}}</span></sc-for></div>
+<h3 style="margin:30px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">TOPICS I WORKED ON</h3><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{d.topics}}" as="tg" hint-placeholder-count="6"><span style="padding:6px 10px;border:1px solid {{p.ink}};font-family:'JetBrains Mono',monospace;font-size:13px">{{tg}}</span></sc-for></div>
+<p style="margin:28px 0 0;font-size:14px;line-height:1.5;color:{{p.muted}};max-width:62ch">Company work: no internal code, data, client names or figures.</p>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{isBrief}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:36px">
+<div style="flex:999 1 360px;min-width:0;max-width:66ch">
+<sc-if value="{{hasProblem}}" hint-placeholder-val="{{ true }}"><h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">THE PROBLEM</h3><p style="margin:0 0 24px;font-size:17px;line-height:1.65">{{d.problem}}</p></sc-if>
+<sc-if value="{{hasApproach}}" hint-placeholder-val="{{ true }}"><h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">THE APPROACH</h3><p style="margin:0 0 24px;font-size:17px;line-height:1.65">{{d.approach}}</p></sc-if>
+<sc-if value="{{hasOverview}}" hint-placeholder-val="{{ false }}"><p style="margin:0 0 24px;font-size:17px;line-height:1.65">{{d.overview}}</p></sc-if>
+<sc-if value="{{hasHighlights}}" hint-placeholder-val="{{ true }}"><h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">HIGHLIGHTS</h3><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.55;max-width:64ch"><sc-for list="{{d.highlights}}" as="x" hint-placeholder-count="3"><li>{{x}}</li></sc-for></ul></sc-if>
+<sc-if value="{{hasLearned}}" hint-placeholder-val="{{ true }}"><h3 style="margin:24px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">WHAT I LEARNED</h3><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.55;max-width:64ch"><sc-for list="{{d.learned}}" as="x" hint-placeholder-count="3"><li>{{x}}</li></sc-for></ul></sc-if>
+<sc-if value="{{hasNumbers}}" hint-placeholder-val="{{ false }}"><h3 style="margin:24px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">NUMBERS</h3><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.55;max-width:64ch"><sc-for list="{{d.numbers}}" as="x" hint-placeholder-count="3"><li>{{x}}</li></sc-for></ul></sc-if>
+<sc-if value="{{hasLinks}}" hint-placeholder-val="{{ false }}"><ul style="margin:20px 0 0;padding-left:18px;font-size:16px"><sc-for list="{{d.links}}" as="l" hint-placeholder-count="1"><li><a href="{{l.url}}" style="color:{{p.ink}}">{{l.label}}</a></li></sc-for></ul></sc-if>
+</div>
+<dl style="flex:1 1 220px;margin:0;display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-content:start;font-size:15px">
+<sc-for list="{{d.facts}}" as="f" hint-placeholder-count="3"><dt style="font-family:'JetBrains Mono',monospace;font-size:11px;color:{{p.muted}};padding-top:3px">{{f.k}}</dt><dd style="margin:0">{{f.v}}</dd></sc-for>
+</dl>
+</div>
+</sc-if>
+
+<sc-if value="{{isLearned}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:36px">
+<div style="flex:3 1 380px;min-width:0">
+<h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">WHAT I LEARNED</h3><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.55;max-width:64ch"><sc-for list="{{d.learned}}" as="x" hint-placeholder-count="3"><li>{{x}}</li></sc-for></ul>
+<h3 style="margin:28px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">ARCHITECTURE DECISIONS</h3><ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.55;max-width:64ch"><sc-for list="{{d.decisions}}" as="x" hint-placeholder-count="3"><li>{{x}}</li></sc-for></ul>
+<sc-if value="{{hasLinks}}" hint-placeholder-val="{{ false }}"><ul style="margin:24px 0 0;padding-left:18px;font-size:16px"><sc-for list="{{d.links}}" as="l" hint-placeholder-count="1"><li><a href="{{l.url}}" style="color:{{p.ink}}">{{l.label}}</a></li></sc-for></ul></sc-if>
+</div>
+<div style="flex:2 1 240px;min-width:0"><h3 style="margin:0px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">THE FLOW</h3><ol style="list-style:none;margin:0;padding:0">
+<sc-for list="{{flow}}" as="n" hint-placeholder-count="6">
+<li style="position:relative;display:flex;align-items:center;gap:14px;min-height:42px;padding-left:2px"><span aria-hidden="true" style="{{n.rail}}"></span><span aria-hidden="true" style="position:relative;flex:none;width:20px;height:20px;border-radius:50%;border:5px solid {{p.accent}};background:{{p.paper}};box-sizing:border-box"></span><span style="font-size:15px;font-weight:600;line-height:1.3">{{n.name}}</span></li>
+</sc-for>
+</ol>
+<p style="margin:8px 0 0;font-size:14px;line-height:1.5;color:{{p.muted}};max-width:60ch">{{d.flowNote}}</p></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isRepo}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:18px">
+<h3 style="margin:0;font-size:26px;font-weight:800;font-stretch:115%">From the repository</h3>
+<sc-if value="{{hasRepo}}" hint-placeholder-val="{{ true }}"><a href="{{d.repoUrl}}" style="font-family:'JetBrains Mono',monospace;font-size:13px;color:{{p.ink}}">{{d.repoLabel}} ↗</a></sc-if>
+</div>
+<div style="max-width:66ch;display:flex;flex-direction:column;gap:12px">
+<p style="margin:0;font-size:16px;line-height:1.6;color:{{p.muted}}">{{repoNote}}</p>
+<div aria-hidden="true" style="height:9px;width:58%;background:{{p.paperEdge}}"></div>
+<div aria-hidden="true" style="height:9px;width:94%;background:{{p.paperEdge}}"></div>
+<div aria-hidden="true" style="height:9px;width:86%;background:{{p.paperEdge}}"></div>
+<div aria-hidden="true" style="height:9px;width:72%;background:{{p.paperEdge}}"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isEvidence}}" hint-placeholder-val="{{ false }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px">
+<sc-for list="{{d.shots}}" as="s" hint-placeholder-count="3">
+<figure style="margin:0;padding:10px 10px 12px;background:{{p.photo}};border:1px solid {{p.paperEdge}};transform:rotate({{s.rot}}deg)">
+<div style="aspect-ratio:16/10;border:1px dashed {{p.paperEdge}};display:flex;align-items:center;justify-content:center"><span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:{{p.muted}}">[ screenshot ]</span></div>
+<figcaption style="margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:12px">{{s.cap}}</figcaption>
+</figure>
+</sc-for>
+</div>
+<h3 style="margin:32px 0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}};font-weight:500;letter-spacing:0.06em">LINKS</h3>
+<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px;font-size:16px">
+<sc-for list="{{d.links}}" as="l" hint-placeholder-count="2"><li><a href="{{l.url}}" style="color:{{p.ink}}">{{l.label}}</a></li></sc-for>
+<sc-if value="{{noLinks}}" hint-placeholder-val="{{ false }}"><li style="color:{{p.muted}}">No public link for this one.</li></sc-if>
+</ul>
+</sc-if>
+
+<sc-if value="{{isFiles}}" hint-placeholder-val="{{ false }}">
+<p style="margin:0 0 20px;font-size:16px;line-height:1.6;color:{{p.muted}};max-width:62ch">Each project is its own restricted file: titles are mine, and internal names, code, data and figures stay with the company.</p>
+<ol style="list-style:none;margin:0;padding:0">
+<sc-for list="{{subs}}" as="e" hint-placeholder-count="4">
+<li style="border-top:1px solid {{p.paperEdge}}"><button onClick="{{e.go}}" style="width:100%;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;padding:18px 4px;border:0;background:transparent;color:{{p.ink}};font:inherit;text-align:left;cursor:pointer">
+<span style="flex:none;width:80px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500">{{e.code}}</span>
+<span style="flex:999 1 340px;min-width:0"><span style="display:block;font-size:19px;font-weight:700">{{e.title}}</span><span style="display:block;margin-top:4px;font-size:15px;line-height:1.5;color:{{p.muted}}">{{e.tagline}}</span></span>
+<span style="flex:none;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}}">{{e.when}} →</span>
+</button></li>
+</sc-for>
+</ol>
+</sc-if>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:40px;padding-top:18px;border-top:1px dashed {{p.paperEdge}}">
+<button onClick="{{prev}}" disabled="{{atStart}}" style="height:44px;padding:0 16px;border-radius:22px;border:1px solid {{p.paperEdge}};background:transparent;color:{{p.ink}};font:inherit;cursor:pointer">← Previous sheet</button>
+<span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:{{p.muted}}">— {{pageNum}} —</span>
+<button onClick="{{next}}" disabled="{{atEnd}}" style="height:44px;padding:0 16px;border-radius:22px;border:1px solid {{p.paperEdge}};background:transparent;color:{{p.ink}};font:inherit;cursor:pointer">Next sheet →</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"caseData":{"editor":null},"pal":{"editor":null},"onClose":{"editor":null},"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { page:0, sub:null }; }
+  componentDidUpdate(prev){ const a = prev.caseData && prev.caseData.id, b = this.props.caseData && this.props.caseData.id; if (a !== b && (this.state.page !== 0 || this.state.sub !== null)) this.setState({ page:0, sub:null }); }
+  renderVals() {
+    const DEF = { id:'demo', code:'P-00', kind:'major', status:'active', title:'Case file', tagline:'Pass case-data to fill this file.', form:[['OPENED','—']], tags:[], stack:[['Tech','Used for']], graph:['Start','Middle','End'], system:'', graphNote:'', problem:'', approach:'', highlights:[], learned:[], numbers:[], facts:[], shots:['[caption]'], links:[] };
+    const top = this.props.caseData || DEF;
+    const inSub = top.kind === 'company' && this.state.sub !== null && top.files && top.files[this.state.sub];
+    const d0 = inSub ? top.files[this.state.sub] : top;
+    const p = this.props.pal || { ink:'#141414', muted:'#5A5852', accent:'#2D4BFF', folder:'#D7BE88', folderEdge:'#B39859', paper:'#FBF8F1', paperBack:'#F1ECE0', paperEdge:'#D9D1BE', margin:'#E7A9A0', clip:'#8A8F98', stamp:'#B42318', photo:'#FFFFFF', tabOff:'#E9DDBE' };
+    const sheetsBy = { major:['Cover','Stack','Brief','README','Evidence'], learning:['Cover','Stack','Evidence'], restricted:['Cover','Stack','Learned'], company:['Cover','Files'], event:['Cover','Brief'], record:['Cover','Brief'] };
+    const sheets = sheetsBy[d0.kind] || ['Cover'];
+    const page = Math.min(this.state.page, sheets.length - 1), name = sheets[page];
+    const stamps = { active:'ACTIVE INVESTIGATION', solved:'CASE SOLVED', learning:'LEARNING FILE', restricted:'RESTRICTED FILE', record:'ON RECORD', future:'UNDER CONSTRUCTION' };
+    const go = i => () => this.setState({ page: i });
+    const tabs = sheets.map((label, i) => ({ label, num: '0' + (i + 1), on: i === page, go: go(i), style: `height:38px;padding:0 16px;border-radius:8px 8px 0 0;border:1px solid ${p.paperEdge};border-bottom:0;background:${i === page ? p.paper : p.tabOff};color:${p.ink};font:inherit;font-size:14px;font-weight:${i === page ? 700 : 500};cursor:pointer;margin-bottom:-1px;position:relative;z-index:${i === page ? 2 : 1}` }));
+    const A = a => (a || []);
+    const metro = list => A(list).map((name, i, arr) => ({ name, rail: `position:absolute;left:10px;width:4px;background:${p.accent};top:${i === 0 ? '50%' : '0'};bottom:${i === arr.length - 1 ? '50%' : '0'}` }));
+    const links = A(d0.links).map(([label, url]) => ({ label, url }));
+    const subs = top.kind === 'company' ? A(top.files).map((f, i) => ({ code: f.code, title: f.title, tagline: f.tagline, when: f.when, go: () => this.setState({ sub: i, page: 0 }) })) : [];
+    const stack = A(d0.stack).map(([k, v]) => ({ k, v }));
+    return {
+      p, d: { ...d0, tags: A(d0.tags), stack, concepts: A(d0.concepts), stackList: A(d0.stackList), topics: A(d0.topics), highlights: A(d0.highlights), learned: A(d0.learned), numbers: A(d0.numbers), decisions: A(d0.decisions), facts: A(d0.facts).map(([k, v]) => ({ k, v })), shots: A(d0.shots).map((cap, i) => ({ cap, rot: [-1.5, 1, -0.6, 1.4][i % 4] })), links, repoUrl: d0.repoUrl || '', repoLabel: d0.repoLabel || 'README.md', system: d0.system || '', graphNote: d0.graphNote || '', flowNote: d0.flowNote || '', problem: d0.problem || '', approach: d0.approach || '', overview: d0.overview || '' },
+      titleCaps: (d0.title || '').toUpperCase(), stamp: stamps[d0.status] || 'ON RECORD',
+      form: A(d0.form).map(([k, v]) => ({ k, v })),
+      tabs, graph: metro(d0.graph), flow: metro(d0.flow), subs,
+      hasStackRows: stack.length > 0, hasConcepts: A(d0.concepts).length > 0, hasGraph: A(d0.graph).length > 0, isRestricted: d0.kind === 'restricted',
+      hasProblem: !!d0.problem, hasApproach: !!d0.approach, hasOverview: !!d0.overview, hasHighlights: A(d0.highlights).length > 0, hasLearned: A(d0.learned).length > 0, hasNumbers: A(d0.numbers).length > 0,
+      hasLinks: links.length > 0, noLinks: links.length === 0, hasRepo: !!d0.repoUrl,
+      repoNote: d0.repoUrl ? '[The README renders here from the build-time cache, in full.]' : 'The repository goes public with a cleaned-up README soon. It will render here.',
+      pageNum: page + 1, pageCount: sheets.length, pageName: name.toUpperCase(),
+      isCover: name === 'Cover', isStack: name === 'Stack', isBrief: name === 'Brief', isLearned: name === 'Learned', isRepo: name === 'README', isEvidence: name === 'Evidence', isFiles: name === 'Files',
+      atStart: page === 0, atEnd: page === sheets.length - 1,
+      inSub: !!inSub, parentTitle: top.title, upFile: () => this.setState({ sub: null, page: 1 }),
+      prev: () => this.setState({ page: Math.max(0, page - 1) }), next: () => this.setState({ page: Math.min(sheets.length - 1, page + 1) }),
+      close: () => { if (this.props.onClose) this.props.onClose(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

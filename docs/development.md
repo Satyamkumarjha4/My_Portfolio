@@ -82,15 +82,23 @@ GitHub is unreachable (it keeps the old copy and prints a warning). The weekly w
 `gh workflow run readmes.yml`, or from the admin's README tab (**Refresh READMEs**). After the workflow
 commits, pull `main` before publishing from the admin again.
 
-## Regenerating the share image
+## Share cards
 
-`public/og-image.png` (1200 x 630) is rendered from `scripts/og-card.html`; the instructions are in that
-file's first comment.
+Every route has its own 1200 x 630 share card, made before each build (`npm run og-images`, also part of
+`prebuild`) into `public/og/` (ignored by git). `scripts/og-images.mjs` lays the cards out with satori
+and draws them with resvg, using static instances of the site's fonts in `scripts/og/fonts/`. The build
+fails if a route has no card.
+
+## Accessibility tests
+
+`e2e/` holds Playwright tests that run axe on the built site (served like Vercel by
+`scripts/preview-prod.mjs`). After `npm run build`, run `npx playwright test` (CI installs Chromium; locally
+`PW_CHANNEL=chrome npx playwright test` uses the installed Chrome).
 
 ## Conventions worth knowing
 
 - Files under `src/content/` that the build scripts import (`schema.ts`, `validate.ts`, `meta.ts`,
-  `sort.ts`, `slug.ts`, `derive.ts`, `readme/render.ts`, `readme/source.ts`) are **erasable TypeScript**
+  `slug.ts`, `derive.ts`, `readme/render.ts`, `readme/source.ts`) are **erasable TypeScript**
   (no enums, no parameter properties) and import each other with `.ts` extensions, because Node runs them
   without a compiler.
 - `src/content/readme/render.ts` must never be imported by code under `src/ui`: it would put the markdown

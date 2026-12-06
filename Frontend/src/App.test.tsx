@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render } from '@testing-library/react'
 import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router-dom'
-import { MotionConfig } from 'framer-motion'
 import { ScrollToTop } from './App'
 
 const scrollTo = () => vi.mocked(window.scrollTo)
@@ -13,7 +12,7 @@ const Grab = () => {
   return null
 }
 const setScrollY = (y: number) => Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
-// The recorder saves on the next animation frame.
+// The recorder saves on each scroll event (the frame wait keeps the helper close to a real scroll).
 const scrolledTo = async (y: number) => {
   setScrollY(y)
   window.dispatchEvent(new Event('scroll'))
@@ -77,6 +76,31 @@ describe('ScrollToTop', () => {
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 120)
   })
 
+  it('a scroll just before a navigation (a tap during a fling) is saved to the page it happened on', () => {
+    setup()
+    setScrollY(700)
+    window.dispatchEvent(new Event('scroll'))
+    act(() => navigate('/projects/binge')) // in the same frame: no animation frame in between
+    setScrollY(0)
+    act(() => navigate(-1))
+    expect(scrollTo()).toHaveBeenLastCalledWith(0, 700)
+  })
+
+  it('on Back, also returns the timeline (which scrolls by itself on a desktop) to where it was', () => {
+    document.body.innerHTML = '<ol data-line-scroll></ol>'
+    const line = () => document.querySelector<HTMLElement>('[data-line-scroll]')!
+    setup()
+    line().scrollTop = 359
+    line().dispatchEvent(new Event('scroll')) // an element's scroll does not bubble
+    act(() => navigate('/projects/binge'))
+    // The home page comes back with a new timeline, at its top.
+    document.body.innerHTML = '<ol data-line-scroll></ol>'
+    act(() => navigate(-1))
+    expect(line().scrollTop).toBe(359)
+    window.dispatchEvent(new Event('pagehide'))
+    expect(Object.values(JSON.parse(sessionStorage.getItem('scroll-positions-line') ?? '{}'))).toContain(359)
+  })
+
   it('prefers the saved position over the #fragment on Back (the user scrolled on from it)', async () => {
     document.body.innerHTML = '<section id="projects"></section>'
     setup('/#projects')
@@ -94,6 +118,21 @@ describe('ScrollToTop', () => {
     act(() => navigate('/projects/binge'))
     act(() => navigate('/'))
     expect(scrollTo()).toHaveBeenLastCalledWith(0, 0)
+  })
+
+  it('stays put for a change that asks to (a filter of the line), and Back still restores', async () => {
+    document.body.innerHTML = '<section id="journey"></section>'
+    setup()
+    await scrolledTo(1500)
+    scrollTo().mockClear()
+    act(() => navigate('/?show=projects#journey', { state: { keepScroll: true } }))
+    expect(scrollTo()).not.toHaveBeenCalled()
+    expect(scrollIntoView()).not.toHaveBeenCalled()
+    await scrolledTo(1700)
+    act(() => navigate(-1))
+    expect(scrollTo()).toHaveBeenLastCalledWith(0, 1500)
+    act(() => navigate(1))
+    expect(scrollTo()).toHaveBeenLastCalledWith(0, 1700)
   })
 
   it('keeps the positions in sessionStorage when the page is hidden, so a reload can restore them', async () => {
@@ -114,9 +153,15 @@ describe('ScrollToTop', () => {
 })
 
 describe('reduced motion', () => {
-  it('<MotionConfig reducedMotion="user"> is what App wraps everything in', async () => {
-    const source = await import('./App?raw')
-    expect(source.default).toMatch(/<MotionConfig reducedMotion="user">/)
-    expect(MotionConfig).toBeDefined()
+  it('the pages that use framer-motion wrap it in <MotionConfig reducedMotion="user"> (MotionProvider)', async () => {
+    const provider = await import('./ui/components/MotionProvider?raw')
+    expect(provider.default).toMatch(/<MotionConfig reducedMotion="user">/)
+    expect((await import('./admin/Page/Admin?raw')).default).toMatch(/<MotionProvider>/)
+  })
+
+  it('the home page and the case files do without framer-motion', async () => {
+    for (const page of [await import('./App?raw'), await import('./ui/features/CaseFilePage?raw'), await import('./ui/components/casefile/CaseFile?raw')]) {
+      expect(page.default).not.toMatch(/framer-motion|MotionProvider/)
+    }
   })
 })

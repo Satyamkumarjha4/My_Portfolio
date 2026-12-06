@@ -1,2 +1,20 @@
 # Local screenshots from visual checks
 .screenshots/
+
+# Environment files anywhere in the repo (.env, .env.local, .env.production, ...), except the
+# committed example. Frontend/.gitignore lists the common ones too; this covers every name.
+.env*
+!.env.example
+
+# Vercel: the local project link, and the preview bypass if it is ever kept in the folder
+.vercel/
+.vercel-bypass*
+
+# Local Claude Code settings (may hold credentials)
+.claude/settings.local.json
+
+# Test output anywhere: Playwright, coverage
+test-results/
+playwright-report/
+blob-report/
+coverage/

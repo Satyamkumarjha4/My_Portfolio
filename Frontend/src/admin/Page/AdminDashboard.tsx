@@ -3,6 +3,7 @@ import { m } from 'framer-motion';
 import DashboardHeader from '../components/DashboardHeader';
 import FeatureCard from '../components/FeatureCard';
 import { Database, Clock, Code, Award } from 'lucide-react';
+import work from '../../content/work.json';
 
 const AdminDashboard: React.FC = () => {
     const features = [
@@ -117,7 +118,12 @@ const AdminDashboard: React.FC = () => {
                         ))}
                     </div>
 
-                    
+                    <details className="mx-auto mt-8 max-w-6xl rounded-lg border border-gray-700 p-4 text-gray-300">
+                        <summary className="cursor-pointer">Work case files (read-only: edit src/content/work.json)</summary>
+                        <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs text-gray-400">
+                            {JSON.stringify(work, null, 2)}
+                        </pre>
+                    </details>
                 </m.div>
             </div>
 

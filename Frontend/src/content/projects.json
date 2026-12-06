@@ -32,14 +32,18 @@
       "Celery",
       "PostgreSQL"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/socra/1.webp",
+    "imageAlt": "Socra’s quick check on binary search, question 3 of 10: which expression finds the middle index, with the first of four options selected and an “I don’t know this yet” button",
     "featured": true,
     "status": "in-progress",
     "role": "Design and build, solo",
-    "period": "Sep 2026 →",
+    "period": {
+      "start": "2026-09",
+      "end": null
+    },
     "teamSize": 1,
     "problem": "A lesson written for everyone is too easy for some learners and too hard for others. Lessons and code written by a model can also be wrong, unsafe or broken in the browser.",
-    "approach": "A quick diagnostic places the learner and picks the path: foundations first, a lesson at their level, or study sheets. A LangGraph flow plans the lesson, writes pages and questions in parallel, then builds interactives and media. Validators and a judge check the content; code is compiled, scanned and test-rendered in a headless browser; failures are repaired where they happen instead of regenerating everything.\n\n## Architecture\n\nLoad context → Quick check → Grade → Level gate → Prerequisites or plan → Write pages + questions → Plan interactives → Media + widgets → Alignment judge → Compile → Render check → Repair → Save lesson\n\nPages, questions, media and widgets are built in parallel. Any step can fall to “mark failed”, then retry from that step.\n\nWeb app → API → Redis queue → Celery worker → LangGraph flow → model gateway → LLM providers. The flow also calls image search and the code sandbox, saves checkpoints to Postgres, and streams progress back to the web app.",
+    "approach": "A quick diagnostic places the learner and picks the path: foundations first, a lesson at their level, or study sheets. A LangGraph flow plans the lesson, writes pages and questions in parallel, then builds interactives and media. Validators and a judge check the content; code is compiled, scanned and test-rendered in a headless browser; failures are repaired where they happen instead of regenerating everything.",
     "highlights": [
       "Pauses with Postgres checkpoints, so a learner can come back days later",
       "Parallel fan-out with targeted retries",
@@ -84,9 +88,101 @@
         "context": "Down from 16 min 50 s, across 6,491 tests"
       }
     ],
-    "learnings": "- Passing validators offline says little about real models\n- A validator can be wrong too\n- Slow tests came from password hashing, not the tests",
+    "screenshots": [
+      {
+        "src": "/project_images/socra/1.webp",
+        "alt": "Socra’s quick check on binary search, question 3 of 10: which expression finds the middle index, with the first of four options selected and an “I don’t know this yet” button",
+        "caption": "Diagnostic quiz, mid-answer"
+      },
+      {
+        "src": "/project_images/socra/2.webp",
+        "alt": "A Socra lesson page: key points above a step-through of binary search on a ten-item array, at step 2 of 3 with the low, middle and high markers shown",
+        "caption": "Lesson with an interactive in use"
+      }
+    ],
     "readme": false,
-    "sortOrder": 0
+    "sortOrder": 0,
+    "tier": "major",
+    "caseStatus": "active",
+    "code": "P-10",
+    "opened": "Sep 2026",
+    "repoLabel": "README.md",
+    "architecture": {
+      "system": "Web app → API → Redis queue → Celery worker → LangGraph flow → model gateway → LLM providers. The flow also calls image search and the code sandbox, saves checkpoints to Postgres, and streams progress back to the web app.",
+      "nodes": [
+        {
+          "id": "load-context",
+          "label": "Load context"
+        },
+        {
+          "id": "quick-check",
+          "label": "Quick check"
+        },
+        {
+          "id": "grade",
+          "label": "Grade"
+        },
+        {
+          "id": "level-gate",
+          "label": "Level gate"
+        },
+        {
+          "id": "prerequisites-or-plan",
+          "label": "Prerequisites or plan"
+        },
+        {
+          "id": "write-pages-questions",
+          "label": "Write pages + questions"
+        },
+        {
+          "id": "plan-interactives",
+          "label": "Plan interactives"
+        },
+        {
+          "id": "media-widgets",
+          "label": "Media + widgets"
+        },
+        {
+          "id": "alignment-judge",
+          "label": "Alignment judge"
+        },
+        {
+          "id": "compile",
+          "label": "Compile"
+        },
+        {
+          "id": "render-check",
+          "label": "Render check"
+        },
+        {
+          "id": "repair",
+          "label": "Repair"
+        },
+        {
+          "id": "save-lesson",
+          "label": "Save lesson"
+        }
+      ],
+      "note": "Pages, questions, media and widgets are built in parallel. Any step can fall to “mark failed”, then retry from that step."
+    },
+    "learned": [
+      "Passing validators offline says little about real models",
+      "A validator can be wrong too",
+      "Slow tests came from password hashing, not the tests"
+    ],
+    "numbers": [
+      "Backend test suite: 16 min 50 s → 1 min 50 s across 6,491 tests"
+    ],
+    "facts": [
+      {
+        "k": "role",
+        "v": "Design and build, solo"
+      },
+      {
+        "k": "status",
+        "v": "Active"
+      }
+    ]
   },
   {
     "id": "9e259754-90e0-442d-b1c9-a9c9ee144434",
@@ -115,14 +211,18 @@
       "FastAPI",
       "React"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/med/1.webp",
+    "imageAlt": "MedPredict AI’s drug interaction map: Warfarin, Aspirin and Ibuprofen joined by red high-risk links, with sample scenarios on the left and a risk count on the right",
     "githubUrl": "https://github.com/Satyamkumarjha4/Med_Predict",
     "featured": true,
     "status": "in-progress",
     "role": "Team member",
-    "period": "Jun 2026 →",
+    "period": {
+      "start": "2026-06",
+      "end": null
+    },
     "problem": "Patients on several drugs can have harmful interactions, and the possible combinations far outnumber any hand-written list.",
-    "approach": "Drugs and proteins form one graph with three edge types. GraphSAGE produces embeddings, a bilinear decoder predicts side effects per pair, and a small head turns those into a harm score. A clinician enters drugs, sees pairwise risk and saves patient history.\n\n## Architecture\n\nDrug + protein data → Training notebook → Checkpoint → Model service → GraphSAGE scores pairs → Express API + cache → Web app\n\nInside the model: three relation-specific SAGE layers → a shared layer → a side-effect decoder → a harm score.",
+    "approach": "Drugs and proteins form one graph with three edge types. GraphSAGE produces embeddings, a bilinear decoder predicts side effects per pair, and a small head turns those into a harm score. A clinician enters drugs, sees pairwise risk and saves patient history.",
     "highlights": [
       "A graph of 21,257 nodes and about 1.8 million edges",
       "Separate message passing per relation type",
@@ -162,9 +262,83 @@
         "context": "A simple no-graph baseline scores 0.895. An engineering and learning project, not a clinical tool."
       }
     ],
-    "learnings": "- High recall can hide poor precision\n- Always compare against a simple baseline before crediting the model\n- The data split decides what a score means",
+    "screenshots": [
+      {
+        "src": "/project_images/med/1.webp",
+        "alt": "MedPredict AI’s drug interaction map: Warfarin, Aspirin and Ibuprofen joined by red high-risk links, with sample scenarios on the left and a risk count on the right",
+        "caption": "Interaction network view"
+      },
+      {
+        "src": "/project_images/med/2.webp",
+        "alt": "MedPredict AI’s results: a “major interaction detected” banner and one card per drug pair, each marked Major with an explanation",
+        "caption": "Analyzer with pairwise results"
+      }
+    ],
     "readme": false,
-    "sortOrder": 1
+    "sortOrder": 1,
+    "tier": "major",
+    "caseStatus": "active",
+    "code": "P-09",
+    "opened": "Jun 2026",
+    "repoLabel": "readme.md · Med_Predict",
+    "architecture": {
+      "nodes": [
+        {
+          "id": "drug-protein-data",
+          "label": "Drug + protein data"
+        },
+        {
+          "id": "training-notebook",
+          "label": "Training notebook"
+        },
+        {
+          "id": "checkpoint",
+          "label": "Checkpoint"
+        },
+        {
+          "id": "model-service",
+          "label": "Model service"
+        },
+        {
+          "id": "graphsage-scores-pairs",
+          "label": "GraphSAGE scores pairs"
+        },
+        {
+          "id": "express-api-cache",
+          "label": "Express API + cache"
+        },
+        {
+          "id": "web-app",
+          "label": "Web app"
+        }
+      ],
+      "note": "Inside the model: three relation-specific SAGE layers → a shared layer → a side-effect decoder → a harm score."
+    },
+    "learned": [
+      "High recall can hide poor precision",
+      "Always compare against a simple baseline before crediting the model",
+      "The data split decides what a score means"
+    ],
+    "numbers": [
+      "ROC-AUC 0.884 on 6,348 test pairs, against 0.895 for a simple no-graph baseline. An engineering and learning project, not a clinical tool."
+    ],
+    "facts": [
+      {
+        "k": "team",
+        "v": "Team project"
+      },
+      {
+        "k": "my part",
+        "v": "Data and training notebook, model, FastAPI service, frontend wiring, the later retrain"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub ↗",
+        "url": "https://github.com/Satyamkumarjha4/Med_Predict",
+        "kind": "repo"
+      }
+    ]
   },
   {
     "id": "70236480-a8e2-4523-83fd-3d58b05f8eb4",
@@ -192,15 +366,19 @@
       "SQLAlchemy",
       "Streamlit"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/dbllm/1.webp",
+    "imageAlt": "DBLLM listing the five largest orders in a demo shop database, with a sentence per order and a table of customer name, order date and total",
     "githubUrl": "https://github.com/Satyamkumarjha4/DBLLM",
     "featured": true,
     "status": "completed",
     "role": "Solo, personal project",
-    "period": "Jun – Aug 2026",
+    "period": {
+      "start": "2026-06",
+      "end": "2026-08"
+    },
     "teamSize": 1,
     "problem": "Answers from a database normally need SQL and knowledge of the schema, and letting a model write SQL freely risks destructive queries.",
-    "approach": "On connect, the app reads the schema and a model describes each table. Each question passes scope and intent checks; a planner picks tables and the analyst writes SQL from only those tables. A syntax-tree validator rejects mutations before execution. Inserts and updates go through a form you review; deletes and schema changes are refused.\n\n## Architecture\n\nGuardrail → Intent check → Planner → Analyst → Validator → Executor → Speaker\n\nWrites branch off at the planner to a form you review, then run as a parameterised write. Out-of-scope, blocked and invalid queries go straight to the speaker.",
+    "approach": "On connect, the app reads the schema and a model describes each table. Each question passes scope and intent checks; a planner picks tables and the analyst writes SQL from only those tables. A syntax-tree validator rejects mutations before execution. Inserts and updates go through a form you review; deletes and schema changes are refused.",
     "highlights": [
       "SQL safety checked on the parsed tree, not strings",
       "Short schema summaries for routing, full detail only for chosen tables",
@@ -234,8 +412,75 @@
         "purpose": "Tracing"
       }
     ],
-    "learnings": "- A reasoning model can burn a small token limit before answering\n- Creating a client doesn’t prove the model exists\n- String checks on SQL are easy to bypass",
-    "sortOrder": 2
+    "screenshots": [
+      {
+        "src": "/project_images/dbllm/1.webp",
+        "alt": "DBLLM listing the five largest orders in a demo shop database, with a sentence per order and a table of customer name, order date and total",
+        "caption": "A join question with its table"
+      },
+      {
+        "src": "/project_images/dbllm/2.webp",
+        "alt": "DBLLM answering how many orders each customer has placed: its progress steps, a list of counts, a text chart and a bar chart by customer name",
+        "caption": "A bar-chart answer"
+      }
+    ],
+    "sortOrder": 2,
+    "tier": "major",
+    "caseStatus": "solved",
+    "code": "P-08",
+    "opened": "Jun 2026",
+    "repoLabel": "README.md · DBLLM",
+    "architecture": {
+      "nodes": [
+        {
+          "id": "guardrail",
+          "label": "Guardrail"
+        },
+        {
+          "id": "intent-check",
+          "label": "Intent check"
+        },
+        {
+          "id": "planner",
+          "label": "Planner"
+        },
+        {
+          "id": "analyst",
+          "label": "Analyst"
+        },
+        {
+          "id": "validator",
+          "label": "Validator"
+        },
+        {
+          "id": "executor",
+          "label": "Executor"
+        },
+        {
+          "id": "speaker",
+          "label": "Speaker"
+        }
+      ],
+      "note": "Writes branch off at the planner to a form you review, then run as a parameterised write. Out-of-scope, blocked and invalid queries go straight to the speaker."
+    },
+    "learned": [
+      "A reasoning model can burn a small token limit before answering",
+      "Creating a client doesn’t prove the model exists",
+      "String checks on SQL are easy to bypass"
+    ],
+    "facts": [
+      {
+        "k": "role",
+        "v": "Solo, personal project"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub ↗",
+        "url": "https://github.com/Satyamkumarjha4/DBLLM",
+        "kind": "repo"
+      }
+    ]
   },
   {
     "id": "c86f03f6-3e3d-41ce-a493-de74ff53eb05",
@@ -256,16 +501,20 @@
       "Streamlit",
       "TMDb API"
     ],
-    "imageUrl": "/project_images/movie_recomendation_system.png",
+    "imageUrl": "/project_images/movie/1.webp",
+    "imageAlt": "Movie Buddy with Interstellar selected and eight recommendations asked for: its poster, rating, year, overview, genres, cast and director",
     "githubUrl": "https://github.com/Satyamkumarjha4/Movie_Recomendation_System",
     "demoUrl": "https://movie-recomendation-system-skj.streamlit.app/",
     "featured": true,
     "status": "completed",
     "role": "Solo",
-    "period": "Apr – Jul 2025",
+    "period": {
+      "start": "2025-04",
+      "end": "2025-07"
+    },
     "teamSize": 1,
     "problem": "Picking the next film is hard without a viewing history to learn from.",
-    "approach": "Overview, genres, keywords, top cast and director become one text per film. Multi-word names are joined so each counts as one term, words are stemmed, and the vectors are compared by cosine similarity. The app shows the closest matches with live details from TMDb.\n\n## Architecture\n\nTMDb 5000 files → Ingestion → Transformation → Similarity → Saved matrix → Streamlit app → TMDb API\n\nOne “tags” text per film; 10,000-term count vectors compared by cosine similarity.",
+    "approach": "Overview, genres, keywords, top cast and director become one text per film. Multi-word names are joined so each counts as one term, words are stemmed, and the vectors are compared by cosine similarity. The app shows the closest matches with live details from TMDb.",
     "highlights": [
       "Needs no user data",
       "Joining names stops unrelated people matching on a first name",
@@ -286,8 +535,84 @@
         "purpose": "The interface, posters and details"
       }
     ],
-    "learnings": "- Turning nested metadata into comparable text\n- Content-based similarity with count vectors\n- Precomputing a large matrix so the app answers fast",
-    "sortOrder": 3
+    "screenshots": [
+      {
+        "src": "/project_images/movie/1.webp",
+        "alt": "Movie Buddy with Interstellar selected and eight recommendations asked for: its poster, rating, year, overview, genres, cast and director",
+        "caption": "A selected film with details"
+      },
+      {
+        "src": "/project_images/movie/2.webp",
+        "alt": "Movie Buddy’s eight recommendations for Interstellar in two rows of posters, each with a title, rating and year",
+        "caption": "A row of recommendations"
+      }
+    ],
+    "sortOrder": 3,
+    "tier": "major",
+    "caseStatus": "solved",
+    "code": "P-05",
+    "opened": "Apr 2025",
+    "repoLabel": "README.md · Movie_Recomendation_System",
+    "architecture": {
+      "nodes": [
+        {
+          "id": "tmdb-5000-files",
+          "label": "TMDb 5000 files"
+        },
+        {
+          "id": "ingestion",
+          "label": "Ingestion"
+        },
+        {
+          "id": "transformation",
+          "label": "Transformation"
+        },
+        {
+          "id": "similarity",
+          "label": "Similarity"
+        },
+        {
+          "id": "saved-matrix",
+          "label": "Saved matrix"
+        },
+        {
+          "id": "streamlit-app",
+          "label": "Streamlit app"
+        },
+        {
+          "id": "tmdb-api",
+          "label": "TMDb API"
+        }
+      ],
+      "note": "One “tags” text per film; 10,000-term count vectors compared by cosine similarity."
+    },
+    "learned": [
+      "Turning nested metadata into comparable text",
+      "Content-based similarity with count vectors",
+      "Precomputing a large matrix so the app answers fast"
+    ],
+    "facts": [
+      {
+        "k": "role",
+        "v": "Solo"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub ↗",
+        "url": "https://github.com/Satyamkumarjha4/Movie_Recomendation_System",
+        "kind": "repo"
+      },
+      {
+        "label": "Live app ↗",
+        "url": "https://movie-recomendation-system-skj.streamlit.app/",
+        "kind": "live"
+      },
+      {
+        "label": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+        "kind": "note"
+      }
+    ]
   },
   {
     "id": "95222895-eda8-45c6-bf20-6623d6187240",
@@ -304,15 +629,19 @@
       "Ultralytics",
       "Python"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/food/1.webp",
+    "imageAlt": "A grid of twelve meal-tray photos with labelled boxes and confidence scores around foods such as dal, rice and chapati",
     "githubUrl": "https://github.com/Satyamkumarjha4/FoodDetection",
     "featured": true,
     "status": "completed",
     "role": "Solo",
-    "period": "May 2025",
+    "period": {
+      "start": "2025-05",
+      "end": "2025-05"
+    },
     "teamSize": 1,
     "problem": "Naming the food items in a photo by hand is slow.",
-    "approach": "Fine-tuned a pretrained YOLO11-large at 640 px. The detector runs on one image or a folder, saves annotated images and writes the unique items it found to JSON.\n\n## Architecture\n\nLabelled images → 80/20 split → Dataset config → YOLO training → Weights → Detector → Annotated image + JSON",
+    "approach": "Fine-tuned a pretrained YOLO11-large at 640 px. The detector runs on one image or a folder, saves annotated images and writes the unique items it found to JSON.",
     "highlights": [
       "Transfer learning from a pretrained detector",
       "Many look-alike dishes in one model",
@@ -349,9 +678,78 @@
         "context": "Validation, final epoch"
       }
     ],
-    "learnings": "- Preparing data in a detector’s format\n- Reading precision, recall and mAP across epochs\n- Spotting overfitting from the loss curves",
+    "screenshots": [
+      {
+        "src": "/project_images/food/1.webp",
+        "alt": "A grid of twelve meal-tray photos with labelled boxes and confidence scores around foods such as dal, rice and chapati",
+        "caption": "Meal photos with boxes"
+      },
+      {
+        "src": "/project_images/food/2.webp",
+        "alt": "Ten line charts from model training: losses, precision, recall and mean average precision over about 60 epochs",
+        "caption": "Training curves"
+      }
+    ],
     "readme": false,
-    "sortOrder": 4
+    "sortOrder": 4,
+    "tier": "major",
+    "caseStatus": "solved",
+    "code": "P-06",
+    "opened": "May 2025",
+    "repoLabel": "README.md · FoodDetection",
+    "architecture": {
+      "nodes": [
+        {
+          "id": "labelled-images",
+          "label": "Labelled images"
+        },
+        {
+          "id": "80-20-split",
+          "label": "80/20 split"
+        },
+        {
+          "id": "dataset-config",
+          "label": "Dataset config"
+        },
+        {
+          "id": "yolo-training",
+          "label": "YOLO training"
+        },
+        {
+          "id": "weights",
+          "label": "Weights"
+        },
+        {
+          "id": "detector",
+          "label": "Detector"
+        },
+        {
+          "id": "annotated-image-json",
+          "label": "Annotated image + JSON"
+        }
+      ]
+    },
+    "learned": [
+      "Preparing data in a detector’s format",
+      "Reading precision, recall and mAP across epochs",
+      "Spotting overfitting from the loss curves"
+    ],
+    "numbers": [
+      "Validation, final epoch: precision 0.80 · recall 0.63 · mAP@50 0.70"
+    ],
+    "facts": [
+      {
+        "k": "role",
+        "v": "Solo"
+      }
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub ↗",
+        "url": "https://github.com/Satyamkumarjha4/FoodDetection",
+        "kind": "repo"
+      }
+    ]
   },
   {
     "id": "970a8169-0413-40d2-83ad-89f41752bed7",
@@ -378,9 +776,13 @@
       "Celery",
       "Next.js"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/lab/1.webp",
+    "imageAlt": "The slot picker for a thyroid test: a row of dates, time slots with places left, and an order summary with the price",
     "status": "completed",
-    "period": "Sep 2026",
+    "period": {
+      "start": "2026-09",
+      "end": "2026-09"
+    },
     "stackDetails": [
       {
         "name": "Django, DRF, PostgreSQL",
@@ -399,9 +801,31 @@
         "purpose": "Local stack and CI"
       }
     ],
-    "learnings": "- Idempotent payment webhooks with a unique constraint\n- Preventing race conditions with ordered row locks\n- Signing and verifying webhooks with HMAC\n- Role-based access in queries\n- Cache invalidation",
+    "screenshots": [
+      {
+        "src": "/project_images/lab/1.webp",
+        "alt": "The slot picker for a thyroid test: a row of dates, time slots with places left, and an order summary with the price",
+        "caption": "Booking flow"
+      },
+      {
+        "src": "/project_images/lab/2.webp",
+        "alt": "A lab’s dashboard for the last 30 days, with demo data: revenue, bookings and paid rate, a revenue chart and booking outcomes",
+        "caption": "Analytics dashboard"
+      }
+    ],
     "readme": false,
-    "sortOrder": 5
+    "sortOrder": 5,
+    "tier": "learning",
+    "caseStatus": "learning",
+    "code": "P-07",
+    "opened": "Sep 2026",
+    "concepts": [
+      "Idempotent payment webhooks with a unique constraint",
+      "Preventing race conditions with ordered row locks",
+      "Signing and verifying webhooks with HMAC",
+      "Role-based access in queries",
+      "Cache invalidation"
+    ]
   },
   {
     "id": "14cac00a-2185-4496-bf5a-3899a24418df",
@@ -422,11 +846,15 @@
       "CatBoost",
       "Flask"
     ],
-    "imageUrl": "/project_images/car_prediction.png",
+    "imageUrl": "/project_images/car/1.webp",
+    "imageAlt": "The Car Price Predictor form filled in for a five-year-old petrol manual car, with the predicted price 489438 below the button",
     "githubUrl": "https://github.com/Satyamkumarjha4/Car_Price_Predictor",
     "demoUrl": "https://car-price-predictor-4aiw.onrender.com/",
     "status": "completed",
-    "period": "Mar – Apr 2025",
+    "period": {
+      "start": "2025-03",
+      "end": "2025-04"
+    },
     "stackDetails": [
       {
         "name": "pandas, scikit-learn, XGBoost, CatBoost",
@@ -437,8 +865,41 @@
         "purpose": "The web form and hosting"
       }
     ],
-    "learnings": "- Splitting an ML project into ingestion, transformation, training and prediction\n- ColumnTransformer for imputing, scaling and encoding\n- Comparing models by R² and tuning with GridSearchCV\n- Serving a saved model through a web form",
-    "sortOrder": 6
+    "screenshots": [
+      {
+        "src": "/project_images/car/1.webp",
+        "alt": "The Car Price Predictor form filled in for a five-year-old petrol manual car, with the predicted price 489438 below the button",
+        "caption": "A prediction on screen"
+      },
+      {
+        "src": "/project_images/car/2.webp",
+        "alt": "The Car Price Predictor home page: a short description, how the model works with the attributes it reads, and the technology behind it",
+        "caption": "The home page"
+      }
+    ],
+    "sortOrder": 6,
+    "tier": "learning",
+    "caseStatus": "learning",
+    "code": "P-02",
+    "opened": "Mar 2025",
+    "concepts": [
+      "Splitting an ML project into ingestion, transformation, training and prediction",
+      "ColumnTransformer for imputing, scaling and encoding",
+      "Comparing models by R² and tuning with GridSearchCV",
+      "Serving a saved model through a web form"
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub ↗",
+        "url": "https://github.com/Satyamkumarjha4/Car_Price_Predictor",
+        "kind": "repo"
+      },
+      {
+        "label": "Live app (slow first load) ↗",
+        "url": "https://car-price-predictor-4aiw.onrender.com/",
+        "kind": "live"
+      }
+    ]
   },
   {
     "id": "04a0a60a-ffe4-49a2-8c40-d1c73ce01080",
@@ -455,11 +916,15 @@
       "Streamlit",
       "Minimax"
     ],
-    "imageUrl": "/project_images/tic-tac-toe.png",
+    "imageUrl": "/project_images/ttt/1.webp",
+    "imageAlt": "A Tic-Tac-Toe game in progress in single-player mode on hard difficulty, with two X and two O marks on the board",
     "githubUrl": "https://github.com/Satyamkumarjha4/AI_Projects",
     "demoUrl": "https://minmax-tic-tac-toe.streamlit.app/",
     "status": "completed",
-    "period": "Sep 2024",
+    "period": {
+      "start": "2024-09",
+      "end": "2024-09"
+    },
     "stackDetails": [
       {
         "name": "Python",
@@ -470,9 +935,42 @@
         "purpose": "The board and controls"
       }
     ],
-    "learnings": "- Minimax search\n- Rule-based play: win, else block\n- Keeping game state across Streamlit reruns\n- Difficulty levels as separate strategies",
+    "screenshots": [
+      {
+        "src": "/project_images/ttt/1.webp",
+        "alt": "A Tic-Tac-Toe game in progress in single-player mode on hard difficulty, with two X and two O marks on the board",
+        "caption": "A game against the hard AI"
+      },
+      {
+        "src": "/project_images/ttt/2.webp",
+        "alt": "A full Tic-Tac-Toe board with the message that the game is a draw and a Replay button",
+        "caption": "A finished game"
+      }
+    ],
     "readme": false,
-    "sortOrder": 7
+    "sortOrder": 7,
+    "tier": "learning",
+    "caseStatus": "learning",
+    "code": "P-04",
+    "opened": "Sep 2024",
+    "concepts": [
+      "Minimax search",
+      "Rule-based play: win, else block",
+      "Keeping game state across Streamlit reruns",
+      "Difficulty levels as separate strategies"
+    ],
+    "links": [
+      {
+        "label": "Source on GitHub ↗",
+        "url": "https://github.com/Satyamkumarjha4/AI_Projects",
+        "kind": "repo"
+      },
+      {
+        "label": "Live app ↗",
+        "url": "https://minmax-tic-tac-toe.streamlit.app/",
+        "kind": "live"
+      }
+    ]
   },
   {
     "id": "0284fd78-516a-40a6-a2bd-ea8bf3733b24",
@@ -498,11 +996,15 @@
       "Prisma",
       "MongoDB"
     ],
-    "imageUrl": "/project_images/placeholder.svg",
+    "imageUrl": "/project_images/binge/1.webp",
+    "imageAlt": "Binge+ browse page with a large banner for a made-up film and a row of placeholder posters under “Latest Uploads”",
     "githubUrl": "https://github.com/binge-plus",
     "status": "completed",
     "role": "Team member",
-    "period": "Aug 2024 – Aug 2025",
+    "period": {
+      "start": "2024-08",
+      "end": "2025-08"
+    },
     "stackDetails": [
       {
         "name": "HTML, CSS, JavaScript, Express, MongoDB",
@@ -521,9 +1023,37 @@
         "purpose": "Containers and deployments"
       }
     ],
-    "learnings": "- Moving from static pages to components\n- Relational modelling for films, series, seasons and episodes\n- Working across several repos in a team\n- Separate dev and production deployments",
+    "screenshots": [
+      {
+        "src": "/project_images/binge/1.webp",
+        "alt": "Binge+ browse page with a large banner for a made-up film and a row of placeholder posters under “Latest Uploads”",
+        "caption": "Browse page"
+      },
+      {
+        "src": "/project_images/binge/2.webp",
+        "alt": "Binge+ page for a made-up film: placeholder poster, overview and genres, cast, clips and a review panel",
+        "caption": "Title details"
+      }
+    ],
     "readme": false,
-    "sortOrder": 8
+    "sortOrder": 8,
+    "tier": "learning",
+    "caseStatus": "learning",
+    "code": "P-03",
+    "opened": "Aug 2024 – Aug 2025",
+    "concepts": [
+      "Moving from static pages to components",
+      "Relational modelling for films, series, seasons and episodes",
+      "Working across several repos in a team",
+      "Separate dev and production deployments"
+    ],
+    "links": [
+      {
+        "label": "The team’s GitHub ↗",
+        "url": "https://github.com/binge-plus",
+        "kind": "repo"
+      }
+    ]
   },
   {
     "id": "7192512b-a703-4bc2-9965-772e04a99b06",
@@ -541,10 +1071,14 @@
       "Streamlit",
       "SQLite"
     ],
-    "imageUrl": "/project_images/contact_management.png",
+    "imageUrl": "/project_images/contact/1.webp",
+    "imageAlt": "Contact Manager’s list of five made-up contacts with phone, email and address, beside a sidebar of actions",
     "demoUrl": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
     "status": "completed",
-    "period": "Aug 2024",
+    "period": {
+      "start": "2024-08",
+      "end": "2024-08"
+    },
     "stackDetails": [
       {
         "name": "Python, Streamlit",
@@ -559,8 +1093,36 @@
         "purpose": "A separate desktop version"
       }
     ],
-    "learnings": "- Create, read, update, delete\n- Parameterised SQL\n- Handling duplicates with a primary key\n- The same app as a desktop GUI and a web app",
+    "screenshots": [
+      {
+        "src": "/project_images/contact/1.webp",
+        "alt": "Contact Manager’s list of five made-up contacts with phone, email and address, beside a sidebar of actions",
+        "caption": "The contact list"
+      },
+      {
+        "src": "/project_images/contact/2.webp",
+        "alt": "Contact Manager’s add form filled in for a made-up contact, with the message that the contact was added",
+        "caption": "The add form"
+      }
+    ],
     "readme": false,
-    "sortOrder": 9
+    "sortOrder": 9,
+    "tier": "learning",
+    "caseStatus": "learning",
+    "code": "P-01",
+    "opened": "Aug 2024",
+    "concepts": [
+      "Create, read, update, delete",
+      "Parameterised SQL",
+      "Handling duplicates with a primary key",
+      "The same app as a desktop GUI and a web app"
+    ],
+    "links": [
+      {
+        "label": "Live app ↗",
+        "url": "https://stcontactpy-edcajvvka5wklxn9rq7bcm.streamlit.app/",
+        "kind": "live"
+      }
+    ]
   }
 ]
