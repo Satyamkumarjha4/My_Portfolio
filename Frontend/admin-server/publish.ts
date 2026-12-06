@@ -6,6 +6,7 @@ import type { ContentName } from '../src/content/schema.ts';
 import { checkContent, imageRefsOf } from '../src/content/validate.ts';
 import { repoPath, type AdminConfig } from './config.ts';
 import { applyChange, contentFile, readContent, serialize, writeAtomic, type Action, type Item } from './content-store.ts';
+import { guardProblems } from './content-check.ts';
 import { checkMessage, defaultMessage, diffItems } from './diff.ts';
 import { ghAvailable, parseGitHubRemote, watchDeploy, type DeployInfo, type Exec } from './deploy.ts';
 import { AdminError, stepError } from './errors.ts';
@@ -71,6 +72,12 @@ export interface RefreshReadmesResult {
 }
 
 const ACTIONS: readonly Action[] = ['create', 'update', 'delete'];
+// Files of one record (site.json): it can be changed, not added to or removed.
+const SINGLE_RECORD: readonly ContentName[] = ['site'];
+const checkAction = (name: ContentName, action: unknown) => {
+  if (!ACTIONS.includes(action as Action)) throw stepError('validate', 'action must be create, update or delete', 400);
+  if (SINGLE_RECORD.includes(name) && action !== 'update') throw stepError('validate', `${name}.json holds one record: it can be changed, not added to or removed.`, 400);
+};
 const IN_PROGRESS: [string, string][] = [
   ['MERGE_HEAD', 'merge'],
   ['rebase-merge', 'rebase'],
@@ -304,15 +311,17 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
     },
 
     async preview(name: ContentName, req: ChangeRequest) {
-      if (!ACTIONS.includes(req.action)) throw new AdminError('action must be create, update or delete', { status: 400, step: 'validate' });
+      checkAction(name, req.action);
       const { items, baseHash } = await readContent(cfg.contentDir, name);
       const change = applyChange(name, items, req, () => '(generated on publish)');
+      // The content guard, field by field, before the shape: the first thing to fix.
+      const guard = change.after ? guardProblems(change.after) : [];
       return {
         before: change.before,
         after: change.after,
         changes: diffItems(name, change.before, change.after),
         defaultMessage: defaultMessage(name, req.action, change.after ?? change.before),
-        errors: validateAgainstFile(name, change.next),
+        errors: [...guard, ...validateAgainstFile(name, change.next)],
         baseHash,
       };
     },
@@ -320,7 +329,7 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
     publish(name: ContentName, req: PublishRequest): Promise<PublishResult> {
       return withLock(async () => {
         try {
-          if (!ACTIONS.includes(req.action)) throw stepError('validate', 'action must be create, update or delete', 400);
+          checkAction(name, req.action);
           const messageProblem = checkMessage(req.message);
           if (messageProblem) throw stepError('validate', messageProblem, 400);
           if (typeof req.baseHash !== 'string') throw stepError('validate', 'baseHash is required (reload the page)', 400);
@@ -334,6 +343,9 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
             throw stepError('preflight', `${name}.json changed since you opened it. Reload and make the change again.`, 409);
           }
           const change = applyChange(name, items, req);
+          // The content guard (the build's list), on everything this change writes, and on its message.
+          const refused = [...(change.after ? guardProblems(change.after) : []), ...guardProblems(req.message, 'commit message')];
+          if (refused.length) throw stepError('guard', `Not saved:\n${refused.join('\n')}`, 422, { errors: refused });
           const errors = validateAgainstFile(name, change.next);
           if (errors.length) throw stepError('validate', `Validation failed:\n${errors.join('\n')}`, 422, { errors });
           const nextRaw = serialize(change.next);

@@ -403,3 +403,44 @@ describe('git runner', () => {
     expect(err.timedOut).toBe(false);
   });
 });
+
+describe('the content guard on every save', () => {
+  it('refuses a change with a phone number, names the field and not the number, and writes nothing', async () => {
+    const admin = await adminFor();
+    const before = fs.readFileSync(repos.contentFile('projects'), 'utf8');
+    const headBefore = head();
+    const req = await titleUpdate(admin, 'Call +91 98765 43210');
+    const err = await rejection(admin.publish('projects', req));
+    expect(err.status).toBe(422);
+    expect(err.step).toBe('guard');
+    expect(err.message).toMatch(/^Not saved:\ntitle: looks like a phone number/);
+    expect(err.message).not.toMatch(/98765/);
+    expect(fs.readFileSync(repos.contentFile('projects'), 'utf8')).toBe(before);
+    expect(head()).toBe(headBefore);
+  });
+
+  it('checks the commit message too', async () => {
+    const admin = await adminFor();
+    const req = { ...(await titleUpdate(admin)), message: 'content: call 9876543210' };
+    expect((await rejection(admin.publish('projects', req))).message).toMatch(/commit message: looks like a phone number/);
+  });
+
+  it('shows the problem in the preview, before publishing', async () => {
+    const admin = await adminFor();
+    const { items } = await admin.read('projects');
+    const preview = await admin.preview('projects', { action: 'update', item: { ...items[0], description: 'Ring 98765 43210 any time.' } });
+    expect(preview.errors).toEqual([expect.stringMatching(/^description: looks like a phone number/)]);
+  });
+});
+
+describe('site.json (one record)', () => {
+  it('can be changed but not added to or removed from', async () => {
+    const admin = await adminFor();
+    for (const action of ['create', 'delete'] as const) {
+      const err = await rejection(admin.publish('site', { action, id: 'site', item: { id: 'site' }, message: 'content(site): x', baseHash: 'h' }));
+      expect(err.status).toBe(400);
+      expect(err.message).toMatch(/one record/);
+      expect((await rejection(admin.preview('site', { action, id: 'site' }))).status).toBe(400);
+    }
+  });
+});
