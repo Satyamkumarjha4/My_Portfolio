@@ -545,6 +545,35 @@ test('under 400px the résumé button reads “Résumé” and sits beside Email
   expect(wrong).toEqual([])
 })
 
+test('the footer’s colophon is one line with no links, and leaves no gap where there is none', async ({ page }) => {
+  // Less motion: the card is measured where it rests, not while it settles.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const [width, height] of [[1280, 800], [700, 800], [390, 844], [320, 640]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/#terminus')
+    const footer = page.locator('#terminus')
+    await expect(footer.getByRole('heading', { name: /^Next stop/ })).toBeVisible()
+    await expect(footer.getByRole('link', { name: /source|back to the top/i })).toHaveCount(0)
+    const r = await page.evaluate(() => {
+      const wrap = document.querySelector('.term-wrap')!.getBoundingClientRect()
+      const colophon = document.querySelector<HTMLElement>('.term-colophon')!
+      const card = document.querySelector('[data-terminus-card]')!.getBoundingClientRect()
+      return { shown: colophon.offsetHeight > 0, line: colophon.offsetHeight, gap: card.top - wrap.top, links: colophon.querySelectorAll('a').length }
+    })
+    expect(r.links).toBe(0)
+    if (width >= 600) {
+      // One line of 12px (11px under 768) type, and its padding.
+      expect(r.shown, `${width}`).toBe(true)
+      expect(r.line, `${width}`).toBeLessThanOrEqual(36)
+      expect(r.gap, `${width}`).toBeLessThanOrEqual(14 + 36 + 1)
+    } else {
+      // Phones never showed the line: the card starts right under the wrap's own padding.
+      expect(r.shown, `${width}`).toBe(false)
+      expect(Math.round(r.gap), `${width}`).toBe(14)
+    }
+  }
+})
+
 test('Copy email says Copied', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#terminus')

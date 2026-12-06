@@ -81,12 +81,15 @@ describe('the terminus', () => {
     expect(screen.getByRole('button', { name: /Select it/ })).toBeInTheDocument()
   })
 
-  it('says when the site was built, and links to the source and back to the top', () => {
+  it('says when the site was built, in one line with no links (the floating button goes to the top)', () => {
     renderTerminus()
     // vitest.config.ts sets the build date to 2026-01-02.
-    expect(screen.getByText(`${site.footer.credit} · ${site.footer.stack} · last updated Jan 2026`)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /^Source/ })).toHaveAttribute('href', site.github.repoUrl)
-    expect(screen.getByRole('link', { name: 'Back to the top ↑' })).toHaveAttribute('href', '/')
+    const colophon = screen.getByText(`${site.footer.credit} · ${site.footer.stack} · last updated Jan 2026`)
+    expect(colophon).toHaveClass('term-colophon')
+    expect(colophon.querySelector('a')).toBeNull()
+    expect(screen.queryByRole('link', { name: /source/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /back to the top/i })).toBeNull()
+    expect(document.querySelector('a[href*="My_Portfolio"]')).toBeNull()
   })
 
   it('shows the photo with its alt text when the file is there, and the plain card when it is not', () => {

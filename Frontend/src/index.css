@@ -409,25 +409,10 @@
   padding-bottom: 16px;
 }
 .term-colophon {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-  justify-content: space-between;
+  margin: 0;
   padding: 4px 4px 12px;
   font-size: 12px;
   color: var(--muted);
-}
-.term-colophon a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  border-radius: 2px;
-}
-.term-colophon a:hover {
-  color: var(--ink);
 }
 .term-card {
   position: relative;
@@ -864,7 +849,8 @@ a.term-tile:hover {
   .term-city {
     margin-top: 6px;
   }
-  .term-colophon p:first-child {
+  /* No colophon on phones: the card starts right under the top bar. */
+  .term-colophon {
     display: none;
   }
 }

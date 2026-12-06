@@ -60,7 +60,6 @@ export const site = {
   github: {
     handle: "Satyamkumarjha4",
     url: "https://github.com/Satyamkumarjha4",
-    repoUrl: "https://github.com/Satyamkumarjha4/My_Portfolio",
   },
   linkedin: {
     handle: "satyamkumarjha4",
