@@ -1,11 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { resolveSiteUrl } from './scripts/site-url.mjs'
 import { lineIndexPlugin } from './scripts/line-index.mjs'
+import { photosPresentPlugin } from './scripts/photos-present.mjs'
 import { adminPlugin } from './admin-server/plugin.ts'
 import { ACTIVE_PALETTE, PALETTES, paletteCss } from './src/ui/theme/palettes.ts'
 
@@ -36,8 +36,6 @@ const chunkModules = (): Plugin => {
   }
 }
 
-const photosDir = fileURLToPath(new URL('./public/photos', import.meta.url))
-
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // VITE_SITE_URL is the single source for the public URL (canonical, OG, sitemap).
@@ -52,6 +50,9 @@ export default defineConfig(({ mode }) => {
       chunkModules(),
       // The home page's small copy of the content (src/content/lineIndex.ts).
       lineIndexPlugin(),
+      // The files in public/photos/: the hero and the terminus show a photo of site.json only when its
+      // file is there.
+      photosPresentPlugin(),
       {
         name: 'site-url-in-html',
         transformIndexHtml: (html: string) => html.replaceAll('__SITE_URL__', siteUrl),
@@ -71,8 +72,6 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_SITE_URL': JSON.stringify(siteUrl),
       // Shown in the footer as "Last updated".
       __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
-      // The files in public/photos/: the hero shows a photo of site.ts only when its file is here.
-      __PHOTOS_PRESENT__: JSON.stringify(fs.existsSync(photosDir) ? fs.readdirSync(photosDir).map((f) => `/photos/${f}`) : []),
     },
     // The dev server serves files from the project folder too: not the original photos
     // (photos/src/, scripts/photos.mjs). The build copies only public/, so they are never deployed.

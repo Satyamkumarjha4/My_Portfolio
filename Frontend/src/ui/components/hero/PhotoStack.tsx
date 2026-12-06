@@ -1,6 +1,7 @@
 import type React from "react"
 import { useEffect, useState } from "react"
 import { PHOTO_SIZES, PHOTOS_ON_SHOW, photoSrcSet } from "./photoSources"
+import photosPresent from "virtual:photos-present"
 
 // Tilt and offset of the frames, from the top of the stack down. Frames deeper than these sit
 // exactly under the last one, so any number of photos makes a stack of the same size.
@@ -75,7 +76,7 @@ const frame = "absolute inset-0 rounded-[4px] border border-rule bg-card"
 // fixed size, so nothing moves when an image arrives. They hold no text: the button's name is its
 // label, and the caption under it says which photo is on top (and, to screen readers, what it
 // shows). Movement is a CSS transition, which index.css turns off for people who ask for less motion.
-const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESENT__ }) => {
+const PhotoStack: React.FC<Props> = ({ photos: listed, present = photosPresent }) => {
   const photos = listed.filter((p) => present.includes(p.src))
   const [top, setTop] = useState(0)
   // The photos under the third frame (PHOTOS_ON_SHOW, one for each TILT) are hidden when the page opens: they load after it, or at the
