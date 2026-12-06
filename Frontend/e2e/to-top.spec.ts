@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
 // The floating "Back to the top" button of the home page (components/shell/BackToTop.tsx): hidden
@@ -141,6 +142,21 @@ test('not on other pages: a case file and the 404 page', async ({ page }) => {
     await expect(page.locator('.to-top')).toHaveCount(0)
   }
 })
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`axe finds nothing wrong with the button where it shows (${theme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/')
+    for (const place of ['journey', 'end']) {
+      if (place === 'end') await bottom(page)
+      else await jumpTo(page, place)
+      await expect(button(page)).toBeVisible()
+      const { violations } = await new AxeBuilder({ page }).include('.to-top').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+      expect(violations.map((v) => v.id)).toEqual([])
+    }
+  })
+}
 
 // Everything the button must not cover that shows in the window: links, buttons, tiles, fields,
 // and the footer's lines of text where the footer is uncovered.
