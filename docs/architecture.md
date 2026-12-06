@@ -81,7 +81,8 @@ beside it, and the pages offer both (`src/content/images.ts`).
   wheel over the timeline scrolls it, and the scroll keys drive it from anywhere; at its end the page
   goes on. The hook feeds it wheel (capture phase, before Lenis; a gesture is fresh 220ms after the
   last event), touch (a 28px swipe) and PageUp/PageDown/arrows/Space (not in fields; Space on a button
-  presses it). The glide is 600ms ease-in-out: Lenis's `scrollTo` (locked) when Lenis runs, else
+  presses it); a touch that moves more sideways than up or down (a chip row) is left to the browser.
+  The glide is 600ms ease-in-out: Lenis's `scrollTo` (locked) when Lenis runs, else
   requestAnimationFrame; input is ignored meanwhile and the rest of the gesture swallowed after it;
   reduced motion jumps. The top bar's links, the hero's buttons and Back to the top use the same glide
   (`scrollToSection`); "Contact me" goes to the very end.
@@ -151,6 +152,10 @@ beside it, and the pages offer both (`src/content/images.ts`).
   (its height is in the clip), styles are written straight to the elements and only when they change.
   Reduced motion: a fixed half-depth edge, the glow, no transform, no dim, no spring. The toolkit
   ends with 128px of room so the dome never covers its content.
+- **Chip rows on phones** (the journey's filters, the toolkit's skills and its filters; `.chip-row`
+  in index.css, `ui/hooks/useEdgeFade.ts`): one row that a finger swipes sideways with the browser's
+  momentum, no scrollbar, a 40px fade at the side that has more (`data-more`), overscroll contained
+  (no Back gesture). A chip that takes keyboard focus is brought fully into view.
 - **Back to the top** (`components/shell/BackToTop.tsx`, home page only): a round 48px button, ink on
   the light theme and paper on the dark (as Email me), 24px from the window's bottom-right corner
   (16px plus the safe area below `md`). Hidden on the hero; past it, it fades in and slides up 12px

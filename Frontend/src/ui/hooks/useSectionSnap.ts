@@ -8,6 +8,9 @@ import { scrollLocked, smooth } from "../utils/smoothScroll"
 const FRESH_MS = 220
 // A touch has to move this far before it counts as a swipe.
 const SWIPE_PX = 28
+// A touch that has moved this far more sideways than up or down is a sideways swipe (a row of
+// chips): left to the browser, whatever it does after.
+const SIDEWAYS_PX = 8
 // A resize (a window dragged, a phone or tablet turned) is over after this pause.
 const RESIZE_MS = 200
 
@@ -74,6 +77,7 @@ export function useSectionSnap(): void {
   useEffect(() => {
     let lastWheel = 0
     let touchY: number | null = null
+    let touchX = 0
     // The page's scroll offset when the finger went down. The page scrolls natively with the finger
     // until the swipe is long enough to decide, so the decision is made from where it began.
     let touchScrollY = 0
@@ -117,6 +121,7 @@ export function useSectionSnap(): void {
 
     const onTouchStart = (e: TouchEvent) => {
       touchY = e.touches[0]?.clientY ?? null
+      touchX = e.touches[0]?.clientX ?? 0
       touchScrollY = window.scrollY
       stopAbsorbing()
     }
@@ -127,7 +132,14 @@ export function useSectionSnap(): void {
       }
       if (touchY === null) return
       const dy = touchY - (e.touches[0]?.clientY ?? touchY)
-      if (Math.abs(dy) < SWIPE_PX) return
+      const dx = touchX - (e.touches[0]?.clientX ?? touchX)
+      // Sideways (a chip row swiped with a little drift): not a page gesture at all. Deciding it
+      // as one cancelled the swipe and glided the page away from the row.
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= SIDEWAYS_PX) {
+        touchY = null
+        return
+      }
+      if (Math.abs(dy) < SWIPE_PX || Math.abs(dx) > Math.abs(dy)) return
       const input = read(dy > 0 ? 1 : -1, dy, true, e.target)
       touchY = null // one decision per swipe
       if (!input) return

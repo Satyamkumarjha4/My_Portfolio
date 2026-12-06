@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { site } from "../../../config/site"
 import { buildLine, LINE_CATEGORIES } from "../../../content/line"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
+import { useEdgeFade } from "../../hooks/useEdgeFade"
 import { PAGE } from "../shell/page"
 import { CHIP_SWATCH, pill } from "./chipStyle"
 import { SwatchMark } from "./chips"
@@ -33,6 +34,7 @@ const headingClass = "font-extrabold tracking-[-0.015em] [font-stretch:118%] foc
 const LineSection: React.FC = () => {
   const [query, update] = useLineQuery()
   const pinned = useMediaQuery(PINNED)
+  const fadeChips = useEdgeFade<HTMLDivElement>()
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)")
   const section = useRef<HTMLElement>(null)
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
@@ -116,10 +118,12 @@ const LineSection: React.FC = () => {
             </div>
           </div>
 
+          {/* Phones and short screens: one row that scrolls sideways, fading at the side with more. */}
           <div
+            ref={fadeChips}
             role="group"
             aria-label="Filter my journey"
-            className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pt-0.5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-3.5 pin:flex-wrap pin:overflow-visible pin:p-0"
+            className="chip-row -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pt-0.5 pb-1 sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-3.5 pin:flex-wrap pin:overflow-visible pin:p-0"
           >
             <button type="button" aria-pressed={all} onClick={() => !all && update({ show: [] })} className={pill(all)}>
               All

@@ -405,6 +405,28 @@ html:has([aria-modal="true"]) .to-top {
   transform: translateY(-5px) rotate(-45deg);
 }
 
+/* A row of chips that scrolls sideways (phones: the journey's filters, the toolkit's skills and
+   its filters). A finger swipes it with the browser's own momentum; no scrollbar, but a soft fade
+   at the side that has more (data-more, hooks/useEdgeFade.ts), so it reads as one that scrolls.
+   A swipe that reaches its end does not go on to the browser's Back gesture. */
+.chip-row {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  --fade: 40px;
+}
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+.chip-row[data-more="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+}
+.chip-row[data-more="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
+}
+.chip-row[data-more="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+
 /* A case file fills the window under the top bar and the page itself does not scroll: only the
    sheet's content does (CaseFilePage adds the class while it is open). Short windows (a phone held
    sideways) keep ordinary page scrolling instead: the frame is not fixed there either. */

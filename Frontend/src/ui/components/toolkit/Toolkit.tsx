@@ -2,6 +2,7 @@ import type React from "react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { skillResults, type LineCategory } from "../../../content/line"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
+import { useEdgeFade } from "../../hooks/useEdgeFade"
 import { glideTo, sectionY } from "../../utils/glide"
 import { LINE_CONTENT, TOOLKIT } from "../line/data"
 import { PAGE } from "../shell/page"
@@ -36,6 +37,7 @@ type Change = "opened" | "switched" | "closed"
 const Toolkit: React.FC = () => {
   const wide = useMediaQuery(WIDE)
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)")
+  const fadeSkills = useEdgeFade<HTMLUListElement>()
   const resultsOf = useMemo(() => skillResults(LINE_CONTENT), [])
   const groups = useMemo(() => TOOLKIT.filter((g) => g.name.toLowerCase() !== ALSO), [])
   const also = TOOLKIT.find((g) => g.name.toLowerCase() === ALSO)
@@ -186,18 +188,17 @@ const Toolkit: React.FC = () => {
         className={split ? "md:grid md:h-[calc(100svh-var(--topbar-h)-var(--tk-head,190px)-16px)] md:min-h-[420px] md:grid-cols-[300px_minmax(0,1fr)] md:gap-10" : ""}
       >
         {split && !wide ? (
-          // Phones: every skill in one row of chips that sticks under the top bar.
-          <ul
-            data-skill-scroll=""
-            aria-label="Skills"
-            className="sticky top-[var(--topbar-h)] z-10 -mx-4 flex list-none gap-2 overflow-x-auto bg-bg px-4 py-2.5 [scrollbar-width:none] sm:-mx-6 sm:px-6"
-          >
-            {groups
-              .flatMap((g) => g.skills)
-              .map((name) => (
-                <li key={name}>{chip(name, true)}</li>
-              ))}
-          </ul>
+          // Phones: every skill in one row of chips that sticks under the top bar. The row scrolls
+          // sideways and fades at the side with more (useEdgeFade); the bar behind it stays solid.
+          <div className="sticky top-[var(--topbar-h)] z-10 -mx-4 bg-bg sm:-mx-6">
+            <ul ref={fadeSkills} data-skill-scroll="" aria-label="Skills" className="chip-row flex list-none gap-2 overflow-x-auto px-4 py-2.5 sm:px-6">
+              {groups
+                .flatMap((g) => g.skills)
+                .map((name) => (
+                  <li key={name}>{chip(name, true)}</li>
+                ))}
+            </ul>
+          </div>
         ) : (
           <div
             data-skill-scroll=""
