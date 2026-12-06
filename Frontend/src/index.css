@@ -215,6 +215,86 @@
   }
 }
 
+/* Back to the top (components/shell/BackToTop.tsx): a round button in the bottom-right corner of
+   the home page, in the inverted colours (ink on the light theme, the light ink on the dark one),
+   ringed in the rule colour so it shows on the footer's panel too. Hidden until the page is past
+   the hero (data-shown); then it fades in and slides up 12px in 200ms (a fade only with less
+   motion). --lift raises it clear of the footer's content. Under the top bar (z-50) and the phone
+   menu in it; hidden while the menu, a case file or a dialog is open, and in print. */
+.to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: 0 calc(12px - var(--lift, 0px));
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+.to-top[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  translate: 0 calc(0px - var(--lift, 0px));
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease,
+    visibility 0s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .to-top[data-shown]:hover {
+    translate: 0 calc(-2px - var(--lift, 0px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-top,
+  .to-top[data-shown] {
+    translate: 0 calc(0px - var(--lift, 0px));
+    transition:
+      opacity 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+  .to-top[data-shown] {
+    transition:
+      opacity 0.2s ease,
+      visibility 0s;
+  }
+}
+/* Phones: 16px from the edges, clear of the home indicator and rounded corners. */
+@media (max-width: 767.98px) {
+  .to-top {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+html[data-menu-open] .to-top,
+html.casefile-open .to-top,
+html:has([aria-modal="true"]) .to-top {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media print {
+  .to-top {
+    display: none;
+  }
+}
+
 /* A case file fills the window under the top bar and the page itself does not scroll: only the
    sheet's content does (CaseFilePage adds the class while it is open). Short windows (a phone held
    sideways) keep ordinary page scrolling instead: the frame is not fixed there either. */

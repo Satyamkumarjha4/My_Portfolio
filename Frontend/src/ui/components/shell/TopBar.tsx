@@ -54,6 +54,12 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
   // A navigation closes the menu.
   useEffect(() => setOpen(false), [pathname, hash])
 
+  // While it is open, <html data-menu-open>: the floating Back to the top button hides (index.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-menu-open", open)
+    return () => document.documentElement.removeAttribute("data-menu-open")
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {

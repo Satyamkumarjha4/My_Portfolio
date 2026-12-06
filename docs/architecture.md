@@ -128,8 +128,8 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **The terminus** (`components/terminus/`, the page's footer), revealed from behind the page: `<main>`
   is above it and the footer is held at the bottom of the window,
   one window tall under the top bar, while the photo keeps at least 70px above the panel (measured on
-  load and resize, `data-pin`); otherwise it scrolls as usual. The colophon line (the build month),
-  then the photo card (`public/photos/terminus.webp`, a placeholder for now) with a panel in the
+  load and resize, `data-pin`); otherwise it scrolls as usual. The colophon line (who built it, the
+  stack and the build month; no links, and not on phones), then the photo card (`public/photos/terminus.webp`, a placeholder for now) with a panel in the
   opposite contrast to the theme: the headline, Email me and the résumé, "What I work on", and tiles
   for email (with Copy), LinkedIn and GitHub, then the location (all from `site.ts`).
   The rising horizon (`ui/hooks/useTerminusReveal.ts`, the maths in `ui/utils/reveal.ts`, unit-tested):
@@ -141,6 +141,16 @@ beside it, and the pages offer both (`src/content/images.ts`).
   (its height is in the clip), styles are written straight to the elements and only when they change.
   Reduced motion: a fixed half-depth edge, the glow, no transform, no dim, no spring. The toolkit
   ends with 128px of room so the dome never covers its content.
+- **Back to the top** (`components/shell/BackToTop.tsx`, home page only): a round 48px button, ink on
+  the light theme and paper on the dark (as Email me), 24px from the window's bottom-right corner
+  (16px plus the safe area below `md`). Hidden on the hero; past it, it fades in and slides up 12px
+  in 200ms (a fade only with less motion). A click glides to the top with the site's glide
+  (`scrollToSection("top")`, so the snaps and the journey's own scroll are left alone) and puts focus
+  on the hero's heading. Over the footer, where content rests under it, it rises just enough to
+  leave 8px around every link, button, tile and line of text that is uncovered (`ui/utils/clearance.ts`,
+  unit-tested; `--lift`, measured each frame on scroll and resize); elsewhere the page scrolls under
+  it. Hidden while the phone menu is open (`html[data-menu-open]`, set by the top bar), under a case
+  file or an open dialog, and in print; it sits under the top bar (z-index 40 to 50).
 - **404** (`components/NotFound.tsx`): "Off the line.", with the way back to the journey. Unknown
   paths, case files included, answer with a 404 status (`dist/404.html`).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in
