@@ -386,6 +386,25 @@ html:has([aria-modal="true"]) .to-top {
   }
 }
 
+/* The menu's button (TopBar.tsx): three lines that turn into an X while the menu is open, the
+   middle one fading and the outer two meeting at the centre (200ms; at once with less motion, the
+   rule at the top). */
+.menu-toggle path {
+  transform-origin: 12px 12px;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+.menu-toggle[data-open] path:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+.menu-toggle[data-open] path:nth-child(2) {
+  opacity: 0;
+}
+.menu-toggle[data-open] path:nth-child(3) {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
 /* A case file fills the window under the top bar and the page itself does not scroll: only the
    sheet's content does (CaseFilePage adds the class while it is open). Short windows (a phone held
    sideways) keep ordinary page scrolling instead: the frame is not fixed there either. */

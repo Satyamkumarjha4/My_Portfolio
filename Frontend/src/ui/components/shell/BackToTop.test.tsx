@@ -92,9 +92,9 @@ describe('the phone menu', () => {
     )
     const html = document.documentElement
     expect(html).not.toHaveAttribute('data-menu-open')
-    fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
     expect(html).toHaveAttribute('data-menu-open')
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close menu' }))
     expect(html).not.toHaveAttribute('data-menu-open')
   })
 })

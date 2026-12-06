@@ -72,7 +72,7 @@ for (const [width, height] of [
       // Well past the hero: opening and closing the menu moves the page a little (its height changes).
       await jumpTo(page, 'toolkit')
       await expect(button(page)).toBeVisible()
-      const menu = page.getByRole('button', { name: 'Menu' })
+      const menu = page.getByRole('button', { name: 'Open menu' })
       if (await menu.isVisible()) {
         await menu.click()
         await expect(button(page)).toBeHidden()

@@ -167,7 +167,9 @@ beside it, and the pages offer both (`src/content/images.ts`).
   three theme colours; `public/S.svg` is the same drawing as the favicon) with the name, the section
   links, the résumé and the theme toggle. On the home page it sticks to the top of the window (the
   glides stop under it); on a case file it is part of the page. Below `md` the links fold into a menu
-  (below `lg` on a case file, whose back links sit after the logo). The menu opens over the page (it
+  (below `lg` on a case file, whose back links sit after the logo), behind a hamburger button (round,
+  44px, like the theme toggle; its three lines turn into an X while the menu is open, at once with
+  less motion; named "Open menu" / "Close menu"). The menu opens over the page (it
   pushes nothing down): a panel under the bar that fades in and slides 8px in 200ms (a fade only
   with less motion), over a layer that blurs (10px) and dims the rest of the page, a plain tint where
   backdrop-filter is missing; the bar stays sharp. Focus goes to its first link and stays in the menu

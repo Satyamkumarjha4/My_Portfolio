@@ -104,7 +104,7 @@ for (const size of SIZES) {
     })
 
     test('a link in the small-screen menu lands its section right under the top bar', async ({ page }) => {
-      const menu = page.getByRole('button', { name: 'Menu' })
+      const menu = page.getByRole('button', { name: 'Open menu' })
       test.skip(!(await menu.isVisible()), 'the links are in the bar at this width')
       for (const [name, id] of [['My toolkit', 'T'], ['My journey', 'J']] as const) {
         await jump(page, 0)

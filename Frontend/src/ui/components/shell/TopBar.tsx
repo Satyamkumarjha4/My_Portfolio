@@ -153,15 +153,23 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
             <NavLinks className="flex items-center" />
           </nav>
           <ThemeToggle />
+          {/* The menu's button: three lines that turn into an X while it is open (index.css, "The
+              menu's button"; at once with less motion). The same round 44px as the theme toggle. */}
           <button
             ref={buttonRef}
             type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls={menuId}
+            data-open={open ? "" : undefined}
             onClick={() => setOpen((o) => !o)}
-            className={`inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-rule px-3.5 text-sm text-ink hover:border-ink ${fold.menu}`}
+            className={`menu-toggle inline-flex size-11 items-center justify-center rounded-full border border-rule bg-card text-ink hover:border-ink ${fold.menu}`}
           >
-            {open ? "Close" : "Menu"}
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-5">
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h16" />
+            </svg>
           </button>
         </div>
       </div>

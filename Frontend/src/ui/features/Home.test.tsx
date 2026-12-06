@@ -125,19 +125,26 @@ describe('the top bar', () => {
   it('folds the links into a menu on small screens: it opens, and Escape or a link closes it', async () => {
     renderHome()
     const user = userEvent.setup()
-    const button = screen.getByRole('button', { name: 'Menu' })
+    const button = screen.getByRole('button', { name: 'Open menu' })
     const menu = document.getElementById(button.getAttribute('aria-controls')!) as HTMLElement
     expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(menu).not.toBeVisible()
+    // An icon only: three lines, no words.
+    expect(button).toHaveTextContent('')
+    expect(button.querySelectorAll('svg path')).toHaveLength(3)
 
     await user.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'true')
-    expect(button).toHaveTextContent('Close')
+    expect(button).toHaveAccessibleName('Close menu')
+    expect(button).toHaveAttribute('data-open')
+    // Focus goes into the menu.
+    expect(document.activeElement).toBe(within(menu).getAllByRole('link')[0])
     expect(menu).toBeVisible()
     expect(within(menu).getAllByRole('link')).toHaveLength(4)
 
     await user.keyboard('{Escape}')
     expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(button).toHaveAccessibleName('Open menu')
     expect(document.activeElement).toBe(button)
 
     await user.click(button)
@@ -145,16 +152,16 @@ describe('the top bar', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('a menu link closes the menu before it measures where to go (the open menu pushes the page down)', async () => {
+  it('a menu link closes the menu (and frees the page) before it measures where to go', async () => {
     renderHome()
     const user = userEvent.setup()
-    const button = screen.getByRole('button', { name: 'Menu' })
+    const button = screen.getByRole('button', { name: 'Open menu' })
     const menu = document.getElementById(button.getAttribute('aria-controls')!) as HTMLElement
     await user.click(button)
     const toolkit = document.getElementById('toolkit')!
     let hiddenWhenMeasured: boolean | null = null
     vi.spyOn(toolkit, 'getBoundingClientRect').mockImplementation(() => {
-      hiddenWhenMeasured ??= menu.hidden
+      hiddenWhenMeasured ??= menu.hidden && !document.documentElement.hasAttribute('data-scroll-locked')
       return DOMRect.fromRect({ x: 0, y: 900, width: 100, height: 100 })
     })
     await user.click(within(menu).getByRole('link', { name: 'My toolkit' }))

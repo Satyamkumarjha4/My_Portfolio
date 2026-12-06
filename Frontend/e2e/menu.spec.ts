@@ -157,3 +157,53 @@ test('with less motion it fades in without sliding', async ({ page }) => {
   expect(t.duration).toBe('0.2s')
   expect(t.translate).toBe('none')
 })
+
+test('the button is a hamburger: 44px and round like the theme toggle, lines that turn into an X, named for what it does', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const button = page.getByRole('button', { name: 'Open menu' })
+  await expect(button).toBeVisible()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(button).toHaveText('')
+  const id = await button.getAttribute('aria-controls')
+  expect(await page.locator(`[id="${id}"]`).evaluate((el) => el.tagName)).toBe('NAV')
+  const look = (sel: string) =>
+    page.locator(sel).evaluate((el) => {
+      const cs = getComputedStyle(el)
+      const r = el.getBoundingClientRect()
+      return { w: Math.round(r.width), h: Math.round(r.height), radius: cs.borderRadius, border: `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`, bg: cs.backgroundColor }
+    })
+  const mine = await look('[data-topbar] button[aria-controls]')
+  const theme = await look('[data-topbar] button[aria-label^="Switch to"]')
+  expect(mine).toEqual(theme)
+  expect(mine.w).toBe(44)
+  const lines = () => button.or(page.getByRole('button', { name: 'Close menu' })).locator('path').evaluateAll((ps) => ps.map((p) => ({ t: getComputedStyle(p).transform, o: getComputedStyle(p).opacity })))
+  expect((await lines()).every((l) => l.t === 'none' && l.o === '1')).toBe(true)
+  await openMenu(page)
+  const close = page.getByRole('button', { name: 'Close menu' })
+  await expect(close).toHaveAttribute('aria-expanded', 'true')
+  const x = await lines()
+  expect(x[0].t).not.toBe('none')
+  expect(x[1].o).toBe('0')
+  expect(x[2].t).not.toBe('none')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused()
+})
+
+test('on a case file the hamburger shows wherever the links fold (below 1024), and the link bar from 1024', async ({ page }) => {
+  for (const [width, menu] of [[390, true], [1000, true], [1024, false], [1280, false]] as const) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/work/astro/core')
+    await expect(page.locator('[data-topbar]')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Open menu' }), `${width}`).toBeVisible({ visible: menu })
+    await expect(page.locator('[data-topbar] nav[aria-label="Main"]:not([id])'), `${width}`).toBeVisible({ visible: !menu })
+  }
+})
+
+test('with less motion the lines swap to an X at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  const d = await page.locator('[data-topbar] button[aria-controls] path').first().evaluate((p) => parseFloat(getComputedStyle(p).transitionDuration))
+  expect(d).toBeLessThan(0.01)
+})
