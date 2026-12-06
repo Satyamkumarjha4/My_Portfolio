@@ -10,11 +10,13 @@ import LineSection from "../components/line/LineSection"
 import Toolkit from "../components/toolkit/Toolkit"
 import Terminus from "../components/terminus/Terminus"
 import Horizon from "../components/terminus/Horizon"
+import BackToTop from "../components/shell/BackToTop"
 
 // The home page: the hero, the line, the toolkit and the terminus, in the order of
-// config/sections.ts. The top bar sticks to the top of the window, and the hero, the journey and
-// the toolkit snap to one another (hooks/useSectionSnap.ts). The page's bottom edge rises off the
-// terminus like a horizon (hooks/useTerminusReveal.ts).
+// config/sections.ts. The top bar sticks to the top of the window, and the hero and the journey
+// glide to one another (hooks/useSectionSnap.ts); from there down the page scrolls freely. The page's bottom edge rises off the
+// terminus like a horizon (hooks/useTerminusReveal.ts). Past the hero, a floating button glides
+// back to the top (components/shell/BackToTop.tsx).
 const Home: React.FC = () => {
   usePageMeta("/")
   useSectionSnap()
@@ -34,6 +36,7 @@ const Home: React.FC = () => {
       </main>
       <Terminus />
       <Horizon ref={horizon} />
+      <BackToTop />
     </div>
   )
 }

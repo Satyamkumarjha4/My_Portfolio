@@ -1,0 +1,90 @@
+[
+  {
+    "id": "site",
+    "statusLine": "Now · B.Tech final year",
+    "asOf": "2026-12",
+    "now": {
+      "tagline": "B.Tech final year.",
+      "overview": "In the final year of the B.Tech at MAIT, Delhi.",
+      "facts": [
+        {
+          "k": "studying",
+          "v": "B.Tech CSE, final year"
+        }
+      ]
+    },
+    "roleLine": "I build agentic AI and automation systems that hold up in production.",
+    "bio": "Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.",
+    "photos": [
+      {
+        "src": "/photos/satyam-1.webp",
+        "small": "/photos/satyam-1-600.webp",
+        "alt": "Satyam in a dark grey suit and navy tie, against a grey backdrop"
+      },
+      {
+        "src": "/photos/satyam-2.webp",
+        "small": "/photos/satyam-2-600.webp",
+        "alt": "Satyam in a white polo shirt, in an office"
+      },
+      {
+        "src": "/photos/satyam-3.webp",
+        "small": "/photos/satyam-3-600.webp",
+        "alt": "Satyam in a navy blazer and black shirt, against a grey backdrop"
+      },
+      {
+        "src": "/photos/satyam-4.webp",
+        "small": "/photos/satyam-4-600.webp",
+        "alt": "Satyam in a denim jacket, looking to the side with a slight smile"
+      },
+      {
+        "src": "/photos/satyam-5.webp",
+        "small": "/photos/satyam-5-600.webp",
+        "alt": "Satyam looking down, chin on his hand, with glowing lines and words like AI, Agents and RAG drawn around his head"
+      },
+      {
+        "src": "/photos/satyam-6.webp",
+        "small": "/photos/satyam-6-600.webp",
+        "alt": "Satyam in a cream kurta, smiling and looking down, with lit diyas and marigold garlands behind him"
+      }
+    ],
+    "journeyIntro": "Tap any stop to see its details. Highlights shows the main stops; Everything shows the whole journey.",
+    "terminus": {
+      "label": "End of the line, for now",
+      "headline": "Next stop: your team? Let’s talk.",
+      "line": "I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.",
+      "workOnTitle": "What I work on",
+      "workOn": [
+        "Agentic AI and LangGraph systems",
+        "Automation, backends and APIs",
+        "Open to collaborating and learning"
+      ],
+      "emailLabel": "Email me",
+      "resumeLabel": "Download résumé",
+      "resumeShortLabel": "Résumé",
+      "photo": {
+        "src": "/photos/terminus.webp",
+        "small": "/photos/terminus-960.webp",
+        "width": 1920,
+        "height": 1081,
+        "position": "left top",
+        "edge": "#1a2a40",
+        "alt": "Satyam in a white shirt, hands in his pockets, looking to the side, on a dark blue background"
+      }
+    },
+    "footer": {
+      "credit": "Built by Satyam",
+      "stack": "React, Vite, content in JSON"
+    },
+    "email": "satyamjha4@gmail.com",
+    "location": "Delhi NCR, India",
+    "github": {
+      "handle": "Satyamkumarjha4",
+      "url": "https://github.com/Satyamkumarjha4"
+    },
+    "linkedin": {
+      "handle": "satyamkumarjha4",
+      "url": "https://www.linkedin.com/in/satyamkumarjha4"
+    },
+    "resumeUrl": "https://drive.google.com/file/d/1tQ9_ap-tw5Et5qku7h7328wDLC3Bg8I8/view?usp=sharing"
+  }
+]

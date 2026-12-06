@@ -9,6 +9,7 @@ import ThemeToggle from "./ThemeToggle"
 import Logo from "./Logo"
 import OutArrow from "./OutArrow"
 import { PAGE } from "./page"
+import { lockScroll, unlockScroll } from "../../utils/smoothScroll"
 
 
 const linkClass = "inline-flex min-h-11 items-center rounded-sm px-3 text-[15px] text-ink no-underline hover:underline hover:underline-offset-4"
@@ -54,19 +55,62 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
   // A navigation closes the menu.
   useEffect(() => setOpen(false), [pathname, hash])
 
+  // While it is open, <html data-menu-open>: the floating Back to the top button hides (index.css);
+  // and the page holds still behind it (Lenis stopped, utils/smoothScroll.ts). A layout effect, so a
+  // link that closes the menu (flushSync) finds the page free to glide.
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute("data-menu-open", open)
+    if (open) lockScroll("menu")
+    return () => {
+      document.documentElement.removeAttribute("data-menu-open")
+      unlockScroll("menu")
+    }
+  }, [open])
+
+  // The blurred layer over the page starts where the bar ends (on a case file the bar scrolls with
+  // the page, so it is measured when the menu opens).
+  const header = useRef<HTMLElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  const [below, setBelow] = useState(0)
+  useLayoutEffect(() => {
+    if (open) setBelow(Math.max(0, Math.round(header.current?.getBoundingClientRect().bottom ?? 0)))
+  }, [open])
+
+  // Open: focus goes to the first link and stays in the menu (its links and the button that closes
+  // it) until it closes; then it goes back to that button (preventScroll: Chrome would otherwise
+  // scroll the page to where the sticky bar sits in the flow). Escape closes it. A window widened past
+  // the fold (the button gone) closes it too.
   useEffect(() => {
     if (!open) return
+    const button = buttonRef.current
+    const items = () => [button, ...(nav.current?.querySelectorAll<HTMLElement>("a[href], button") ?? [])].filter((el): el is HTMLElement => !!el)
+    nav.current?.querySelector<HTMLElement>("a[href]")?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return
-      setOpen(false)
-      buttonRef.current?.focus()
+      if (e.key === "Escape") {
+        setOpen(false)
+        button?.focus({ preventScroll: true })
+        return
+      }
+      if (e.key !== "Tab") return
+      const els = items()
+      const at = els.indexOf(document.activeElement as HTMLElement)
+      e.preventDefault()
+      const next = at === -1 ? (e.shiftKey ? els.length - 1 : 0) : (at + (e.shiftKey ? -1 : 1) + els.length) % els.length
+      els[next]?.focus({ preventScroll: true })
+    }
+    const onResize = () => {
+      if (button && !button.checkVisibility()) setOpen(false)
     }
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener("resize", onResize)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("resize", onResize)
+    }
   }, [open])
 
   // Its height (the open menu aside), as --topbar-h on <html>: the hero, the pinned journey and the
-  // terminus fill the window below it, and the snaps (utils/glide.ts) stop under it.
+  // terminus fill the window below it, and the glides (utils/glide.ts) stop under it.
   const bar = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = bar.current
@@ -80,13 +124,18 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
     }
   }, [])
 
-  // A link in the menu closes it at once, before the link measures where to scroll: the open menu
-  // pushes the page down by its height, and the glide would otherwise end that much too far.
+  // A link in the menu closes it at once, before the link glides to its section: the page is
+  // unlocked by then (the layout effect above).
   const close = () => flushSync(() => setOpen(false))
+  // A click on the blurred page: closed, and focus back on the button.
+  const dismiss = () => {
+    setOpen(false)
+    buttonRef.current?.focus({ preventScroll: true })
+  }
   const fold = FOLD[back ? "lg" : "md"]
 
   return (
-    <header data-topbar="" className={`border-b border-rule bg-bg ${sticky ? "sticky top-0 z-50" : ""}`}>
+    <header ref={header} data-topbar="" className={`border-b border-rule bg-bg ${sticky ? "sticky top-0 z-50" : open ? "relative z-50" : ""}`}>
       <div ref={bar} className={`${PAGE} flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 sm:gap-x-4 md:py-4`}>
         <SectionLink id="top" className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-sm text-ink no-underline">
           <Logo label={`${site.name} — home`} className="h-8 sm:h-9" />
@@ -104,20 +153,31 @@ const TopBar: React.FC<{ back?: React.ReactNode; backRow?: boolean; sticky?: boo
             <NavLinks className="flex items-center" />
           </nav>
           <ThemeToggle />
+          {/* The menu's button: three lines that turn into an X while it is open (index.css, "The
+              menu's button"; at once with less motion). The same round 44px as the theme toggle. */}
           <button
             ref={buttonRef}
             type="button"
+            aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls={menuId}
+            data-open={open ? "" : undefined}
             onClick={() => setOpen((o) => !o)}
-            className={`inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-rule px-3.5 text-sm text-ink hover:border-ink ${fold.menu}`}
+            className={`menu-toggle inline-flex size-11 items-center justify-center rounded-full border border-rule bg-card text-ink hover:border-ink ${fold.menu}`}
           >
-            {open ? "Close" : "Menu"}
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-5">
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h16" />
+            </svg>
           </button>
         </div>
       </div>
-      {/* The small-screen menu. Hidden (not just invisible) when closed, so it is out of the tab order. */}
-      <nav id={menuId} aria-label="Main" hidden={!open} className={`border-t border-rule ${fold.menu}`}>
+      {/* The small-screen menu, over the page (it pushes nothing down): a panel under the bar, and a
+          blurred, dimmed layer over the rest of the page that closes it on a click (index.css,
+          "The menu"). Hidden (not just invisible) when closed, so it is out of the tab order. */}
+      {open && <div aria-hidden="true" data-menu-scrim="" onClick={dismiss} style={{ top: below }} className={`menu-scrim ${fold.menu}`} />}
+      <nav ref={nav} id={menuId} aria-label="Main" hidden={!open} data-lenis-prevent="" className={`menu-panel border-y border-rule bg-bg ${fold.menu}`}>
         {/* The links' own padding lines their text up with the page edge. */}
         <NavLinks onNavigate={close} className={`${PAGE} flex flex-col py-2`} itemClass="-mx-3 w-[calc(100%+1.5rem)]" />
       </nav>

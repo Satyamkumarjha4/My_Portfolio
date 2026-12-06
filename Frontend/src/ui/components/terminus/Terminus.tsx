@@ -2,9 +2,9 @@ import type React from "react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { site } from "../../../config/site"
 import { formatMonth } from "../../../content/derive"
-import SectionLink from "../SectionLink"
 import OutArrow from "../shell/OutArrow"
 import { PAGE } from "../shell/page"
+import photosPresent from "virtual:photos-present"
 
 // How much of the photo has to show above the panel for the footer to sit behind the page.
 const PHOTO_ROOM = 70
@@ -106,7 +106,7 @@ const useNearEnd = (): boolean => {
 // only when that leaves room for the photo above the panel: the panel is measured with the pin on,
 // and the pin comes off when the photo would show less than PHOTO_ROOM. The styles are index.css
 // ("The terminus"), as the panel's many sizes read better there.
-const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_PRESENT__ }) => {
+const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = photosPresent }) => {
   const t = site.terminus
   const hasPhoto = photos.includes(t.photo.src)
   const loadPhoto = useNearEnd()
@@ -149,20 +149,10 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_
   return (
     <footer ref={footer} id="terminus" aria-labelledby="terminus-heading" data-terminus="" className="term">
       <div className={`${PAGE} term-wrap`}>
-        <div className="term-colophon font-mono">
-          <p>
-            {site.footer.credit} · {site.footer.stack} · last updated {formatMonth(__BUILD_DATE__)}
-          </p>
-          <p>
-            <a href={site.github.repoUrl} target="_blank" rel="noreferrer">
-              Source
-              <OutArrow />
-              <NewTab />
-            </a>
-            {" · "}
-            <SectionLink id="top">Back to the top ↑</SectionLink>
-          </p>
-        </div>
+        {/* The colophon: one line above the card, not on phones (the floating button, BackToTop, goes to the top). */}
+        <p className="term-colophon font-mono">
+          {site.footer.credit} · {site.footer.stack} · last updated {formatMonth(__BUILD_DATE__)}
+        </p>
 
         <div data-terminus-card="" className="term-card" style={hasPhoto ? { background: t.photo.edge } : undefined}>
           {/* Until it loads, the card shows the photo's edge colour; the photo is placed absolutely, so nothing moves. */}

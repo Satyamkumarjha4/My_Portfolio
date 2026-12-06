@@ -3,7 +3,8 @@ import { m } from 'framer-motion';
 import DashboardHeader from '../components/DashboardHeader';
 import FeatureCard from '../components/FeatureCard';
 import { Database, Clock, Code, Award } from 'lucide-react';
-import work from '../../content/work.json';
+import { Link } from 'react-router-dom';
+import { EDITABLE } from '../editor/schemaForm';
 
 const AdminDashboard: React.FC = () => {
     const features = [
@@ -118,12 +119,26 @@ const AdminDashboard: React.FC = () => {
                         ))}
                     </div>
 
-                    <details className="mx-auto mt-8 max-w-6xl rounded-lg border border-gray-700 p-4 text-gray-300">
-                        <summary className="cursor-pointer">Work case files (read-only: edit src/content/work.json)</summary>
-                        <pre className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs text-gray-400">
-                            {JSON.stringify(work, null, 2)}
-                        </pre>
-                    </details>
+                    <section aria-labelledby="every-field" className="mx-auto mt-10 max-w-6xl">
+                        <h2 id="every-field" className="text-2xl font-bold text-white">Every field of the site</h2>
+                        <p className="mt-1 text-gray-300">
+                            The forms below edit every field the site shows, checked by the same rules as the build. The tables above are the
+                            quick view.
+                        </p>
+                        <ul className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {EDITABLE.map((e) => (
+                                <li key={e.name}>
+                                    <Link
+                                        to={`/admin/edit/${e.name}`}
+                                        className="block h-full rounded-xl border border-gray-700 bg-gray-800/70 p-5 text-gray-100 hover:border-indigo-400"
+                                    >
+                                        <span className="block text-lg font-semibold text-white">{e.title}</span>
+                                        <span className="mt-1 block text-sm text-gray-300">{e.description}</span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 </m.div>
             </div>
 

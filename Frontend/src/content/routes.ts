@@ -7,9 +7,10 @@
 // src/content/files.ts builds the page of each path.
 //
 // Shared by the browser and the build, so keep it to erasable TypeScript and use ".ts" on
-// relative imports.
-import { projectPath } from './meta.ts';
+// relative imports. It imports nothing: the dev server's config loads it (through line.ts), and a file
+// it loads restarts the server when it changes.
 
+export const projectPath = (slug: string): string => `/projects/${slug}`;
 export const workPath = (company: string): string => `/work/${company}`;
 export const caseFilePath = (company: string, file: string): string => `/work/${company}/${file}`;
 export const filePath = (slug: string): string => `/file/${slug}`;

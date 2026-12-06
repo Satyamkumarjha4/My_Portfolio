@@ -62,19 +62,30 @@ beside it, and the pages offer both (`src/content/images.ts`).
   All sections share one page width (`components/shell/page.ts`). The hero fills the window under
   the top bar (`--topbar-h`, measured by `TopBar`), with a "Ride my journey ↓" cue that pulses three
   times until the first scroll (hidden in windows under 600px tall; still for reduced motion).
-- **Snaps** (`ui/utils/snap.ts`, `ui/utils/glide.ts`, `ui/hooks/useSectionSnap.ts`): the hero, the
-  journey and the toolkit snap to one another; below the toolkit's top the page scrolls as usual.
-  `decideSnap()` is a pure function of the page and the gesture (unit-tested rule by rule) and returns
-  a place to glide to, "swallow", `{list}` (scroll the timeline: the keys only) or null. At the
-  one-screen journey a wheel or swipe over the timeline scrolls it and goes on from either end;
-  anywhere else on the journey a fresh gesture goes straight on (down to the toolkit, up to the hero);
-  the scroll keys drive the timeline from anywhere. The hook feeds it wheel
-  (a gesture is fresh 220ms after the last event), touch (a 28px swipe), PageUp/PageDown/arrows/Space
-  (not in fields; Space on a button presses it), and a phone's fling that rests between the journey's
-  end and the toolkit (settles after 140ms). The glide is 600ms ease-in-out on requestAnimationFrame;
-  input is ignored meanwhile and the rest of the gesture swallowed after it; reduced motion jumps.
-  The top bar's links and the hero's buttons use the same glide (`scrollToSection`); "Contact me"
-  goes to the very end.
+- **Scrolling** (`ui/utils/smoothScroll.ts`): Lenis (its own chunk, loaded after the page) eases the
+  wheel and trackpad on every page; one instance, its own rAF loop (`autoRaf`), destroyed on unmount
+  and on hot reload. Not started on touch-only devices (a finger scrolls natively; no `syncTouch`) nor
+  for reduced motion. Inner scrollers (the timeline, a case file's sheet, the toolkit's columns, the
+  menu, the lightbox) carry `data-lenis-prevent` and scroll natively; at a scroller's end the page
+  goes on (`useSectionSnap`, below). `lockScroll()` / `unlockScroll()` stop Lenis and set
+  `html[data-scroll-locked]` (overflow hidden, the scrollbar's room kept) while the menu or a dialog
+  is open. `jumpTo()` is an instant scroll Lenis does not ease away from (Back/Forward, deep links,
+  `App.tsx`). Everything that reads the scroll (the reveal, the top bar, Back to the top) reads
+  `window.scrollY` and the scroll event, which Lenis drives.
+- **Hero ↔ journey glides** (`ui/utils/snap.ts`, `ui/utils/glide.ts`, `ui/hooks/useSectionSnap.ts`):
+  the hero and the journey glide to one another; from the journey down, through the toolkit to the
+  footer, the page scrolls continuously both ways. `decideSnap()` is a pure function of the page and
+  the gesture (unit-tested rule by rule) and returns a place to glide to, "swallow", `{list}` (scroll
+  the timeline: the keys only) or null. Down above the journey glides to it; up at the journey glides
+  to the hero; going up across the journey's top stops there first. At the one-screen journey the
+  wheel over the timeline scrolls it, and the scroll keys drive it from anywhere; at its end the page
+  goes on. The hook feeds it wheel (capture phase, before Lenis; a gesture is fresh 220ms after the
+  last event), touch (a 28px swipe) and PageUp/PageDown/arrows/Space (not in fields; Space on a button
+  presses it); a touch that moves more sideways than up or down (a chip row) is left to the browser.
+  The glide is 600ms ease-in-out: Lenis's `scrollTo` (locked) when Lenis runs, else
+  requestAnimationFrame; input is ignored meanwhile and the rest of the gesture swallowed after it;
+  reduced motion jumps. The top bar's links, the hero's buttons and Back to the top use the same glide
+  (`scrollToSection`); "Contact me" goes to the very end.
 - **The line**, headed "My journey" (`components/line/`): drawn from `buildLine()` (`src/content/line.ts`) and nothing
   else. Rows are an ordered list of links; the rails are CSS boxes (lines 4px; lanes 28px apart with
   curves of radius 14 from `md`, 14px and 9 below it so six or more lanes fit on a 360px screen; the
@@ -92,7 +103,7 @@ beside it, and the pages offer both (`src/content/images.ts`).
   least 768px wide and 640px tall (`PINNED` in `line/query.ts`, the `pin` variant in `index.css`) the
   section is one window tall under the sticky top bar, its header stays put and only the timeline
   scrolls (a focusable "Timeline" region, with fades at both ends and overscroll contained; the
-  snaps carry on from either end); elsewhere the page scrolls and the header is a compact bar that
+  page carries on from either end); elsewhere the page scrolls and the header is a compact bar that
   sticks under the top bar while the line is on screen. Chip counts follow the skill filter. "Now" is `site.asOf`
   (`src/config/now.ts`), the same for every visitor whatever their clock says. The home page draws
   the line from a build-time copy of the content with only the fields the line reads
@@ -128,8 +139,8 @@ beside it, and the pages offer both (`src/content/images.ts`).
 - **The terminus** (`components/terminus/`, the page's footer), revealed from behind the page: `<main>`
   is above it and the footer is held at the bottom of the window,
   one window tall under the top bar, while the photo keeps at least 70px above the panel (measured on
-  load and resize, `data-pin`); otherwise it scrolls as usual. The colophon line (the build month),
-  then the photo card (`public/photos/terminus.webp`, a placeholder for now) with a panel in the
+  load and resize, `data-pin`); otherwise it scrolls as usual. The colophon line (who built it, the
+  stack and the build month; no links, and not on phones), then the photo card (`public/photos/terminus.webp`, a placeholder for now) with a panel in the
   opposite contrast to the theme: the headline, Email me and the résumé, "What I work on", and tiles
   for email (with Copy), LinkedIn and GitHub, then the location (all from `site.ts`).
   The rising horizon (`ui/hooks/useTerminusReveal.ts`, the maths in `ui/utils/reveal.ts`, unit-tested):
@@ -141,13 +152,35 @@ beside it, and the pages offer both (`src/content/images.ts`).
   (its height is in the clip), styles are written straight to the elements and only when they change.
   Reduced motion: a fixed half-depth edge, the glow, no transform, no dim, no spring. The toolkit
   ends with 128px of room so the dome never covers its content.
+- **Chip rows on phones** (the journey's filters, the toolkit's skills and its filters; `.chip-row`
+  in index.css, `ui/hooks/useEdgeFade.ts`): one row that a finger swipes sideways with the browser's
+  momentum, no scrollbar, a 40px fade at the side that has more (`data-more`), overscroll contained
+  (no Back gesture). A chip that takes keyboard focus is brought fully into view.
+- **Back to the top** (`components/shell/BackToTop.tsx`, home page only): a round 48px button, ink on
+  the light theme and paper on the dark (as Email me), 24px from the window's bottom-right corner
+  (16px plus the safe area below `md`). Hidden on the hero; past it, it fades in and slides up 12px
+  in 200ms (a fade only with less motion). A click glides to the top with the site's glide
+  (`scrollToSection("top")`, through Lenis, so the journey's own scroll is left alone) and puts focus
+  on the hero's heading. Over the footer, where content rests under it, it rises just enough to
+  leave 8px around every link, button, tile and line of text that is uncovered (`ui/utils/clearance.ts`,
+  unit-tested; `--lift`, measured each frame on scroll and resize); elsewhere the page scrolls under
+  it. Hidden while the phone menu is open (`html[data-menu-open]`, set by the top bar), under a case
+  file or an open dialog, and in print; it sits under the top bar (z-index 40 to 50).
 - **404** (`components/NotFound.tsx`): "Off the line.", with the way back to the journey. Unknown
   paths, case files included, answer with a 404 status (`dist/404.html`).
 - **Top bar** (`components/shell/TopBar.tsx`): a skip link, the logo (`Logo.tsx`, the SKJ monogram in
   three theme colours; `public/S.svg` is the same drawing as the favicon) with the name, the section
   links, the résumé and the theme toggle. On the home page it sticks to the top of the window (the
-  snaps stop under it); on a case file it is part of the page. Below `md` the links fold into a menu
-  (below `lg` on a case file, whose back links sit after the logo).
+  glides stop under it); on a case file it is part of the page. Below `md` the links fold into a menu
+  (below `lg` on a case file, whose back links sit after the logo), behind a hamburger button (round,
+  44px, like the theme toggle; its three lines turn into an X while the menu is open, at once with
+  less motion; named "Open menu" / "Close menu"). The menu opens over the page (it
+  pushes nothing down): a panel under the bar that fades in and slides 8px in 200ms (a fade only
+  with less motion), over a layer that blurs (10px) and dims the rest of the page, a plain tint where
+  backdrop-filter is missing; the bar stays sharp. Focus goes to its first link and stays in the menu
+  (its links and the button) until it closes, then returns to the button (without scrolling: the bar
+  is sticky). Escape, the button, a click on the blurred page or a link close it; a link then glides
+  to its section. The page holds still meanwhile (`lockScroll`), and Back to the top hides.
   A link click glides, writes `#section` to the URL without a history entry, and focuses the
   section's heading.
 - **Theme** (`src/ui/theme/`): the colours are CSS variables from `palettes.ts` (three families, one

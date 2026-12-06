@@ -12,9 +12,12 @@ interface ImportMeta {
 // The day the site was built (YYYY-MM-DD), injected by vite.config.ts.
 declare const __BUILD_DATE__: string
 
-// The files under public/ that exist at build time, of those site.ts lists as photos (vite.config.ts).
-// A photo whose file is missing is shown as an empty frame, not a broken image.
-declare const __PHOTOS_PRESENT__: readonly string[]
+// The files in public/photos/ (scripts/photos-present.mjs). A photo of site.json whose file is
+// missing is shown as an empty frame, not a broken image.
+declare module "virtual:photos-present" {
+  const present: readonly string[]
+  export default present
+}
 
 // The home page's small copy of the content, made at build time (scripts/line-index.mjs).
 declare module "virtual:line-index" {

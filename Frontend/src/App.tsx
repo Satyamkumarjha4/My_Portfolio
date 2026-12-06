@@ -5,6 +5,7 @@ import Home from './ui/features/Home';
 import NotFound from './ui/components/NotFound';
 import ErrorBoundary from './ui/components/ErrorBoundary';
 import { currentAnchor } from './content/routes';
+import { jumpTo, startSmoothScroll, syncSmooth } from './ui/utils/smoothScroll';
 
 // The home page is in the main bundle. The case files (projects, companies and their files, and
 // every other entry of the line) load on demand, with the full content: the home page ships only
@@ -81,16 +82,18 @@ export const ScrollToTop: React.FC = () => {
         // Old anchor names (#line) still find their section (content/routes.ts currentAnchor).
         const target = hash ? document.getElementById(currentAnchor(decodeURIComponent(hash.slice(1)))) : null;
         if (navigationType === 'POP' && saved !== undefined) {
-            window.scrollTo(0, saved);
+            jumpTo(saved);
             const line = document.querySelector<HTMLElement>(LINE);
             if (line && linePositions[key] !== undefined) line.scrollTop = linePositions[key];
         }
         // The terminus waits behind the page (sticky at the bottom): its place is the very end.
-        else if (target && getComputedStyle(target).position === 'sticky') window.scrollTo(0, document.documentElement.scrollHeight);
+        else if (target && getComputedStyle(target).position === 'sticky') jumpTo(document.documentElement.scrollHeight);
         // A #fragment (e.g. /#toolkit) scrolls to that element (the sticky top bar's height is
         // scroll-padding on <html>); otherwise start at the top.
-        else if (target) target.scrollIntoView();
-        else window.scrollTo(0, 0);
+        else if (target) {
+            target.scrollIntoView();
+            syncSmooth();
+        } else jumpTo(0);
     }, [pathname, hash, key, navigationType, keepScroll]);
     return null;
 };
@@ -103,6 +106,8 @@ const Fallback: React.FC = () => (
 
 const App: React.FC = () => {
     const { pathname } = useLocation();
+    // Lenis eases the wheel on every page (ui/utils/smoothScroll.ts); one instance, one loop.
+    useEffect(() => startSmoothScroll(), []);
     return (
         <>
             <ScrollToTop />

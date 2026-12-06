@@ -213,6 +213,7 @@ const CaseFile: React.FC<Props> = ({ doc, sheet, onSheet, nextFile, readme, link
             <div
               ref={scroller}
               data-sheet-scroll=""
+              data-lenis-prevent=""
               role="region"
               aria-label="Sheet content"
               tabIndex={0}

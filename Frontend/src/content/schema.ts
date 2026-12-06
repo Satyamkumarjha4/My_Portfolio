@@ -229,6 +229,50 @@ const workSchema = z.strictObject({
   caseFiles: z.array(caseFileSchema).max(20),
 });
 
+// The words of the home page, its photos, the contact details and the résumé link: one record, with
+// the id "site" (src/content/site.json; src/config/site.ts reads it). There is no phone field.
+const sitePhoto = z.strictObject({ src: imageRef, small: imageRef, alt: text(300) });
+const siteSchema = z.strictObject({
+  id: z.literal('site'),
+  // The hero: the status line over the name, the headline under it, the paragraph under that.
+  statusLine: text(80),
+  // The month the content is true as of: where "Now" sits on the line.
+  asOf: month,
+  now: z.strictObject({ tagline: text(200), overview: text(1000), facts }),
+  roleLine: text(200),
+  bio: text(600),
+  // The hero's photo stack, top first (public/photos/, 1200 and 600 wide, 15:16).
+  photos: z.array(sitePhoto).min(1).max(12),
+  journeyIntro: text(400),
+  terminus: z.strictObject({
+    label: text(80),
+    headline: text(160),
+    line: text(600),
+    workOnTitle: text(60),
+    workOn: textList(120, 8),
+    emailLabel: text(40),
+    resumeLabel: text(40),
+    resumeShortLabel: text(20),
+    photo: z.strictObject({
+      src: imageRef,
+      small: imageRef,
+      width: z.number().int().min(1).max(10000),
+      height: z.number().int().min(1).max(10000),
+      position: z.string().trim().regex(/^(left|center|right|top|bottom|\d{1,3}%)( (left|center|right|top|bottom|\d{1,3}%))?$/, 'Use a CSS position such as "left top" or "50% 20%"'),
+      edge: z.string().regex(/^#[0-9a-f]{6}$/i, 'Use a colour such as #1a2a40'),
+      alt: text(300),
+    }),
+  }),
+  // The colophon, above the terminus card.
+  footer: z.strictObject({ credit: text(80), stack: text(120) }),
+  email: z.email().max(254),
+  location: text(80),
+  github: z.strictObject({ handle: text(60), url: httpUrl }),
+  linkedin: z.strictObject({ handle: text(60), url: httpUrl }),
+  // A link (such as a shared file), or /resume.pdf when the PDF is uploaded in the admin.
+  resumeUrl: imageRef,
+});
+
 // One schema per content file (file name without .json -> array of records).
 export const contentSchemas = {
   projects: z.array(projectSchema),
@@ -236,6 +280,7 @@ export const contentSchemas = {
   timeline: z.array(timelineSchema),
   achievements: z.array(achievementSchema),
   work: z.array(workSchema),
+  site: z.array(siteSchema).length(1),
 };
 
 export type Project = z.infer<typeof projectSchema>;
@@ -244,6 +289,7 @@ export type TechStack = z.infer<typeof techStackSchema>;
 export type TimelineItem = z.infer<typeof timelineSchema>;
 export type Work = z.infer<typeof workSchema>;
 export type CaseFile = z.infer<typeof caseFileSchema>;
+export type SiteContent = z.infer<typeof siteSchema>;
 
 export interface ContentMap {
   projects: Project[];
@@ -251,5 +297,6 @@ export interface ContentMap {
   timeline: TimelineItem[];
   achievements: Achievement[];
   work: Work[];
+  site: SiteContent[];
 }
 export type ContentName = keyof ContentMap;

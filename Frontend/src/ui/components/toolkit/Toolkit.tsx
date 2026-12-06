@@ -2,6 +2,7 @@ import type React from "react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { skillResults, type LineCategory } from "../../../content/line"
 import { useMediaQuery } from "../../hooks/useMediaQuery"
+import { useEdgeFade } from "../../hooks/useEdgeFade"
 import { glideTo, sectionY } from "../../utils/glide"
 import { LINE_CONTENT, TOOLKIT } from "../line/data"
 import { PAGE } from "../shell/page"
@@ -36,6 +37,7 @@ type Change = "opened" | "switched" | "closed"
 const Toolkit: React.FC = () => {
   const wide = useMediaQuery(WIDE)
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)")
+  const fadeSkills = useEdgeFade<HTMLUListElement>()
   const resultsOf = useMemo(() => skillResults(LINE_CONTENT), [])
   const groups = useMemo(() => TOOLKIT.filter((g) => g.name.toLowerCase() !== ALSO), [])
   const also = TOOLKIT.find((g) => g.name.toLowerCase() === ALSO)
@@ -148,7 +150,7 @@ const Toolkit: React.FC = () => {
         aria-disabled={count === 0 && !on ? true : undefined}
         onClick={() => (count > 0 || on) && open(name)}
         className={`tap inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 font-medium whitespace-nowrap ${compact ? "min-h-9 text-sm" : "min-h-10 text-[15px]"} ${
-          on ? "border-ink bg-ink text-bg" : count ? "border-rule text-ink hover:border-ink" : "cursor-default border-dashed border-rule text-muted"
+          on ? "border-ink bg-ink text-bg" : count ? "border-rule text-ink hover:border-ink" : "cursor-not-allowed border-dashed border-rule text-muted"
         }`}
       >
         {/* Read as "LangGraph 5 stops": the visible text, then what the number means. */}
@@ -166,7 +168,7 @@ const Toolkit: React.FC = () => {
 
   return (
     <section ref={section} id="toolkit" aria-labelledby="toolkit-heading" data-split={split ? "" : undefined} className={`${PAGE} pt-14 pb-32`}>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-t-2 border-ink pt-[18px]">
+      <div data-toolkit-head="" className="mb-6 flex flex-wrap items-end justify-between gap-3 pt-[18px]">
         <div className="min-w-0">
           <h2 id="toolkit-heading" tabIndex={-1} data-section-heading className={`text-[44px] leading-[1.05] ${headingClass}`}>
             My toolkit
@@ -174,7 +176,7 @@ const Toolkit: React.FC = () => {
           <p className="mt-2 max-w-[56ch] text-[15px] leading-normal text-muted">No self-ratings. The number is how many stops use it. Tap a skill to see where.</p>
         </div>
         {split && (
-          <button type="button" onClick={close} className="inline-flex h-10 items-center gap-2 rounded-full border border-ink px-3.5 text-sm font-semibold text-ink hover:bg-card">
+          <button type="button" onClick={close} className="tap inline-flex h-10 items-center gap-2 rounded-full border border-ink px-3.5 text-sm font-semibold text-ink hover:bg-card">
             <span aria-hidden="true">✕</span> Close
           </button>
         )}
@@ -186,21 +188,21 @@ const Toolkit: React.FC = () => {
         className={split ? "md:grid md:h-[calc(100svh-var(--topbar-h)-var(--tk-head,190px)-16px)] md:min-h-[420px] md:grid-cols-[300px_minmax(0,1fr)] md:gap-10" : ""}
       >
         {split && !wide ? (
-          // Phones: every skill in one row of chips that sticks under the top bar.
-          <ul
-            data-skill-scroll=""
-            aria-label="Skills"
-            className="sticky top-[var(--topbar-h)] z-10 -mx-4 flex list-none gap-2 overflow-x-auto bg-bg px-4 py-2.5 [scrollbar-width:none] sm:-mx-6 sm:px-6"
-          >
-            {groups
-              .flatMap((g) => g.skills)
-              .map((name) => (
-                <li key={name}>{chip(name, true)}</li>
-              ))}
-          </ul>
+          // Phones: every skill in one row of chips that sticks under the top bar. The row scrolls
+          // sideways and fades at the side with more (useEdgeFade); the bar behind it stays solid.
+          <div className="sticky top-[var(--topbar-h)] z-10 -mx-4 bg-bg sm:-mx-6">
+            <ul ref={fadeSkills} data-skill-scroll="" aria-label="Skills" className="chip-row flex list-none gap-2 overflow-x-auto px-4 py-2.5 sm:px-6">
+              {groups
+                .flatMap((g) => g.skills)
+                .map((name) => (
+                  <li key={name}>{chip(name, true)}</li>
+                ))}
+            </ul>
+          </div>
         ) : (
           <div
             data-skill-scroll=""
+            data-lenis-prevent={split ? "" : undefined}
             className={split ? "min-h-0 overflow-y-auto pr-2 [scrollbar-width:thin]" : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-x-9 gap-y-7"}
           >
             {groups.map((group) => (

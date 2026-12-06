@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// The snaps on a touch screen (the mobile project: a phone with touch). A swipe is real touch
+// The hero ↔ journey glides on a touch screen (the mobile project: a phone with touch). A swipe is real touch
 // events sent through Chromium's input pipeline (CDP), so the page also scrolls natively while the
 // finger moves, as it does on a phone.
 
@@ -56,17 +56,25 @@ test('a swipe up from the hero glides to the journey; inside the journey the pag
   expect(g.y).toBeGreaterThan(g.J + 100)
 })
 
-test('at the journey’s end a swipe up glides to the toolkit; a swipe down there goes back to the journey’s end', async ({ page }) => {
+test('from the journey’s end a swipe goes on into the toolkit, and back, with no glide and no stop', async ({ page }) => {
   let g = await geo(page)
   await jump(page, g.E)
   await swipe(page, 200)
   g = await geo(page)
-  expect(Math.abs(g.y - g.T)).toBeLessThanOrEqual(FLING)
-  // The page has moved with the finger before the swipe is long enough to decide: the decision
-  // is still made from where the swipe began (at the toolkit).
-  await swipe(page, -200, 300)
+  // The finger and its fling carried the page past the journey's end, and not to a snap point.
+  expect(g.y).toBeGreaterThan(g.E + 150)
+  expect(Math.abs(g.y - g.T)).toBeGreaterThan(FLING)
+  // Back up from inside the toolkit, across its top: the page follows the finger, no glide to the
+  // journey's end and no stop at the toolkit's top.
+  await jump(page, g.T + 60)
+  await swipe(page, -260, 300)
   g = await geo(page)
-  expect(Math.abs(g.y - g.E)).toBeLessThanOrEqual(FLING)
+  expect(g.y).toBeLessThan(g.T - 100)
+  expect(Math.abs(g.y - g.E)).toBeGreaterThan(FLING)
+})
+
+test('no Lenis on a touch screen: the finger scrolls natively', async ({ page }) => {
+  await expect(page.locator('html')).not.toHaveClass(/\blenis\b/)
 })
 
 test('a swipe down across the journey’s top stops there; another goes to the hero', async ({ page }) => {

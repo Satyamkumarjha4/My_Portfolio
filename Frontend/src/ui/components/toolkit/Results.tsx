@@ -6,6 +6,7 @@ import { CHIP_SWATCH, pill } from "../line/chipStyle"
 import { SwatchMark } from "../line/chips"
 import { CATEGORY_LABEL } from "../line/query"
 import { emptyNote, resultsNote, stops } from "./notes"
+import { useEdgeFade } from "../../hooks/useEdgeFade"
 
 interface Props {
   ref: React.Ref<HTMLDivElement>
@@ -27,6 +28,7 @@ const Results: React.FC<Props> = ({ ref, headingRef, skill, results, everything,
   const inCategories = only.length ? results.filter((r) => only.includes(r.category as LineCategory)) : results
   const shown = everything ? inCategories : inCategories.filter((r) => r.major)
   const list = useRef<HTMLOListElement>(null)
+  const fadeFilters = useEdgeFade<HTMLDivElement>()
 
   const toggle = (c: LineCategory) => onOnly(only.includes(c) ? only.filter((x) => x !== c) : LINE_CATEGORIES.filter((x) => x === c || only.includes(x)))
 
@@ -77,7 +79,7 @@ const Results: React.FC<Props> = ({ ref, headingRef, skill, results, everything,
           </div>
         </div>
 
-        <div role="group" aria-label="Filter these stops" className="-ml-0.5 flex gap-2 overflow-x-auto pt-3 pb-1 pl-0.5 [scrollbar-width:none]">
+        <div ref={fadeFilters} role="group" aria-label="Filter these stops" className="chip-row -ml-0.5 flex gap-2 overflow-x-auto pt-3 pb-1 pl-0.5">
           <button type="button" aria-pressed={only.length === 0} onClick={() => onOnly([])} className={`${pill(only.length === 0)} h-9 text-[13px]`}>
             All
             <span className="font-mono text-[11px] opacity-70">{results.length}</span>
@@ -110,6 +112,7 @@ const Results: React.FC<Props> = ({ ref, headingRef, skill, results, everything,
 
       <ol
         ref={list}
+        data-lenis-prevent=""
         aria-label={`Where I used ${skill}, newest first`}
         className="m-0 grid list-none content-start gap-2.5 p-0 pt-4 pb-12 md:min-h-0 md:flex-1 md:overflow-y-auto md:[scrollbar-width:thin] md:mask-[linear-gradient(to_bottom,transparent_0,#000_16px,#000_calc(100%-48px),transparent)]"
       >

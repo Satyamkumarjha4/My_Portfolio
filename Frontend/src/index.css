@@ -97,6 +97,48 @@
   }
 }
 
+/* Everything that can be clicked shows the hand; what cannot (disabled, aria-disabled: the dashed
+   chips with nothing to show) says so. Tailwind 4's preflight leaves buttons with the arrow. */
+@layer base {
+  button,
+  [role="button"],
+  a[href],
+  summary,
+  label[for],
+  select,
+  input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  [data-clickable] {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"],
+  a[href][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+/* Lenis, the page's scroll engine on a wheel (ui/utils/smoothScroll.ts): its own stylesheet's rules,
+   less the one that clips the overflow when it stops (that would drop the scrollbar and shift the
+   page sideways; the lock below keeps its room). Inner scrollers marked data-lenis-prevent scroll
+   natively and do not pass the wheel on to the page. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+/* The page held still while the menu or a dialog is open: no overflow, the scrollbar's room kept. */
+html[data-scroll-locked] {
+  overflow: hidden;
+}
+html[data-scroll-locked="gutter"] {
+  scrollbar-gutter: stable;
+}
+
 /* Respect users who ask the OS for less motion */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -215,6 +257,178 @@
   }
 }
 
+/* Back to the top (components/shell/BackToTop.tsx): a round button in the bottom-right corner of
+   the home page, in the inverted colours (ink on the light theme, the light ink on the dark one),
+   ringed in the rule colour so it shows on the footer's panel too. Hidden until the page is past
+   the hero (data-shown); then it fades in and slides up 12px in 200ms (a fade only with less
+   motion). --lift raises it clear of the footer's content. Under the top bar (z-50) and the phone
+   menu in it; hidden while the menu, a case file or a dialog is open, and in print. */
+.to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  translate: 0 calc(12px - var(--lift, 0px));
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+.to-top[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  translate: 0 calc(0px - var(--lift, 0px));
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease,
+    visibility 0s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .to-top[data-shown]:hover {
+    translate: 0 calc(-2px - var(--lift, 0px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-top,
+  .to-top[data-shown] {
+    translate: 0 calc(0px - var(--lift, 0px));
+    transition:
+      opacity 0.2s ease,
+      visibility 0s linear 0.2s;
+  }
+  .to-top[data-shown] {
+    transition:
+      opacity 0.2s ease,
+      visibility 0s;
+  }
+}
+/* Phones: 16px from the edges, clear of the home indicator and rounded corners. */
+@media (max-width: 767.98px) {
+  .to-top {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+html[data-menu-open] .to-top,
+html.casefile-open .to-top,
+html:has([aria-modal="true"]) .to-top {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media print {
+  .to-top {
+    display: none;
+  }
+}
+
+/* The menu (components/shell/TopBar.tsx) opens over the page, under the bar: nothing moves. The
+   panel fades in and slides down 8px in 200ms (a fade only with less motion); the rest of the page
+   is blurred and dimmed by a layer that closes the menu on a click. The bar itself stays sharp.
+   Where backdrop-filter is missing, a stronger plain tint. */
+.menu-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  z-index: 1;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.12);
+  transition:
+    opacity 0.2s ease,
+    translate 0.2s ease;
+}
+@starting-style {
+  .menu-panel {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+.menu-scrim {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--bg) 40%, transparent);
+  backdrop-filter: blur(10px);
+  transition: opacity 0.2s ease;
+}
+@starting-style {
+  .menu-scrim {
+    opacity: 0;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .menu-scrim {
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+  }
+}
+/* Less motion: the fade stays (the rule above would cut it to nothing), the slide goes. */
+@media (prefers-reduced-motion: reduce) {
+  .menu-panel,
+  .menu-scrim {
+    transition: opacity 0.2s ease !important;
+  }
+  @starting-style {
+    .menu-panel {
+      translate: none;
+    }
+  }
+}
+
+/* The menu's button (TopBar.tsx): three lines that turn into an X while the menu is open, the
+   middle one fading and the outer two meeting at the centre (200ms; at once with less motion, the
+   rule at the top). */
+.menu-toggle path {
+  transform-origin: 12px 12px;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+.menu-toggle[data-open] path:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+.menu-toggle[data-open] path:nth-child(2) {
+  opacity: 0;
+}
+.menu-toggle[data-open] path:nth-child(3) {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+/* A row of chips that scrolls sideways (phones: the journey's filters, the toolkit's skills and
+   its filters). A finger swipes it with the browser's own momentum; no scrollbar, but a soft fade
+   at the side that has more (data-more, hooks/useEdgeFade.ts), so it reads as one that scrolls.
+   A swipe that reaches its end does not go on to the browser's Back gesture. */
+.chip-row {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  --fade: 40px;
+}
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+.chip-row[data-more="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+}
+.chip-row[data-more="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - var(--fade)), transparent);
+}
+.chip-row[data-more="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+
 /* A case file fills the window under the top bar and the page itself does not scroll: only the
    sheet's content does (CaseFilePage adds the class while it is open). Short windows (a phone held
    sideways) keep ordinary page scrolling instead: the frame is not fixed there either. */
@@ -224,6 +438,30 @@
     overflow: hidden;
     overscroll-behavior: none;
   }
+}
+
+/* A case file's sheet scrolls on its own paper, the same in both themes: the track is the paper,
+   the thumb the file's muted ink (6.9:1 on it), darker under the pointer. color-scheme: light, or
+   the dark theme would draw the browser's dark scrollbar on light paper. Thin, still wide enough
+   to grab. scrollbar-color for Firefox and Chrome; ::-webkit-scrollbar for Safari. */
+[data-sheet-scroll] {
+  color-scheme: light;
+  scrollbar-width: thin;
+  scrollbar-color: var(--file-muted) var(--file-paper);
+}
+[data-sheet-scroll]::-webkit-scrollbar {
+  width: 10px;
+}
+[data-sheet-scroll]::-webkit-scrollbar-track {
+  background: var(--file-paper);
+}
+[data-sheet-scroll]::-webkit-scrollbar-thumb {
+  border: 2px solid var(--file-paper);
+  border-radius: 999px;
+  background: var(--file-muted);
+}
+[data-sheet-scroll]::-webkit-scrollbar-thumb:hover {
+  background: var(--file-ink);
 }
 
 /* The page flip (components/casefile/flip.ts): copies of the sheets, turning over the real one.
@@ -409,25 +647,10 @@
   padding-bottom: 16px;
 }
 .term-colophon {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-  justify-content: space-between;
+  margin: 0;
   padding: 4px 4px 12px;
   font-size: 12px;
   color: var(--muted);
-}
-.term-colophon a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 24px;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  border-radius: 2px;
-}
-.term-colophon a:hover {
-  color: var(--ink);
 }
 .term-card {
   position: relative;
@@ -864,7 +1087,8 @@ a.term-tile:hover {
   .term-city {
     margin-top: 6px;
   }
-  .term-colophon p:first-child {
+  /* No colophon on phones: the card starts right under the top bar. */
+  .term-colophon {
     display: none;
   }
 }

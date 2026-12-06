@@ -81,12 +81,35 @@ for (const [width, height] of [
       // The row of skills that sticks under the top bar.
       await check(page.locator('[data-skill-scroll] [data-skill]'), missed)
       const filters = page.getByRole('group', { name: 'Filter these stops' })
-      await filters.scrollIntoViewIfNeeded()
-      await page.evaluate(() => window.scrollBy(0, -120))
+      // In the middle of the window, clear of the sticky rows at the top.
+      await filters.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
       await page.waitForTimeout(200)
       await check(filters.getByRole('button'), missed)
       await check(page.locator('#toolkit').getByRole('group', { name: 'How much to show' }).getByRole('button'), missed)
       expect(missed).toEqual([])
+    })
+
+    test('the toolkit’s Close does too, and looks as before', async ({ page }) => {
+      await page.goto('/')
+      await jumpTo(page, 'toolkit')
+      await page.locator('[data-skill]').first().click()
+      await page.waitForTimeout(400)
+      const close = page.locator('#toolkit').getByRole('button', { name: 'Close' })
+      await expect(close).toBeVisible()
+      const look = await close.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const cs = getComputedStyle(el)
+        return { h: Math.round(r.height), after: getComputedStyle(el, '::after').content, bg: cs.backgroundColor, border: cs.borderTopWidth }
+      })
+      // 40px tall as before, with the invisible 44px area around it, which paints nothing.
+      expect(look).toEqual({ h: 40, after: '""', bg: 'rgba(0, 0, 0, 0)', border: '1px' })
+      const missed: string[] = []
+      await check(close, missed)
+      expect(missed).toEqual([])
+      // A tap 2px above it, inside the area, closes the results.
+      const r = (await close.boundingBox())!
+      await page.mouse.click(r.x + r.width / 2, r.y - 1)
+      await expect(close).toBeHidden()
     })
 
     test('Copy in the footer does too', async ({ page }) => {

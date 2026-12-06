@@ -3,9 +3,11 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import type { ContentName } from '../src/content/schema.ts';
+import { smallImageOf } from '../src/content/images.ts';
 import { checkContent, imageRefsOf } from '../src/content/validate.ts';
 import { repoPath, type AdminConfig } from './config.ts';
 import { applyChange, contentFile, readContent, serialize, writeAtomic, type Action, type Item } from './content-store.ts';
+import { guardProblems } from './content-check.ts';
 import { checkMessage, defaultMessage, diffItems } from './diff.ts';
 import { ghAvailable, parseGitHubRemote, watchDeploy, type DeployInfo, type Exec } from './deploy.ts';
 import { AdminError, stepError } from './errors.ts';
@@ -71,6 +73,12 @@ export interface RefreshReadmesResult {
 }
 
 const ACTIONS: readonly Action[] = ['create', 'update', 'delete'];
+// Files of one record (site.json): it can be changed, not added to or removed.
+const SINGLE_RECORD: readonly ContentName[] = ['site'];
+const checkAction = (name: ContentName, action: unknown) => {
+  if (!ACTIONS.includes(action as Action)) throw stepError('validate', 'action must be create, update or delete', 400);
+  if (SINGLE_RECORD.includes(name) && action !== 'update') throw stepError('validate', `${name}.json holds one record: it can be changed, not added to or removed.`, 400);
+};
 const IN_PROGRESS: [string, string][] = [
   ['MERGE_HEAD', 'merge'],
   ['rebase-merge', 'rebase'],
@@ -85,6 +93,19 @@ const defaultExec: Exec = (file, args) =>
       err ? reject(err) : resolve(stdout)
     );
   });
+
+// The files in public/photos/ a change to site.json stops using (a photo taken out of the hero, or a
+// terminus photo replaced).
+export const droppedPhotos = (before: Item, after: Item | null): string[] => {
+  const photos = (item: Item | null) =>
+    new Set(
+      (item ? imageRefsOf('site', item) : [])
+        .map(({ ref }) => decodeURIComponent(ref.split(/[?#]/)[0]))
+        .filter((ref) => /^\/photos\/[\w.-]+\.webp$/.test(ref))
+    );
+  const still = photos(after);
+  return [...photos(before)].filter((ref) => !still.has(ref));
+};
 
 const publicFileExists = (publicDir: string, ref: string) => {
   const clean = decodeURIComponent(ref.split(/[?#]/)[0]);
@@ -304,15 +325,17 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
     },
 
     async preview(name: ContentName, req: ChangeRequest) {
-      if (!ACTIONS.includes(req.action)) throw new AdminError('action must be create, update or delete', { status: 400, step: 'validate' });
+      checkAction(name, req.action);
       const { items, baseHash } = await readContent(cfg.contentDir, name);
       const change = applyChange(name, items, req, () => '(generated on publish)');
+      // The content guard, field by field, before the shape: the first thing to fix.
+      const guard = change.after ? guardProblems(change.after) : [];
       return {
         before: change.before,
         after: change.after,
         changes: diffItems(name, change.before, change.after),
         defaultMessage: defaultMessage(name, req.action, change.after ?? change.before),
-        errors: validateAgainstFile(name, change.next),
+        errors: [...guard, ...validateAgainstFile(name, change.next)],
         baseHash,
       };
     },
@@ -320,7 +343,7 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
     publish(name: ContentName, req: PublishRequest): Promise<PublishResult> {
       return withLock(async () => {
         try {
-          if (!ACTIONS.includes(req.action)) throw stepError('validate', 'action must be create, update or delete', 400);
+          checkAction(name, req.action);
           const messageProblem = checkMessage(req.message);
           if (messageProblem) throw stepError('validate', messageProblem, 400);
           if (typeof req.baseHash !== 'string') throw stepError('validate', 'baseHash is required (reload the page)', 400);
@@ -334,33 +357,49 @@ export const createAdmin = (cfg: AdminConfig, opts: AdminOptions = {}) => {
             throw stepError('preflight', `${name}.json changed since you opened it. Reload and make the change again.`, 409);
           }
           const change = applyChange(name, items, req);
+          // The content guard (the build's list), on everything this change writes, and on its message.
+          const refused = [...(change.after ? guardProblems(change.after) : []), ...guardProblems(req.message, 'commit message')];
+          if (refused.length) throw stepError('guard', `Not saved:\n${refused.join('\n')}`, 422, { errors: refused });
           const errors = validateAgainstFile(name, change.next);
           if (errors.length) throw stepError('validate', `Validation failed:\n${errors.join('\n')}`, 422, { errors });
           const nextRaw = serialize(change.next);
           if (nextRaw === raw.toString('utf8')) throw stepError('validate', 'Nothing changed.', 422);
 
-          // Images this item points at (including screenshots and the architecture figure)
-          // that are new or modified get committed with it.
+          // Images this item points at (including screenshots and the architecture figure, and the
+          // small copy beside a case file's picture) that are new or modified get committed with it.
           const images: string[] = [];
-          for (const { ref } of change.after ? imageRefsOf(name, change.after) : []) {
-            if (!ref.startsWith('/')) continue;
+          const refs = (change.after ? imageRefsOf(name, change.after) : []).flatMap(({ ref }) => [ref, smallImageOf(ref)]);
+          for (const ref of refs) {
+            if (!ref?.startsWith('/')) continue;
             const imgRel = repoPath(cfg, path.join(cfg.publicDir, decodeURIComponent(ref.split(/[?#]/)[0])));
             if (images.includes(imgRel)) continue;
             if ((await run('preflight', ['status', '--porcelain', '--', imgRel])).stdout.trim()) images.push(imgRel);
+          }
+          // A photo taken out of the home page (site.json) is deleted from public/photos/ with it, so
+          // it is no longer served.
+          const dropped = name === 'site' && change.before ? droppedPhotos(change.before, change.after) : [];
+          const originals = new Map<string, Buffer | null>([[file, raw]]);
+          for (const ref of dropped) {
+            const abs = path.join(cfg.publicDir, ref);
+            if (!fs.existsSync(abs)) continue;
+            originals.set(abs, await fsp.readFile(abs));
+            const imgRel = repoPath(cfg, abs);
+            if ((await run('preflight', ['ls-files', '--', imgRel])).stdout.trim()) images.push(imgRel);
           }
           const paths = [rel, ...images];
 
           try {
             await writeAtomic(file, nextRaw);
+            for (const ref of dropped) await fsp.rm(path.join(cfg.publicDir, ref), { force: true });
           } catch (err) {
-            throw asStep('write', err);
+            throw await rollback(err, 'write', headBefore, paths, originals);
           }
           const { sha, pushWarning } = await commitAndPush(
             req.message.trim(),
             [`${PUBLISH_TRAILER}: ${name}/${change.id}`],
             paths,
             headBefore,
-            new Map([[file, raw]])
+            originals
           );
 
           const url = await commitUrl(sha);

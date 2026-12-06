@@ -63,3 +63,27 @@ for (const theme of ['light', 'dark'] as const) {
     })
   })
 }
+
+// The small-screen menu, open and closed, on the home page and a case file: in both themes. The
+// desktop project sets a phone-sized window (and one where a case file folds its links); the
+// mobile project is a phone already.
+for (const theme of ['light', 'dark'] as const) {
+  test.describe(`${theme} theme, the menu`, () => {
+    test.use({ colorScheme: theme, reducedMotion: 'reduce' })
+
+    for (const [path, width] of [['/', 390], ['/work/astro/core', 1000]] as const) {
+      test(`${path}: closed, then open`, async ({ page, isMobile }) => {
+        if (!isMobile) await page.setViewportSize({ width, height: 800 })
+        await page.goto(path)
+        const button = page.getByRole('button', { name: 'Open menu' })
+        await expect(button).toBeVisible()
+        expect(await serious(page), 'closed').toEqual([])
+        const box = (await button.boundingBox())!
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+        await expect(page.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true')
+        await page.waitForTimeout(300)
+        expect(await serious(page), 'open').toEqual([])
+      })
+    }
+  })
+}

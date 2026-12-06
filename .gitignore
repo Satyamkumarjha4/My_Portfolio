@@ -18,3 +18,7 @@ test-results/
 playwright-report/
 blob-report/
 coverage/
+
+# restricted.md: never committed, wherever it is kept
+restricted.md
+**/restricted.md

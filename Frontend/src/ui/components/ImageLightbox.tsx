@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react"
 import { useEscapeKey } from "../hooks/useEscapeKey"
 import { useFocusTrap } from "../hooks/useFocusTrap"
 import { safeUrl } from "../utils/safeUrl"
+import { lockScroll, unlockScroll } from "../utils/smoothScroll"
 
 export interface LightboxImage {
   src: string
@@ -27,6 +28,12 @@ export const ImageLightbox: React.FC<Props> = ({ images, index, onIndexChange, o
   const image = images[index]
   const many = images.length > 1
 
+  // The page holds still behind it (Lenis stopped, utils/smoothScroll.ts).
+  useEffect(() => {
+    lockScroll("lightbox")
+    return () => unlockScroll("lightbox")
+  }, [])
+
   const step = (by: -1 | 1) => onIndexChange((index + by + images.length) % images.length)
 
   useEffect(() => {
@@ -49,6 +56,7 @@ export const ImageLightbox: React.FC<Props> = ({ images, index, onIndexChange, o
       ref={trapRef}
       role="dialog"
       aria-modal="true"
+      data-lenis-prevent=""
       aria-label={many ? `Image ${index + 1} of ${images.length}` : "Image"}
       tabIndex={-1}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4 focus:outline-none"

@@ -2,12 +2,20 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import sharp from 'sharp';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { metadataOf } from './photos.ts';
+import { gpsJpeg } from './photo-fixtures.ts';
 import { detectImageType, MAX_IMAGE_BYTES, resolveUploadDir, sanitizeFilename, saveUpload, UPLOAD_DIRS } from './upload.ts';
 
-const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(16)]);
-const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(16)]);
-const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP'), Buffer.alloc(8)]);
+// Real images (they are decoded and written again), 8×8.
+let PNG: Buffer;
+let JPG: Buffer;
+let WEBP: Buffer;
+beforeAll(async () => {
+  const img = () => sharp({ create: { width: 8, height: 8, channels: 3, background: '#336699' } });
+  [PNG, JPG, WEBP] = await Promise.all([img().png().toBuffer(), img().jpeg().toBuffer(), img().webp().toBuffer()]);
+});
 const b64 = (b: Buffer) => b.toString('base64');
 
 let dir: string;
@@ -53,7 +61,7 @@ describe('saveUpload', () => {
   it('saves into project_images and returns the public path', async () => {
     const res = await saveUpload(dir, { filename: 'Shot One.png', dataBase64: b64(PNG) });
     expect(res.path).toBe('/project_images/shot-one.png');
-    expect(fs.readFileSync(path.join(dir, 'project_images/shot-one.png')).equals(PNG)).toBe(true);
+    expect(detectImageType(fs.readFileSync(path.join(dir, 'project_images/shot-one.png')))).toBe('png');
     expect(fs.readdirSync(path.join(dir, 'project_images'))).toEqual(['shot-one.png']); // no temp files left
   });
 
@@ -79,8 +87,10 @@ describe('saveUpload', () => {
     const err = await rejects(saveUpload(dir, { filename: 'a.png', dataBase64: b64(PNG) }));
     expect(err.status).toBe(409);
     expect(err.details).toEqual({ suggestion: 'a-1.png' });
-    const again = await saveUpload(dir, { filename: 'a.png', dataBase64: b64(Buffer.concat([PNG, Buffer.alloc(4)])), overwrite: true });
-    expect(again.bytes).toBe(PNG.length + 4);
+    const bigger = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#ff0000' } }).png().toBuffer();
+    const again = await saveUpload(dir, { filename: 'a.png', dataBase64: b64(bigger), overwrite: true });
+    expect((await sharp(path.join(dir, 'project_images/a.png')).metadata()).width).toBe(64);
+    expect(again.bytes).toBe(fs.statSync(path.join(dir, 'project_images/a.png')).size);
   });
 
   it('saves into an allowed folder chosen with `dir`', async () => {
@@ -99,6 +109,22 @@ describe('saveUpload', () => {
     expect(err.status).toBe(400);
     expect(err.message).toMatch(/dir must be one of/);
     expect(fs.readdirSync(dir)).toEqual([]);
+  });
+});
+
+describe('saveUpload strips metadata', () => {
+  it('a JPEG with GPS, camera and author EXIF comes out with no metadata at all, upright', async () => {
+    const input = await gpsJpeg();
+    expect((await metadataOf(input)).exif).toBe(true);
+    const res = await saveUpload(dir, { filename: 'phone.jpg', dataBase64: b64(input) });
+    const out = fs.readFileSync(path.join(dir, res.path));
+    expect(await metadataOf(out)).toEqual({ exif: false, xmp: false, iptc: false, icc: false });
+    expect(out.includes(Buffer.from('TestCam'))).toBe(false);
+  });
+
+  it('refuses a file that only looks like an image', async () => {
+    const fake = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
+    expect((await rejects(saveUpload(dir, { filename: 'x.png', dataBase64: b64(fake) }))).message).toMatch(/could not be read/);
   });
 });
 
