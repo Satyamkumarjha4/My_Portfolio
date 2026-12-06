@@ -176,7 +176,7 @@ const Toolkit: React.FC = () => {
           <p className="mt-2 max-w-[56ch] text-[15px] leading-normal text-muted">No self-ratings. The number is how many stops use it. Tap a skill to see where.</p>
         </div>
         {split && (
-          <button type="button" onClick={close} className="inline-flex h-10 items-center gap-2 rounded-full border border-ink px-3.5 text-sm font-semibold text-ink hover:bg-card">
+          <button type="button" onClick={close} className="tap inline-flex h-10 items-center gap-2 rounded-full border border-ink px-3.5 text-sm font-semibold text-ink hover:bg-card">
             <span aria-hidden="true">✕</span> Close
           </button>
         )}
