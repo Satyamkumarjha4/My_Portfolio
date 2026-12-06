@@ -488,6 +488,21 @@ test('the footer panel holds its buttons, tiles and text at every width from 320
   expect(over).toEqual([])
 })
 
+test('the home page never scrolls sideways, from 320 to 1440 wide', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  const wide: string[] = []
+  for (let width = 320; width <= 1440; width += 10) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.waitForTimeout(30)
+    const px = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    if (px > 0) wide.push(`${width}px: ${px}px sideways`)
+  }
+  expect(wide).toEqual([])
+})
+
 test('Copy email says Copied', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#terminus')

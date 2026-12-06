@@ -30,10 +30,12 @@ const Hero: React.FC = () => {
 
   return (
     // One window tall below the top bar, its content centred, with a cue to scroll at the bottom.
+    // Clipped sideways: under 341px wide the deepest photo frame's tilted corner reaches past the
+    // window and would scroll the page sideways (it is off the screen either way).
     <section
       id="top"
       aria-labelledby="hero-name"
-      className={`${PAGE} relative flex min-h-[calc(100svh-var(--topbar-h))] flex-wrap content-center items-center gap-12 pt-10 pb-24 sm:pb-[110px]`}
+      className={`${PAGE} relative flex overflow-x-clip min-h-[calc(100svh-var(--topbar-h))] flex-wrap content-center items-center gap-12 pt-10 pb-24 sm:pb-[110px]`}
     >
       <div className="min-w-0 flex-[999_1_560px]">
         <p className="mb-[18px] flex items-center gap-2.5 font-mono text-[13px] text-muted">
