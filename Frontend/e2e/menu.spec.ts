@@ -23,6 +23,8 @@ const state = (page: Page) =>
     y: scrollY,
     journey: Math.round(document.getElementById('journey')?.getBoundingClientRect().top ?? 0),
     bar: Math.round(document.querySelector('[data-topbar]')!.getBoundingClientRect().height),
+    // No sideways shift either (the lock keeps a scrollbar's room only where one takes room).
+    width: Math.round(document.querySelector('[data-topbar]')!.getBoundingClientRect().width),
     topbarH: getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'),
   }))
 const toJourney = async (page: Page) => {

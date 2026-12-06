@@ -58,10 +58,12 @@ export const startSmoothScroll = (): (() => void) => {
 }
 
 // Holds the page still (the menu, a dialog): Lenis stops and <html data-scroll-locked> hides the
-// overflow, keeping the scrollbar's room so nothing moves sideways (index.css).
+// overflow, keeping the scrollbar's room (="gutter") so nothing moves sideways (index.css).
 export const lockScroll = (reason: string): void => {
+  const root = document.documentElement
+  // Room is kept only for a scrollbar that takes room (not an overlay one, as on phones).
+  if (!locks.size) root.setAttribute("data-scroll-locked", window.innerWidth > root.clientWidth ? "gutter" : "")
   locks.add(reason)
-  document.documentElement.setAttribute("data-scroll-locked", "")
   lenis?.stop()
 }
 

@@ -134,6 +134,8 @@ html.lenis body {
 /* The page held still while the menu or a dialog is open: no overflow, the scrollbar's room kept. */
 html[data-scroll-locked] {
   overflow: hidden;
+}
+html[data-scroll-locked="gutter"] {
   scrollbar-gutter: stable;
 }
 
