@@ -236,13 +236,18 @@ for (const size of SIZES) {
     test('from the footer, scrolling up runs through the toolkit with no stop at its top', async ({ page }) => {
       const { max, T } = await geo(page)
       await jump(page, max)
+      // Up from the footer, wheel by wheel, until the toolkit's top is passed.
       let y = max
-      for (let i = 0; i < 40 && y > T + 4; i++) {
+      for (let i = 0; i < 40 && y > T - 50; i++) {
         await wheel(page, -300)
         y = (await geo(page)).y
       }
-      // The wheel that crossed the toolkit's top carried on past it.
-      expect(y).toBeLessThan(T - 4)
+      expect(y).toBeLessThan(T - 50)
+      // The wheel that crosses the toolkit's top carries on: from 150px below it, 300px up ends
+      // about 150px above it, not on it.
+      await jump(page, T + 150)
+      await wheel(page, -300)
+      expect((await geo(page)).y).toBeLessThan(T - 100)
     })
 
     test('the main line is drawn to the last row, in Highlights and Everything', async ({ page }) => {
