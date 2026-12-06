@@ -19,6 +19,6 @@ playwright-report/
 blob-report/
 coverage/
 
-# The restricted brief (work that is described only in general terms): never committed, wherever it is kept
+# restricted.md: never committed, wherever it is kept
 restricted.md
 **/restricted.md
