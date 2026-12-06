@@ -1,4 +1,6 @@
+import fs from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { site } from '../src/config/site'
 
 // Stage 4b in a real browser: the snaps between the hero, "My journey" and "My toolkit", the
 // toolkit's split view, and the terminus revealed from behind the page; at a desktop window, a
@@ -501,6 +503,25 @@ test('the home page never scrolls sideways, from 320 to 1440 wide', async ({ pag
     if (px > 0) wide.push(`${width}px: ${px}px sideways`)
   }
   expect(wide).toEqual([])
+})
+
+test('the hero caption counts every photo in site.ts that has a file, at every size', async ({ page }) => {
+  const photos = site.photos.filter((p) => fs.existsSync(`public${p.src}`))
+  expect(photos.length).toBeGreaterThan(1)
+  for (const [width, height] of [[1440, 900], [1280, 800], [1024, 600], [700, 800], [390, 844], [320, 640]]) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    const stack = page.getByRole('button', { name: 'Show the next photo' })
+    const caption = page.getByText(/^Tap the stack · photo \d+ of \d+/)
+    await expect(caption, `${width}x${height}`).toHaveText(new RegExp(`photo 1 of ${photos.length}:`))
+    await expect(page.locator('[data-photo]')).toHaveCount(photos.length)
+    for (let i = 2; i <= photos.length; i++) {
+      await stack.click()
+      await expect(caption).toHaveText(new RegExp(`photo ${i} of ${photos.length}: ${photos[i - 1].alt.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`))
+    }
+    await stack.click()
+    await expect(caption).toHaveText(new RegExp(`photo 1 of ${photos.length}:`))
+  }
 })
 
 test('Copy email says Copied', async ({ page, context }) => {
