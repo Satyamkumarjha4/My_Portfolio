@@ -36,6 +36,20 @@ const chunkModules = (): Plugin => {
   }
 }
 
+// The dev server, when a content file changes (an admin publish writes one): the site's pages load
+// again to show it, and the admin's page stays as it is (a reload would close its publish dialog and
+// lose a form being filled in). Vite would otherwise reload every open page. src/main.tsx listens.
+const contentDir = path.resolve(import.meta.dirname, 'src/content')
+const contentReload = (): Plugin => ({
+  name: 'content-reload',
+  apply: 'serve',
+  handleHotUpdate({ file, server }) {
+    if (path.dirname(path.resolve(file)) !== contentDir || !file.endsWith('.json')) return
+    server.ws.send({ type: 'custom', event: 'portfolio:content-changed' })
+    return []
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // VITE_SITE_URL is the single source for the public URL (canonical, OG, sitemap).
@@ -53,6 +67,8 @@ export default defineConfig(({ mode }) => {
       // The files in public/photos/: the hero and the terminus show a photo of site.json only when its
       // file is there.
       photosPresentPlugin(),
+      // After lineIndexPlugin, which rebuilds the journey's copy of the content when a file changes.
+      contentReload(),
       {
         name: 'site-url-in-html',
         transformIndexHtml: (html: string) => html.replaceAll('__SITE_URL__', siteUrl),
