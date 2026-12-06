@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Terminus from './Terminus'
@@ -101,7 +101,51 @@ describe('the terminus', () => {
     expect(img?.getAttribute('srcset')).toContain(`${site.terminus.photo.small} 960w`)
     expect(img).toHaveAttribute('width', String(site.terminus.photo.width))
     expect(img).toHaveAttribute('height', String(site.terminus.photo.height))
-    expect(img).toHaveAttribute('loading', 'lazy')
+  })
+
+  it('loads the photo only once the toolkit is within one screen of the window, or above it', () => {
+    let notify: (entries: Partial<IntersectionObserverEntry>[]) => void = () => {}
+    const options: IntersectionObserverInit[] = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (entries: Partial<IntersectionObserverEntry>[]) => void, o: IntersectionObserverInit) {
+          notify = cb
+          options.push(o)
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const toolkit = document.body.appendChild(Object.assign(document.createElement('section'), { id: 'toolkit' }))
+    try {
+      const photo = () => document.querySelector(`img[src="${site.terminus.photo.src}"]`)
+      const at = (isIntersecting: boolean, bottom: number) => act(() => notify([{ isIntersecting, boundingClientRect: { bottom } as DOMRect }]))
+      const { unmount } = renderTerminus([site.terminus.photo.src, site.terminus.photo.small])
+      // One screen below the window counts as near.
+      expect(options[0].rootMargin).toBe('0px 0px 100% 0px')
+      expect(photo()).toBeNull()
+      at(false, 3000)
+      expect(photo()).toBeNull()
+      at(true, 900)
+      expect(photo()).toBeInTheDocument()
+      unmount()
+      // A link straight to the footer: the toolkit is already above the window.
+      renderTerminus([site.terminus.photo.src, site.terminus.photo.small])
+      expect(photo()).toBeNull()
+      at(false, -200)
+      expect(photo()).toBeInTheDocument()
+      // A link to the footer starts it at once, before its glide gets there.
+      cleanup()
+      renderTerminus([site.terminus.photo.src, site.terminus.photo.small])
+      const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/#terminus', textContent: 'Contact me' }))
+      act(() => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })))
+      link.remove()
+      expect(photo()).toBeInTheDocument()
+    } finally {
+      toolkit.remove()
+      vi.unstubAllGlobals()
+    }
   })
 
   it('is held behind the page only when the photo keeps 70px above the panel', () => {

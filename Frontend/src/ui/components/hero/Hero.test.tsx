@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import Hero from './Hero'
 import { splitName } from '../../utils/names'
 import PhotoStack from './PhotoStack'
+import { PHOTO_SIZES, photoSrcSet } from './photoSources'
 import projectsJson from '../../../content/projects.json'
 import type { Project } from '../../../content/schema'
 
@@ -114,6 +115,35 @@ describe('PhotoStack', () => {
     expect(images[0]).toHaveAttribute('alt', 'Photo number 1')
     expect(images[0]).toHaveAttribute('sizes')
     expect(images.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'lazy', 'lazy'])
+    // The first one ahead of everything else, and with the sizes the build's preload uses.
+    expect(images.map((img) => img.getAttribute('fetchpriority'))).toEqual(['high', null, null])
+    expect(images[0]).toHaveAttribute('sizes', PHOTO_SIZES)
+    expect(images[0]).toHaveAttribute('srcset', photoSrcSet(photos[0], files(photos)))
+  })
+
+  it('the photos hidden under the third frame load after the page has loaded and the browser is idle', () => {
+    vi.useFakeTimers()
+    try {
+      const six = make(6)
+      render(<PhotoStack photos={six} present={files(six)} />)
+      const shown = () => [...document.querySelectorAll('img')].map((img) => img.alt)
+      expect(shown()).toEqual(['Photo number 1', 'Photo number 2', 'Photo number 3'])
+      // Every frame is there from the start, so nothing moves when the rest arrive.
+      expect(document.querySelectorAll('[data-photo]')).toHaveLength(6)
+      act(() => void vi.advanceTimersByTime(2500))
+      expect(shown()).toHaveLength(6)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a tap loads the hidden photos at once, three taps before the first of them is on top', () => {
+    const six = make(6)
+    render(<PhotoStack photos={six} present={files(six)} />)
+    // Before the idle wait is over.
+    expect(document.querySelectorAll('img')).toHaveLength(3)
+    act(() => void screen.getByRole('button').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+    expect(document.querySelectorAll('img')).toHaveLength(6)
   })
 
   it('has no srcset when the half-size copy is missing', () => {

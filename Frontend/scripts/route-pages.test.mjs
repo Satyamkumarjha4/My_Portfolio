@@ -170,6 +170,21 @@ describe('writeRoutePages with projects', () => {
     fs.rmSync(dist, { recursive: true });
   });
 
+  it('preloads the images imagesFor gives a route, first and with the <img>\'s srcset and sizes, and none on the others', () => {
+    const dist = setup();
+    const imagesFor = (page) =>
+      page.path === '/' ? [{ href: '/photos/a.webp', srcset: '/photos/a-600.webp 600w, /photos/a.webp 1200w', sizes: '(min-width: 640px) 300px, 260px' }] : [];
+    writeRoutePages({ distDir: dist, siteUrl, pages: routeMeta(pages, projects), imagesFor });
+    const read = (rel) => fs.readFileSync(path.join(dist, rel), 'utf8');
+    const home = read('index.html');
+    const tag =
+      '<link rel="preload" as="image" href="/photos/a.webp" imagesrcset="/photos/a-600.webp 600w, /photos/a.webp 1200w" imagesizes="(min-width: 640px) 300px, 260px" fetchpriority="high" />';
+    expect(home.split(tag)).toHaveLength(2);
+    expect(home.indexOf(tag)).toBeLessThan(home.indexOf('</head>'));
+    for (const rel of [`projects/${projects[0].slug}/index.html`, '404.html']) expect(read(rel)).not.toContain('as="image"');
+    fs.rmSync(dist, { recursive: true });
+  });
+
   it('does not write a 404.html when told not to', () => {
     const dist = setup();
     writeRoutePages({ distDir: dist, siteUrl, pages: [pages[0]], notFound: false });

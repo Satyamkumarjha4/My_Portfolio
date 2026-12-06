@@ -62,6 +62,42 @@ const CopyEmail: React.FC<{ onNote: (text: string) => void }> = ({ onNote }) => 
   )
 }
 
+// When the photo should load: once the section before the footer (the toolkit) is within one
+// screen of the window, or already above it (a link straight to #terminus). The footer is held at
+// the bottom of the window behind the page from the start, so to the browser it is on screen and
+// loading="lazy" would load the photo with the first screen. A link to the footer ("Contact me")
+// starts it too, as its glide reaches the footer sooner than scrolling would. Without that
+// section, or without IntersectionObserver, at once.
+const useNearEnd = (): boolean => {
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    const before = document.getElementById("toolkit")
+    if (!before || typeof IntersectionObserver !== "function") {
+      setNear(true)
+      return
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting || e.boundingClientRect.bottom < 0)) {
+          setNear(true)
+          io.disconnect()
+        }
+      },
+      { rootMargin: "0px 0px 100% 0px" },
+    )
+    io.observe(before)
+    const onClick = (e: MouseEvent) => {
+      if (e.target instanceof Element && e.target.closest('a[href$="#terminus"]')) setNear(true)
+    }
+    document.addEventListener("click", onClick, true)
+    return () => {
+      io.disconnect()
+      document.removeEventListener("click", onClick, true)
+    }
+  }, [])
+  return near
+}
+
 // The end of the page, revealed from behind it (Home: the page lifts off it as it scrolls, the
 // bottom row first). The colophon line, then a card with the photo and, at its bottom, a panel in
 // the opposite contrast to the theme with the way to get in touch.
@@ -73,6 +109,7 @@ const CopyEmail: React.FC<{ onNote: (text: string) => void }> = ({ onNote }) => 
 const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_PRESENT__ }) => {
   const t = site.terminus
   const hasPhoto = photos.includes(t.photo.src)
+  const loadPhoto = useNearEnd()
   const footer = useRef<HTMLElement>(null)
   const [note, setNote] = useState("")
   const noteTimer = useRef(0)
@@ -128,7 +165,8 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_
         </div>
 
         <div data-terminus-card="" className="term-card" style={hasPhoto ? { background: t.photo.edge } : undefined}>
-          {hasPhoto && (
+          {/* Until it loads, the card shows the photo's edge colour; the photo is placed absolutely, so nothing moves. */}
+          {hasPhoto && loadPhoto && (
             <img
               src={t.photo.src}
               srcSet={photos.includes(t.photo.small) ? `${t.photo.small} 960w, ${t.photo.src} 1920w` : undefined}
@@ -137,7 +175,6 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_
               width={t.photo.width}
               height={t.photo.height}
               decoding="async"
-              loading="lazy"
               style={{ objectPosition: t.photo.position }}
               className="term-photo absolute inset-x-0 top-0 w-full object-cover"
             />

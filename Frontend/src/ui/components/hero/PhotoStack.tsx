@@ -1,5 +1,6 @@
 import type React from "react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { PHOTO_SIZES, photoSrcSet } from "./photoSources"
 
 // Tilt and offset of the frames, from the top of the stack down. Frames deeper than these sit
 // exactly under the last one, so any number of photos makes a stack of the same size.
@@ -25,23 +26,47 @@ interface Props {
 
 // The frame's size: 320x384 from sm up and 280x340 on phones. The picture area inside it (the
 // frame less its mat: 10px at the sides and top, 54px at the bottom) is 300x320 and 260x276,
-// 15:16 like the files. The browser picks the 600 copy, or the 1200 one on 3x screens.
+// 15:16 like the files. Which file loads: photoSources.ts.
 const FRAME = "h-[340px] w-[280px] sm:h-[384px] sm:w-[320px]"
-const SIZES = "(min-width: 640px) 300px, 260px"
 
-const Picture: React.FC<{ photo: Photo; present: readonly string[]; eager: boolean }> = ({ photo, present, eager }) => (
+// The first photo is the largest thing on the first screen: it loads first (the home page's HTML
+// preloads the same file, scripts/postbuild.mjs).
+const Picture: React.FC<{ photo: Photo; present: readonly string[]; first: boolean }> = ({ photo, present, first }) => (
   <img
     src={photo.src}
-    srcSet={present.includes(photo.small) ? `${photo.small} 600w, ${photo.src} 1200w` : undefined}
-    sizes={SIZES}
+    srcSet={photoSrcSet(photo, present)}
+    sizes={PHOTO_SIZES}
     alt={photo.alt}
     width={300}
     height={320}
     decoding="async"
-    loading={eager ? "eager" : "lazy"}
+    loading={first ? "eager" : "lazy"}
+    fetchPriority={first ? "high" : undefined}
     className="absolute inset-x-[10px] top-[10px] h-[calc(100%-64px)] w-[calc(100%-20px)] rounded-[2px] object-cover"
   />
 )
+
+// True once the page has loaded and the browser is idle (or after a short wait where there is no
+// requestIdleCallback): the photos hidden under the stack load then, after what the first screen needs.
+const useAfterLoad = (): [boolean, () => void] => {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    let idle = 0
+    let timer = 0
+    const go = () => {
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(() => setReady(true), { timeout: 2000 })
+      else timer = window.setTimeout(() => setReady(true), 200)
+    }
+    if (document.readyState === "complete") go()
+    else window.addEventListener("load", go, { once: true })
+    return () => {
+      window.removeEventListener("load", go)
+      if (idle) window.cancelIdleCallback?.(idle)
+      window.clearTimeout(timer)
+    }
+  }, [])
+  return [ready, () => setReady(true)]
+}
 
 const frame = "absolute inset-0 rounded-[4px] border border-rule bg-card"
 
@@ -53,6 +78,9 @@ const frame = "absolute inset-0 rounded-[4px] border border-rule bg-card"
 const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESENT__ }) => {
   const photos = listed.filter((p) => present.includes(p.src))
   const [top, setTop] = useState(0)
+  // The photos under the third frame are hidden when the page opens: they load after it, or at the
+  // first tap, which is three taps before the first of them comes to the top.
+  const [later, loadLater] = useAfterLoad()
   const count = photos.length
   if (count === 0) return null
 
@@ -64,7 +92,7 @@ const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESEN
       <div className={column}>
         <figure className={`relative m-0 ${FRAME}`}>
           <span className={frame} style={{ transform: `rotate(${TILT[0]}deg)` }}>
-            <Picture photo={photos[0]} present={present} eager />
+            <Picture photo={photos[0]} present={present} first />
           </span>
         </figure>
       </div>
@@ -77,7 +105,11 @@ const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESEN
       <button
         type="button"
         aria-label="Show the next photo"
-        onClick={() => setTop((t) => (t + 1) % count)}
+        onPointerDown={loadLater}
+        onClick={() => {
+          loadLater()
+          setTop((t) => (t + 1) % count)
+        }}
         className={`relative cursor-pointer rounded-sm ${FRAME}`}
       >
         {photos.map((photo, i) => {
@@ -94,8 +126,8 @@ const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESEN
               className={`${frame} transition-transform duration-300 ease-out`}
               style={{ transform: `rotate(${TILT[depth]}deg) translate(${x}px, ${y}px)`, zIndex: count - pos }}
             >
-              {/* The first photo is on top when the page opens, so only it loads straight away. */}
-              <Picture photo={photo} present={present} eager={i === 0} />
+              {/* The first photo is on top when the page opens and loads first; the hidden ones, later. */}
+              {(i < TILT.length || later) && <Picture photo={photo} present={present} first={i === 0} />}
             </span>
           )
         })}

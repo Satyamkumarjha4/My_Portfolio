@@ -17,7 +17,9 @@ export const canonicalFor = (siteUrl, pagePath) => `${siteUrl}${pagePath}`;
 // `page` is a RouteMeta (src/content/meta.ts): path, title, description, and the share card's
 // text (imageAlt; the card is shareImage(path)). `noindex` adds a robots meta tag.
 // `preload` lists /assets/... JavaScript files the route needs at once (a lazily loaded page).
-export const renderRoutePage = (template, { siteUrl, page, noindex = false, preload = [] }) => {
+// `images` lists images to fetch first ({ href, srcset, sizes }: the same as the <img> that shows
+// it, so the browser picks the same file), such as the home page's first photo.
+export const renderRoutePage = (template, { siteUrl, page, noindex = false, preload = [], images = [] }) => {
   const url = canonicalFor(siteUrl, page.path);
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
@@ -43,6 +45,10 @@ export const renderRoutePage = (template, { siteUrl, page, noindex = false, prel
     html = replaceOne(html, /<\/head>/, `  <script type="application/ld+json" id="${ROUTE_JSON_LD_ID}">${serializeJsonLd(jsonLd)}</script>\n  </head>`, '</head>');
   }
   if (noindex) html = replaceOne(html, /<\/head>/, '  <meta name="robots" content="noindex" />\n  </head>', '</head>');
+  for (const { href, srcset, sizes } of images) {
+    const responsive = srcset ? ` imagesrcset="${escapeHtml(srcset)}" imagesizes="${escapeHtml(sizes ?? '100vw')}"` : '';
+    html = replaceOne(html, /<\/head>/, `  <link rel="preload" as="image" href="${escapeHtml(href)}"${responsive} fetchpriority="high" />\n  </head>`, '</head>');
+  }
   for (const href of preload) {
     html = replaceOne(html, /<\/head>/, `  <link rel="modulepreload" crossorigin href="${escapeHtml(href)}" />\n  </head>`, '</head>');
   }
@@ -58,8 +64,8 @@ export const outputFileFor = (distDir, pagePath) =>
 // shows its own NotFound page.
 export const NOT_FOUND_FILE = '404.html';
 
-// `preloadFor(page)` gives the files to preload on a route (see renderRoutePage).
-export const writeRoutePages = ({ distDir, siteUrl, pages, notFound = true, preloadFor = () => [] }) => {
+// `preloadFor(page)` and `imagesFor(page)` give the files to preload on a route (see renderRoutePage).
+export const writeRoutePages = ({ distDir, siteUrl, pages, notFound = true, preloadFor = () => [], imagesFor = () => [] }) => {
   const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
   const written = [];
   const seen = new Set();
@@ -67,7 +73,7 @@ export const writeRoutePages = ({ distDir, siteUrl, pages, notFound = true, prel
     const file = outputFileFor(distDir, page.path);
     if (seen.has(file)) throw new Error(`[route-pages] two routes write ${path.relative(distDir, file)} (path ${page.path})`);
     seen.add(file);
-    const html = renderRoutePage(template, { siteUrl, page, noindex: page.noindex === true, preload: preloadFor(page) });
+    const html = renderRoutePage(template, { siteUrl, page, noindex: page.noindex === true, preload: preloadFor(page), images: imagesFor(page) });
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, html);
     written.push(path.relative(distDir, file));
