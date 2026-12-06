@@ -108,15 +108,16 @@ describe('PhotoStack', () => {
     expect(button).toHaveTextContent(/^$/)
   })
 
-  it('offers both widths, and loads only the first photo straight away', () => {
+  it('offers both widths, and loads the photos on show straight away, ahead of the rest', () => {
     render(<PhotoStack photos={photos} present={files(photos)} />)
     const images = [...document.querySelectorAll('img')]
     expect(images[0]).toHaveAttribute('srcset', '/photos/1-600.webp 600w, /photos/1.webp 1200w')
     expect(images[0]).toHaveAttribute('alt', 'Photo number 1')
     expect(images[0]).toHaveAttribute('sizes')
-    expect(images.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'lazy', 'lazy'])
-    // The first one ahead of everything else, and with the sizes the build's preload uses.
-    expect(images.map((img) => img.getAttribute('fetchpriority'))).toEqual(['high', null, null])
+    // The three on show load first (the most tilted one is the browser's largest image), with the
+    // sizes the build's preload uses.
+    expect(images.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager'])
+    expect(images.map((img) => img.getAttribute('fetchpriority'))).toEqual(['high', 'high', 'high'])
     expect(images[0]).toHaveAttribute('sizes', PHOTO_SIZES)
     expect(images[0]).toHaveAttribute('srcset', photoSrcSet(photos[0], files(photos)))
   })

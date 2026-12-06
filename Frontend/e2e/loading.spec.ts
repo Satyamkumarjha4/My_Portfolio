@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-// What the home page loads, and when, on a phone (the mobile project): the hero's first photo is
+// What the home page loads, and when, on a phone (the mobile project): the hero's photos on show
+// (the top one and the two tilted behind it, which the browser takes as the largest image) are
 // asked for by the HTML itself; the photos hidden under the stack wait for the load event; the
 // footer's photo waits until the toolkit is near, and is there before the footer shows.
 
@@ -18,18 +19,22 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
-test('the first photo is preloaded by the HTML, the same file the <img> picks, and fetched once', async ({ page }) => {
+test('the photos on show are preloaded by the HTML, the same files the <img>s pick, and fetched once', async ({ page }) => {
   await page.goto('/')
-  const preload = page.locator('link[rel="preload"][as="image"]')
-  await expect(preload).toHaveCount(1)
-  const img = page.locator('[data-photo="1"] img')
-  await expect(img).toHaveAttribute('fetchpriority', 'high')
-  expect(await preload.getAttribute('imagesrcset')).toBe(await img.getAttribute('srcset'))
-  expect(await preload.getAttribute('imagesizes')).toBe(await img.getAttribute('sizes'))
-  expect(await preload.getAttribute('fetchpriority')).toBe('high')
-  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
-  const fetched = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
-  expect(fetched.filter(photo('satyam-1'))).toHaveLength(1)
+  const preloads = page.locator('link[rel="preload"][as="image"]')
+  await expect(preloads).toHaveCount(3)
+  for (let n = 1; n <= 3; n++) {
+    const preload = preloads.nth(n - 1)
+    const img = page.locator(`[data-photo="${n}"] img`)
+    await expect(img).toHaveAttribute('fetchpriority', 'high')
+    await expect(img).toHaveAttribute('loading', 'eager')
+    expect(await preload.getAttribute('imagesrcset')).toBe(await img.getAttribute('srcset'))
+    expect(await preload.getAttribute('imagesizes')).toBe(await img.getAttribute('sizes'))
+    expect(await preload.getAttribute('fetchpriority')).toBe('high')
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
+    const fetched = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
+    expect(fetched.filter(photo(`satyam-${n}`))).toHaveLength(1)
+  }
 })
 
 test('the photos hidden under the stack load only after the load event', async ({ page }) => {

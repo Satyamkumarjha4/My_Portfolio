@@ -52,16 +52,17 @@ const caseFileChunk = Object.entries(chunkModules ?? {}).find(([, modules]) => m
 if (!caseFileChunk) console.warn(`[postbuild] warning: no chunk holds ${CASE_FILE_MODULE}, so case-file pages preload nothing`);
 const casePaths = new Set(files.map((f) => f.path));
 const preloadFor = (page) => (caseFileChunk && casePaths.has(page.path) ? [`/${caseFileChunk}`] : []);
-// The home page's largest image is the hero's first photo, which the browser would otherwise find
-// only once the JavaScript has run: its HTML asks for it at once, the same file the <img> picks.
-const [{ site }, { firstPhoto, photoSrcSet, PHOTO_SIZES }] = await Promise.all([
+// The home page's largest images are the hero's photos on show (photoSources.ts), which the browser
+// would otherwise find only once the JavaScript has run: its HTML asks for them at once, the same
+// files the <img>s pick.
+const [{ site }, { photosOnShow, photoSrcSet, PHOTO_SIZES }] = await Promise.all([
   import('../src/config/site.ts'),
   import('../src/ui/components/hero/photoSources.ts'),
 ]);
 const photosDir = path.join(distDir, 'photos');
 const present = fs.existsSync(photosDir) ? fs.readdirSync(photosDir).map((f) => `/photos/${f}`) : [];
-const hero = firstPhoto(site.photos, present);
-const imagesFor = (page) => (page.path === '/' && hero ? [{ href: hero.src, srcset: photoSrcSet(hero, present), sizes: PHOTO_SIZES }] : []);
+const heroImages = photosOnShow(site.photos, present).map((p) => ({ href: p.src, srcset: photoSrcSet(p, present), sizes: PHOTO_SIZES }));
+const imagesFor = (page) => (page.path === '/' ? heroImages : []);
 const written = writeRoutePages({ distDir, siteUrl, pages: routes, preloadFor, imagesFor });
 console.log(`[postbuild] wrote per-route HTML: ${written.length} pages (${files.length} case files)`);
 

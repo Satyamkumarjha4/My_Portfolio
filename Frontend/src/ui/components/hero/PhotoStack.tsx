@@ -1,6 +1,6 @@
 import type React from "react"
 import { useEffect, useState } from "react"
-import { PHOTO_SIZES, photoSrcSet } from "./photoSources"
+import { PHOTO_SIZES, PHOTOS_ON_SHOW, photoSrcSet } from "./photoSources"
 
 // Tilt and offset of the frames, from the top of the stack down. Frames deeper than these sit
 // exactly under the last one, so any number of photos makes a stack of the same size.
@@ -29,9 +29,9 @@ interface Props {
 // 15:16 like the files. Which file loads: photoSources.ts.
 const FRAME = "h-[340px] w-[280px] sm:h-[384px] sm:w-[320px]"
 
-// The first photo is the largest thing on the first screen: it loads first (the home page's HTML
-// preloads the same file, scripts/postbuild.mjs).
-const Picture: React.FC<{ photo: Photo; present: readonly string[]; first: boolean }> = ({ photo, present, first }) => (
+// The photos on show when the page opens are the largest things on the first screen: they load
+// first (the home page's HTML preloads the same files, scripts/postbuild.mjs).
+const Picture: React.FC<{ photo: Photo; present: readonly string[]; onShow: boolean }> = ({ photo, present, onShow }) => (
   <img
     src={photo.src}
     srcSet={photoSrcSet(photo, present)}
@@ -40,8 +40,8 @@ const Picture: React.FC<{ photo: Photo; present: readonly string[]; first: boole
     width={300}
     height={320}
     decoding="async"
-    loading={first ? "eager" : "lazy"}
-    fetchPriority={first ? "high" : undefined}
+    loading={onShow ? "eager" : "lazy"}
+    fetchPriority={onShow ? "high" : undefined}
     className="absolute inset-x-[10px] top-[10px] h-[calc(100%-64px)] w-[calc(100%-20px)] rounded-[2px] object-cover"
   />
 )
@@ -78,7 +78,7 @@ const frame = "absolute inset-0 rounded-[4px] border border-rule bg-card"
 const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESENT__ }) => {
   const photos = listed.filter((p) => present.includes(p.src))
   const [top, setTop] = useState(0)
-  // The photos under the third frame are hidden when the page opens: they load after it, or at the
+  // The photos under the third frame (PHOTOS_ON_SHOW, one for each TILT) are hidden when the page opens: they load after it, or at the
   // first tap, which is three taps before the first of them comes to the top.
   const [later, loadLater] = useAfterLoad()
   const count = photos.length
@@ -92,7 +92,7 @@ const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESEN
       <div className={column}>
         <figure className={`relative m-0 ${FRAME}`}>
           <span className={frame} style={{ transform: `rotate(${TILT[0]}deg)` }}>
-            <Picture photo={photos[0]} present={present} first />
+            <Picture photo={photos[0]} present={present} onShow />
           </span>
         </figure>
       </div>
@@ -126,8 +126,8 @@ const PhotoStack: React.FC<Props> = ({ photos: listed, present = __PHOTOS_PRESEN
               className={`${frame} transition-transform duration-300 ease-out`}
               style={{ transform: `rotate(${TILT[depth]}deg) translate(${x}px, ${y}px)`, zIndex: count - pos }}
             >
-              {/* The first photo is on top when the page opens and loads first; the hidden ones, later. */}
-              {(i < TILT.length || later) && <Picture photo={photo} present={present} first={i === 0} />}
+              {/* The photos on show when the page opens load first; the hidden ones, later. */}
+              {(i < PHOTOS_ON_SHOW || later) && <Picture photo={photo} present={present} onShow={i < PHOTOS_ON_SHOW} />}
             </span>
           )
         })}
