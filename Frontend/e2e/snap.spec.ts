@@ -287,10 +287,12 @@ for (const size of SIZES) {
       await toolkit.getByRole('button', { name: 'Highlights' }).click()
       await expect(blocks).toHaveCount(highlights)
       if (size.width < 768) {
-        // Phones: one row of chips that sticks under the top bar.
+        // Phones: one row of chips that sticks under the top bar (its solid bar holds it, so the row
+        // itself can fade at its edges).
         const row = page.getByRole('list', { name: 'Skills' })
         await expect(row).toBeVisible()
-        expect(await row.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
+        expect(await row.evaluate((el) => getComputedStyle(el.parentElement!).position)).toBe('sticky')
+        expect(await row.evaluate((el) => el.classList.contains('chip-row'))).toBe(true)
       } else {
         // Two columns, each scrolling by itself; the left one 300px wide, the split box inside the window.
         const box = await page.locator('#toolkit [data-skill-scroll]').boundingBox()
