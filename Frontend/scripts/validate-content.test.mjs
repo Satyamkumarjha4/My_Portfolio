@@ -10,6 +10,16 @@ afterEach(() => {
   while (tmpDirs.length) fs.rmSync(tmpDirs.pop(), { recursive: true, force: true });
 });
 
+// The real site record, its photos pointing at the fixture's one image.
+const siteRecord = () => {
+  const [site] = JSON.parse(fs.readFileSync(path.join(root, 'src/content/site.json'), 'utf8'));
+  return {
+    ...site,
+    photos: site.photos.map((p) => ({ ...p, src: '/imgs/a.png', small: '/imgs/a.png' })),
+    terminus: { ...site.terminus, photo: { ...site.terminus.photo, src: '/imgs/a.png', small: '/imgs/a.png' } },
+  };
+};
+
 // A throwaway content dir + public dir with one valid record per file.
 const fixture = (overrides = {}) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'content-'));
@@ -28,6 +38,7 @@ const fixture = (overrides = {}) => {
     timeline: [{ id: 'l1', title: 'T', date: '2022', description: 'd', type: 'EDUCATION', remarks: null, startDate: '2022-01-01T00:00:00.000Z' }],
     achievements: [{ id: 'a1', title: 'A', date: '2024-01-01T00:00:00.000Z', overview: 'o', category: 'certification' }],
     work: [],
+    site: [siteRecord()],
     ...overrides,
   };
   for (const [name, data] of Object.entries(files)) {
@@ -40,7 +51,7 @@ describe('validateContent', () => {
   it('accepts the real content files in the repo', async () => {
     const { errors, counts } = await validateContent({ contentDir: path.join(root, 'src/content'), publicDir: path.join(root, 'public') });
     expect(errors).toEqual([]);
-    expect(Object.keys(counts).sort()).toEqual(['achievements', 'projects', 'techStacks', 'timeline', 'work']);
+    expect(Object.keys(counts).sort()).toEqual(['achievements', 'projects', 'site', 'techStacks', 'timeline', 'work']);
   });
 
   it('accepts a valid fixture', async () => {
@@ -183,5 +194,41 @@ describe('validateContent', () => {
     const { errors } = await validateContent(base);
     expect(errors).toContain('achievements.json: file not found');
     expect(errors.some((e) => e.startsWith('timeline.json: invalid JSON'))).toBe(true);
+  });
+});
+
+describe('site.json (the home page’s words, photos, contact details and résumé link)', () => {
+  const errorsWith = async (change) => {
+    const site = siteRecord();
+    change(site);
+    return (await validateContent(fixture({ site: [site] }))).errors;
+  };
+
+  it('requires alt text for every photo, the hero’s and the terminus’s', async () => {
+    expect(await errorsWith((s) => (s.photos[1].alt = ' '))).toEqual([expect.stringMatching(/^site\.json: \[0\]\.photos\[1\]\.alt/)]);
+    expect(await errorsWith((s) => delete s.terminus.photo.alt)).toEqual([expect.stringMatching(/^site\.json: \[0\]\.terminus\.photo\.alt/)]);
+  });
+
+  it('reports a photo or a résumé file missing from public/, and allows a résumé link', async () => {
+    expect(await errorsWith((s) => (s.photos[0].small = '/photos/gone.webp'))).toEqual(['site.json: [0].photos[0].small: "/photos/gone.webp" does not exist in public/']);
+    expect(await errorsWith((s) => (s.resumeUrl = '/resume.pdf'))).toEqual(['site.json: [0].resumeUrl: "/resume.pdf" does not exist in public/']);
+    expect(await errorsWith((s) => (s.resumeUrl = 'https://example.com/cv'))).toEqual([]);
+  });
+
+  it('has no phone field: an unknown key is refused', async () => {
+    expect((await errorsWith((s) => (s.phone = 'x'))).join('\n')).toMatch(/site\.json: \[0\].*phone|Unrecognized key/);
+  });
+
+  it('checks the email, the month, the colours and the photo position', async () => {
+    expect((await errorsWith((s) => (s.email = 'not-an-email'))).join()).toMatch(/\.email/);
+    expect((await errorsWith((s) => (s.asOf = '2026-13'))).join()).toMatch(/\.asOf/);
+    expect((await errorsWith((s) => (s.terminus.photo.edge = 'navy'))).join()).toMatch(/terminus\.photo\.edge/);
+    expect((await errorsWith((s) => (s.terminus.photo.position = 'url(x)'))).join()).toMatch(/terminus\.photo\.position/);
+  });
+
+  it('holds exactly one record, with the id "site", and at least one hero photo', async () => {
+    expect((await validateContent(fixture({ site: [siteRecord(), siteRecord()] }))).errors.join()).toMatch(/site\.json/);
+    expect((await errorsWith((s) => (s.id = 'other'))).join()).toMatch(/\.id/);
+    expect((await errorsWith((s) => (s.photos = []))).join()).toMatch(/\.photos/);
   });
 });

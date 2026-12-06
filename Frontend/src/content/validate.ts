@@ -31,6 +31,19 @@ export const imageRefsOf = (name: ContentName, record: Record<string, unknown>):
   } else if (name === 'achievements') {
     add('image', record.image);
     add('credentialUrl', record.credentialUrl);
+  } else if (name === 'site') {
+    const photos = record.photos;
+    if (Array.isArray(photos)) {
+      photos.forEach((p, i) => {
+        const photo = (p ?? {}) as { src?: unknown; small?: unknown };
+        add(`photos[${i}].src`, photo.src);
+        add(`photos[${i}].small`, photo.small);
+      });
+    }
+    const t = (record.terminus as { photo?: { src?: unknown; small?: unknown } } | undefined)?.photo;
+    add('terminus.photo.src', t?.src);
+    add('terminus.photo.small', t?.small);
+    add('resumeUrl', record.resumeUrl);
   }
   return out;
 };
