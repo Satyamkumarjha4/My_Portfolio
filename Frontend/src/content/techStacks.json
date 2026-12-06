@@ -147,13 +147,6 @@
     "order": 5
   },
   {
-    "id": "547e1e5b-869f-40da-9b08-b6ca16462534",
-    "name": "NestJS",
-    "category": "Backend",
-    "iconName": "SiNestjs",
-    "order": 6
-  },
-  {
     "id": "6d0062a2-9e32-4490-800e-fc08ceb40c62",
     "name": "Celery",
     "category": "Backend",
