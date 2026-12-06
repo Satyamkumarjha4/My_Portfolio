@@ -56,7 +56,7 @@ const CopyEmail: React.FC<{ onNote: (text: string) => void }> = ({ onNote }) => 
     timer.current = window.setTimeout(() => setLabel("Copy"), 2000)
   }
   return (
-    <button type="button" onClick={copy} aria-label={label === "Copy" ? "Copy email address" : label} className="term-copy">
+    <button type="button" onClick={copy} aria-label={label === "Copy" ? "Copy email address" : label} className="tap term-copy">
       {label}
     </button>
   )

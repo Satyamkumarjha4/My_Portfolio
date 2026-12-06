@@ -69,7 +69,7 @@ const Results: React.FC<Props> = ({ ref, headingRef, skill, results, everything,
                 type="button"
                 aria-pressed={everything === value}
                 onClick={() => onEverything(value)}
-                className={`h-[38px] rounded-full px-4 text-sm font-semibold ${everything === value ? "bg-ink text-bg" : "text-ink"}`}
+                className={`tap h-[38px] rounded-full px-4 text-sm font-semibold ${everything === value ? "bg-ink text-bg" : "text-ink"}`}
               >
                 {label}
               </button>
@@ -77,7 +77,7 @@ const Results: React.FC<Props> = ({ ref, headingRef, skill, results, everything,
           </div>
         </div>
 
-        <div role="group" aria-label="Filter these stops" className="-ml-0.5 flex gap-2 overflow-x-auto pt-3 pb-0.5 pl-0.5 [scrollbar-width:none]">
+        <div role="group" aria-label="Filter these stops" className="-ml-0.5 flex gap-2 overflow-x-auto pt-3 pb-1 pl-0.5 [scrollbar-width:none]">
           <button type="button" aria-pressed={only.length === 0} onClick={() => onOnly([])} className={`${pill(only.length === 0)} h-9 text-[13px]`}>
             All
             <span className="font-mono text-[11px] opacity-70">{results.length}</span>
@@ -101,7 +101,7 @@ const Results: React.FC<Props> = ({ ref, headingRef, skill, results, everything,
             )
           })}
         </div>
-        <p className="mt-2 font-mono text-xs text-muted">{resultsNote(only, everything, shown.length)}</p>
+        <p className="mt-1.5 font-mono text-xs text-muted">{resultsNote(only, everything, shown.length)}</p>
         {/* Says what the list holds now; only changes are read out. */}
         <p aria-live="polite" className="sr-only">
           {shown.length ? `${stops(results.length)} where I used ${skill}. ${shown.length} shown.` : emptyNote(skill, only, everything, inCategories.length)}

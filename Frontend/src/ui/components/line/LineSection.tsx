@@ -108,7 +108,7 @@ const LineSection: React.FC = () => {
                   type="button"
                   aria-pressed={query.everything === everything}
                   onClick={() => query.everything !== everything && update({ everything })}
-                  className={`h-9 rounded-full px-3 text-[13px] font-semibold pin:h-[38px] pin:px-4 pin:text-sm ${query.everything === everything ? "bg-ink text-bg" : "text-ink"}`}
+                  className={`tap h-9 rounded-full px-3 text-[13px] font-semibold pin:h-[38px] pin:px-4 pin:text-sm ${query.everything === everything ? "bg-ink text-bg" : "text-ink"}`}
                 >
                   {label}
                 </button>
@@ -119,7 +119,7 @@ const LineSection: React.FC = () => {
           <div
             role="group"
             aria-label="Filter my journey"
-            className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-3.5 pin:flex-wrap pin:overflow-visible pin:p-0"
+            className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pt-0.5 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 pin:mx-0 pin:mt-3.5 pin:flex-wrap pin:overflow-visible pin:p-0"
           >
             <button type="button" aria-pressed={all} onClick={() => !all && update({ show: [] })} className={pill(all)}>
               All

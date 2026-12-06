@@ -197,6 +197,24 @@
   outline-color: #2f6feb;
 }
 
+/* Phones (under 768px): a tap area of at least 44x44 around a smaller control, centred on it and
+   invisible, so the control looks and sits as before. A row that scrolls sideways clips it, so
+   those rows keep the room in their padding (LineSection, Results). */
+@media (max-width: 767.98px) {
+  .tap {
+    position: relative;
+  }
+  .tap::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+
 /* A case file fills the window under the top bar and the page itself does not scroll: only the
    sheet's content does (CaseFilePage adds the class while it is open). Short windows (a phone held
    sideways) keep ordinary page scrolling instead: the frame is not fixed there either. */
