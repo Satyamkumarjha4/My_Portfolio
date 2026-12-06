@@ -524,6 +524,27 @@ test('the hero caption counts every photo in site.ts that has a file, at every s
   }
 })
 
+test('under 400px the résumé button reads “Résumé” and sits beside Email me; from 400 it reads in full', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/#terminus')
+  const resume = page.getByRole('link', { name: 'Download résumé (opens in a new tab)' })
+  await expect(resume).toBeVisible()
+  const wrong: string[] = []
+  for (let width = 320; width <= 600; width += 10) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.waitForTimeout(30)
+    const r = await page.evaluate(() => {
+      const [email, cv] = [...document.querySelectorAll<HTMLElement>('.term-btn')]
+      return { text: cv.innerText.trim(), oneRow: Math.abs(email.getBoundingClientRect().top - cv.getBoundingClientRect().top) < 1 }
+    })
+    const short = width < 400
+    if (r.text !== (short ? 'Résumé' : 'Download résumé') || (short && !r.oneRow)) wrong.push(`${width}px: “${r.text}”${r.oneRow ? '' : ', on its own row'}`)
+  }
+  expect(wrong).toEqual([])
+})
+
 test('Copy email says Copied', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/#terminus')

@@ -596,6 +596,17 @@
 .term-btn-ghost:hover {
   border-color: var(--t-ink);
 }
+.term-resume-short {
+  display: none;
+}
+@media (max-width: 399.98px) {
+  .term-resume-long {
+    display: none;
+  }
+  .term-resume-short {
+    display: inline;
+  }
+}
 .term-work {
   margin: 0 0 8px;
   font-size: 14px;
@@ -814,8 +825,8 @@ a.term-tile:hover {
     font-size: 14px;
   }
   .term-buttons {
-    /* One row while both fit; under about 380px wide the résumé button goes under Email me
-       instead of pushing the panel past the card. */
+    /* One row: under 400px the résumé button says just "Résumé" (below). Wrapping stays as the
+       fallback, so a longer label can never push the panel past the card. */
     flex-wrap: wrap;
     padding-top: 14px;
   }

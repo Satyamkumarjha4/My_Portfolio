@@ -27,6 +27,8 @@ export const site = {
     workOn: ["Agentic AI and LangGraph systems", "Automation, backends and APIs", "Open to collaborating and learning"],
     emailLabel: "Email me",
     resumeLabel: "Download résumé",
+    // The same button under 400px wide, so it stays beside "Email me" (its name stays the full label).
+    resumeShortLabel: "Résumé",
     // The photo behind the panel (public/photos/, made by scripts/photos.mjs), its size, and its
     // half-size copy for narrow screens. `position` keeps the subject (top left) in view above the
     // panel; `edge` is the colour of the photo's bottom edge, for the card below it on phones.

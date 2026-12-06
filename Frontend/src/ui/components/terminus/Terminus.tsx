@@ -160,10 +160,11 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = __PHOTOS_
                   {t.emailLabel}
                   <b aria-hidden="true">→</b>
                 </a>
-                <a href={site.resumeUrl} target="_blank" rel="noreferrer" className="term-btn term-btn-ghost">
-                  {t.resumeLabel}
+                {/* Under 400px wide the short label shows (index.css); the name is always the full one. */}
+                <a href={site.resumeUrl} target="_blank" rel="noreferrer" aria-label={`${t.resumeLabel} (opens in a new tab)`} className="term-btn term-btn-ghost">
+                  <span className="term-resume-long">{t.resumeLabel}</span>
+                  <span className="term-resume-short">{t.resumeShortLabel}</span>
                   <OutArrow />
-                  <NewTab />
                 </a>
               </div>
             </div>

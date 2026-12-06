@@ -55,6 +55,17 @@ describe('the terminus', () => {
     expect(document.querySelector('a[href^="tel:"]')).toBeNull()
   })
 
+  it('the résumé button has a short label for narrow screens; its name is always the full label', () => {
+    renderTerminus()
+    const resume = screen.getByRole('link', { name: `${site.terminus.resumeLabel} (opens in a new tab)` })
+    expect(resume).toHaveAttribute('target', '_blank')
+    // Both labels are there; index.css shows one by width (the short one under 400px).
+    expect(within(resume).getByText(site.terminus.resumeLabel)).toHaveClass('term-resume-long')
+    expect(within(resume).getByText(site.terminus.resumeShortLabel)).toHaveClass('term-resume-short')
+    // The visible words are in the name, so a voice command can say either.
+    expect(resume.getAttribute('aria-label')!.toLowerCase()).toContain(site.terminus.resumeShortLabel.toLowerCase())
+  })
+
   it('Copy puts the address on the clipboard and says "Copied"; a blocked clipboard says what to do instead', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
@@ -127,7 +138,7 @@ describe('the terminus', () => {
     renderTerminus()
     for (const link of screen.getAllByRole('link').filter((a) => a.getAttribute('target') === '_blank')) {
       expect(link).toHaveAttribute('rel', 'noreferrer')
-      expect(link).toHaveTextContent('(opens in a new tab)')
+      expect(link).toHaveAccessibleName(/\(opens in a new tab\)$/)
     }
   })
 })
