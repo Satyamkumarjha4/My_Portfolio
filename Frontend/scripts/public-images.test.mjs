@@ -31,6 +31,17 @@ const webpChunks = (b) => {
   }
   return out;
 };
+// A WebP's canvas size: VP8X (24-bit width-1, height-1), VP8 (14-bit, after the frame tag) or VP8L.
+const webpSize = (b) => {
+  const kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') {
+    const bits = b.readUInt32LE(21);
+    return [1 + (bits & 0x3fff), 1 + ((bits >> 14) & 0x3fff)];
+  }
+  return null;
+};
 // JPEG: APP1 (0xFFE1) holds EXIF and XMP.
 const jpegHasApp1 = (b) => {
   for (let i = 2; i + 4 <= b.length && b[i] === 0xff; ) {
@@ -63,6 +74,25 @@ describe('the images in public/', () => {
   it('carry no metadata (EXIF, XMP, text chunks)', () => {
     const found = images.map((f) => [path.relative(PUBLIC, f), metadataIn(f)]).filter(([, m]) => m.length);
     expect(Object.fromEntries(found)).toEqual({});
+  });
+
+  it('keep the same width and height as the copies they were made from, where those are kept locally', () => {
+    // The blurred project screenshots: their unblurred originals are in project_images_src/ (not in
+    // git); a blurred copy must not change the size the pages reserve for it.
+    const src = path.resolve(PUBLIC, '../project_images_src');
+    if (!fs.existsSync(src)) return;
+    const size = (b) => (b.toString('latin1', 0, 4) === 'RIFF' ? webpSize(b) : null);
+    for (const file of walk(src)) {
+      const rel = path.relative(src, file);
+      expect(size(fs.readFileSync(file)), rel).not.toBeNull();
+      expect(size(fs.readFileSync(path.join(PUBLIC, 'project_images', rel))), rel).toEqual(size(fs.readFileSync(file)));
+    }
+  });
+
+  it('their unblurred or original sources stay out of git and out of public/', () => {
+    const ignored = fs.readFileSync(path.resolve(PUBLIC, '../.gitignore'), 'utf8').split('\n');
+    expect(ignored).toEqual(expect.arrayContaining(['photos/src/', 'project_images_src/']));
+    expect(fs.existsSync(path.join(PUBLIC, 'project_images_src'))).toBe(false);
   });
 
   it('the readers find metadata where there is some', () => {
