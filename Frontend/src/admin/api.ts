@@ -172,3 +172,33 @@ export const readFileAsBase64 = (file: File): Promise<string> =>
     reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
     reader.readAsDataURL(file);
   });
+
+// ---- The v3 editor's uploads (admin-server/photos.ts, admin-server/resume.ts) ----
+
+export type PhotoKind = 'hero' | 'terminus' | 'case' | 'achievement';
+export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
+export const MAX_RESUME_BYTES = 3 * 1024 * 1024;
+
+export interface PhotoUpload {
+  src: string;
+  small?: string;
+  width: number;
+  height: number;
+  bytes: number;
+  edge?: string;
+}
+
+// Sends a photo to be made into the site's WebP sizes, without its metadata. `folder` is the
+// project's slug, for a case file's picture.
+export const uploadPhoto = async (file: File, kind: PhotoKind, folder?: string): Promise<PhotoUpload> => {
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Choose a PNG, JPEG or WebP image');
+  if (file.size > MAX_PHOTO_BYTES) throw new Error('The photo is larger than 15 MB');
+  return adminApi.post<PhotoUpload>('/upload-photo', { kind, folder, dataBase64: await readFileAsBase64(file) });
+};
+
+// Sends the résumé PDF; it is saved, without its metadata, at /resume.pdf.
+export const uploadResume = async (file: File): Promise<{ path: string; bytes: number; pages: number }> => {
+  if (file.type && file.type !== 'application/pdf') throw new Error('Choose a PDF');
+  if (file.size > MAX_RESUME_BYTES) throw new Error('The PDF is larger than 3 MB');
+  return adminApi.post('/upload-resume', { dataBase64: await readFileAsBase64(file) });
+};
