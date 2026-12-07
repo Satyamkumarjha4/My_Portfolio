@@ -168,6 +168,9 @@ export const problemsOf = (name: ContentName, record: Json): Map<string, string[
   return out;
 };
 
+// Under an optional field: it can be saved empty, and the site then shows nothing for it.
+export const OPTIONAL_HINT = 'Leave empty to hide.';
+
 // zod's messages, in words.
 export const friendly = (message: string) =>
   message

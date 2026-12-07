@@ -11,6 +11,7 @@ import {
   getAt,
   IMAGE_FIELDS,
   labelOf,
+  OPTIONAL_HINT,
   pathKey,
   SKILL_LISTS,
   variantOf,
@@ -130,6 +131,9 @@ export const SchemaField: React.FC<Props> = ({ schema, path, required }) => {
       const text = typeof value === 'string' ? value : '';
       const onText = (v: string) => ctx.set(path, v === '' ? emptyValue(ctx, path, required, nullable) : v);
       const counter = kind.max ? `${text.length} / ${kind.max}` : undefined;
+      // An optional field is saved empty (left out), and the site shows nothing for it: no "." needed.
+      const optional = !required || nullable;
+      const hint = [optional && OPTIONAL_HINT, counter].filter(Boolean).join(' · ') || undefined;
       // The résumé: a link, or the uploaded PDF at its fixed path.
       if (key === 'resumeUrl') {
         return (
@@ -150,7 +154,7 @@ export const SchemaField: React.FC<Props> = ({ schema, path, required }) => {
         const photoKind: PhotoKind = ctx.name === 'achievements' ? 'achievement' : 'case';
         const needsSlug = photoKind === 'case' && !folder;
         return (
-          <Shell path={path} label={label}>
+          <Shell path={path} label={label} hint={optional ? OPTIONAL_HINT : undefined}>
             <input {...aria} className={input} value={text} onChange={(e) => onText(e.target.value)} placeholder="/project_images/… or https://…" />
             <Thumb src={text} />
             <Upload
@@ -164,7 +168,7 @@ export const SchemaField: React.FC<Props> = ({ schema, path, required }) => {
         );
       }
       return (
-        <Shell path={path} label={label} hint={counter}>
+        <Shell path={path} label={label} hint={hint}>
           {kind.long ? (
             <textarea {...aria} className={`${input} min-h-24`} rows={4} value={text} onChange={(e) => onText(e.target.value)} />
           ) : (
