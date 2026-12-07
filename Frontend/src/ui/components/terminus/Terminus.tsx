@@ -149,9 +149,10 @@ const Terminus: React.FC<{ photos?: readonly string[] }> = ({ photos = photosPre
   return (
     <footer ref={footer} id="terminus" aria-labelledby="terminus-heading" data-terminus="" className="term">
       <div className={`${PAGE} term-wrap`}>
-        {/* The colophon: one line above the card, not on phones (the floating button, BackToTop, goes to the top). */}
+        {/* The colophon: one line above the card, not on phones (the floating button, BackToTop, goes to the top).
+            The credit and the stack are optional: one left empty is left out, with its separator. */}
         <p className="term-colophon font-mono">
-          {site.footer.credit} · {site.footer.stack} · last updated {formatMonth(__BUILD_DATE__)}
+          {[site.footer.credit, site.footer.stack, `last updated ${formatMonth(__BUILD_DATE__)}`].filter(Boolean).join(" · ")}
         </p>
 
         <div data-terminus-card="" className="term-card" style={hasPhoto ? { background: t.photo.edge } : undefined}>

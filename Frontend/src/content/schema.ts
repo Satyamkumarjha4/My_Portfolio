@@ -262,8 +262,9 @@ const siteSchema = z.strictObject({
       alt: text(300),
     }),
   }),
-  // The colophon, above the terminus card.
-  footer: z.strictObject({ credit: text(80), stack: text(120) }),
+  // The colophon, above the terminus card: credit · stack · last updated <month of the build>. Both
+  // are optional; one left out is left out of the line, with its separator.
+  footer: z.strictObject({ credit: optText(80), stack: optText(120) }),
   email: z.email().max(254),
   location: text(80),
   github: z.strictObject({ handle: text(60), url: httpUrl }),
