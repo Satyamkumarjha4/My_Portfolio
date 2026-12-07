@@ -324,10 +324,10 @@ for (const size of SIZES) {
       // The bottom row: the buttons beside the contacts; under 600px (one column) the last tile.
       const bottom = size.width < 600 ? /^GITHUB/ : /^Email me/
       expect(await shows(bottom, 'link')).toBe(true)
-      expect(await shows(/^Next stop/, 'heading')).toBe(false)
+      expect(await shows(site.terminus.headline, 'heading')).toBe(false)
       // All the way down: everything is uncovered.
       await jump(page, max)
-      expect(await shows(/^Next stop/, 'heading')).toBe(true)
+      expect(await shows(site.terminus.headline, 'heading')).toBe(true)
       expect(await shows(/^Email me/, 'link')).toBe(true)
     })
   })
@@ -457,7 +457,7 @@ test.describe('a link to the terminus', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
   test('/#terminus lands at the very end, with the headline in view', async ({ page }) => {
     await page.goto('/#terminus')
-    await expect(page.getByRole('heading', { name: /^Next stop/ })).toBeInViewport()
+    await expect(page.getByRole('heading', { name: site.terminus.headline })).toBeInViewport()
     const g = await geo(page)
     expect(g.y).toBe(g.max)
   })
@@ -558,7 +558,7 @@ test('the footer panel holds its buttons, tiles and text at every width from 320
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/#terminus')
-  await expect(page.getByRole('heading', { name: /^Next stop/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: site.terminus.headline })).toBeVisible()
   const over: string[] = []
   for (let width = 320; width <= 1440; width += 10) {
     await page.setViewportSize({ width, height: 800 })
@@ -655,7 +655,7 @@ test('the footer’s colophon is one line with no links, and leaves no gap where
     await page.setViewportSize({ width, height })
     await page.goto('/#terminus')
     const footer = page.locator('#terminus')
-    await expect(footer.getByRole('heading', { name: /^Next stop/ })).toBeVisible()
+    await expect(footer.getByRole('heading', { name: site.terminus.headline })).toBeVisible()
     await expect(footer.getByRole('link', { name: /source|back to the top/i })).toHaveCount(0)
     const r = await page.evaluate(() => {
       const wrap = document.querySelector('.term-wrap')!.getBoundingClientRect()
