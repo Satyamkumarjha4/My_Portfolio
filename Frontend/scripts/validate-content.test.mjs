@@ -204,6 +204,20 @@ describe('site.json (the home page’s words, photos, contact details and résum
     return (await validateContent(fixture({ site: [site] }))).errors;
   };
 
+  it('fails on a placeholder (".", "-", "…", "—", spaces) in any text field, required or optional, and names the field', async () => {
+    const message = 'Leave this empty instead of typing a placeholder.';
+    for (const v of ['.', '-', '…', '—', '  ']) {
+      expect(await errorsWith((s) => (s.footer = { credit: v }))).toEqual([`site.json: [0].footer.credit: ${message}`]);
+      expect(await errorsWith((s) => (s.terminus.headline = v))).toEqual([`site.json: [0].terminus.headline: ${message}`]);
+    }
+    expect(await errorsWith((s) => s.terminus.workOn.push('.'))).toEqual([`site.json: [0].terminus.workOn[${siteRecord().terminus.workOn.length}]: ${message}`]);
+  });
+
+  it('accepts the colophon’s credit and stack left out (they are optional)', async () => {
+    expect(await errorsWith((s) => (s.footer = {}))).toEqual([]);
+    expect(await errorsWith((s) => (s.footer = { credit: 'Built by Satyam', stack: 'React, Vite' }))).toEqual([]);
+  });
+
   it('requires alt text for every photo, the hero’s and the terminus’s', async () => {
     expect(await errorsWith((s) => (s.photos[1].alt = ' '))).toEqual([expect.stringMatching(/^site\.json: \[0\]\.photos\[1\]\.alt/)]);
     expect(await errorsWith((s) => delete s.terminus.photo.alt)).toEqual([expect.stringMatching(/^site\.json: \[0\]\.terminus\.photo\.alt/)]);

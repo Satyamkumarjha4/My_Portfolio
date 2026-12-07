@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { imageRefsOf } from './validate'
+import { imageRefsOf, placeholdersIn } from './validate'
 
 describe('imageRefsOf', () => {
   it('lists the cover, the architecture figure and every screenshot with their paths', () => {
@@ -29,5 +29,16 @@ describe('imageRefsOf', () => {
     expect(imageRefsOf('projects', { screenshots: [null, {}, { src: 5 }] })).toEqual([])
     expect(imageRefsOf('timeline', { image: '/x.png' })).toEqual([])
     expect(imageRefsOf('techStacks', {})).toEqual([])
+  })
+})
+
+describe('placeholdersIn', () => {
+  it('finds every string with no letter or digit, at any depth, by its path', () => {
+    const record = { id: 'x', title: 'Fine', footer: { credit: '.', stack: 'React' }, list: ['ok', '—', ''], deep: [{ note: ' … ' }], n: 3, off: false, none: null }
+    expect(placeholdersIn(record)).toEqual(['footer.credit', 'list[1]', 'deep[0].note'])
+  })
+
+  it('finds none in real text, in numbers or in empty values', () => {
+    expect(placeholdersIn({ a: 'C++', b: '#1', c: '', d: 0, e: ['2026-01'] })).toEqual([])
   })
 })

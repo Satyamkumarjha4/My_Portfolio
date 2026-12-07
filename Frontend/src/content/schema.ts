@@ -16,7 +16,15 @@ import {
 } from './enums.ts';
 import { SLUG_MAX, SLUG_PATTERN } from './slug.ts';
 
-const text = (max: number) => z.string().trim().min(1).max(max);
+// A value with no letter or digit in it (".", "-", "…", "—", " ") is a placeholder typed to make a
+// field go away, and the site would show it. An optional field is left empty instead; a required
+// one needs real words. The check runs before trimming and stops there, so "  " gets this message
+// and an empty value gets "Required".
+export const PLACEHOLDER_MESSAGE = 'Leave this empty instead of typing a placeholder.';
+export const isPlaceholder = (v: string) => v !== '' && !/[\p{L}\p{N}]/u.test(v);
+const words = () => z.string().refine((v) => !isPlaceholder(v), { message: PLACEHOLDER_MESSAGE, abort: true });
+
+const text = (max: number) => words().trim().min(1).max(max);
 
 const httpUrl = z
   .string()
@@ -44,7 +52,7 @@ const stringList = z.array(text(60)).max(50);
 const isoDate = z.union([z.iso.datetime(), z.iso.date()]);
 
 // Every content record carries a stable id (the React key, and the anchor for #id links).
-const id = z.string().trim().min(1).max(100);
+const id = words().trim().min(1).max(100);
 
 // Optional text: the admin drops blank values, so min(1) still holds when the key is present.
 const optText = (max: number) => text(max).optional();
@@ -181,7 +189,7 @@ const timelineSchema = z.strictObject({
   date: text(100), // free-text label shown in the UI, e.g. "2022 - 2026"
   description: text(5000),
   type: z.enum(TIMELINE_TYPES),
-  remarks: z.string().trim().max(2000).nullish(),
+  remarks: words().trim().max(2000).nullish(),
   startDate: isoDate.nullish(), // sortable form of `date`
   // --- v3 ---
   slug: z.string().regex(SLUG_PATTERN).max(SLUG_MAX).optional(), // a WORK entry's slug matches work.json
