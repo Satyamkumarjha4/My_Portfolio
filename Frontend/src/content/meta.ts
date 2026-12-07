@@ -82,7 +82,7 @@ export const personJsonLd = (siteUrl: string): Record<string, unknown> => ({
   url: `${siteUrl}/`,
   image: absoluteUrl(siteUrl, shareImage('/')),
   jobTitle: site.shortTitle,
-  description: site.roleLine,
+  description: site.bio,
   sameAs: [site.github.url, site.linkedin.url],
   alumniOf: { '@type': 'CollegeOrUniversity', name: site.alumniOf.name, alternateName: site.alumniOf.alternateName },
 });

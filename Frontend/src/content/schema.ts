@@ -234,12 +234,11 @@ const workSchema = z.strictObject({
 const sitePhoto = z.strictObject({ src: imageRef, small: imageRef, alt: text(300) });
 const siteSchema = z.strictObject({
   id: z.literal('site'),
-  // The hero: the status line over the name, the headline under it, the paragraph under that.
+  // The hero: the status line over the name, the summary paragraph under it.
   statusLine: text(80),
   // The month the content is true as of: where "Now" sits on the line.
   asOf: month,
   now: z.strictObject({ tagline: text(200), overview: text(1000), facts }),
-  roleLine: text(200),
   bio: text(600),
   // The hero's photo stack, top first (public/photos/, 1200 and 600 wide, 15:16).
   photos: z.array(sitePhoto).min(1).max(12),

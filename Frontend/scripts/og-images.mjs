@@ -67,7 +67,7 @@ export const homeCard = () =>
         site.statusLine,
       ),
       h('div', { marginTop: 22, fontFamily: 'Archivo Wide', fontSize: 104, lineHeight: 0.95, letterSpacing: -2, flexDirection: 'column' }, ...site.name.split(' ').reduce((lines, word, i) => (i === 0 ? [[word]] : (lines.length === 1 ? [...lines, [word]] : [lines[0], [...lines[1], word]])), []).map((words) => h('div', {}, words.join(' ')))),
-      h('div', { marginTop: 24, fontSize: 28, lineHeight: 1.3, maxWidth: 820 }, `${site.shortTitle}. ${site.roleLine}`),
+      h('div', { marginTop: 24, fontSize: 28, lineHeight: 1.3, maxWidth: 820 }, `${site.shortTitle}.`),
     ),
     img(motif(W), { position: 'absolute', left: 0, bottom: 24, width: W, height: MOTIF_H }),
   );

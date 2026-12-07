@@ -181,7 +181,6 @@ export const friendly = (message: string) =>
 // Field names in words. The home page's fields say where they show.
 const LABELS: Record<string, string> = {
   statusLine: 'Status line (over the name)',
-  roleLine: 'Headline',
   bio: 'Intro',
   photos: 'Hero photos (top first)',
   asOf: 'Content true as of (month; where “Now” sits on the line)',
@@ -226,7 +225,7 @@ export const labelOf = (key: string | number) =>
 
 // The home page's fields, in groups, in the order the page shows them.
 export const SITE_GROUPS: { title: string; keys: string[] }[] = [
-  { title: 'Hero', keys: ['statusLine', 'roleLine', 'bio', 'photos'] },
+  { title: 'Hero', keys: ['statusLine', 'bio', 'photos'] },
   { title: 'Now', keys: ['asOf', 'now'] },
   { title: 'Journey', keys: ['journeyIntro'] },
   { title: 'Terminus', keys: ['terminus'] },

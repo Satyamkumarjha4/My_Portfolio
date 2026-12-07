@@ -17,7 +17,6 @@ vi.mock('../../../config/site', async (importOriginal) => {
       ...real,
       name: 'Ada Byron Lovelace',
       statusLine: 'Now · testing the hero',
-      roleLine: 'A role line for the test.',
       bio: 'A bio for the test.',
       photos: ['a', 'b', 'c'].map((n) => ({ src: `/photos/${n}.webp`, small: `/photos/${n}-600.webp`, alt: `Photo ${n}` })),
     },
@@ -32,15 +31,16 @@ const renderHero = () =>
   )
 
 describe('Hero', () => {
-  it('shows the status line, the name, the role line and the bio from site.ts', () => {
+  it('shows the status line, the name and the summary from site.ts, with no headline between them', () => {
     renderHero()
     expect(screen.getByText('Now · testing the hero')).toBeInTheDocument()
     const h1 = screen.getByRole('heading', { level: 1 })
     expect(h1).toHaveTextContent('Ada Byron Lovelace')
     // The first name sits on a line of its own.
     expect(h1.querySelector('br')).not.toBeNull()
-    expect(screen.getByText('A role line for the test.')).toBeInTheDocument()
-    expect(screen.getByText('A bio for the test.')).toBeInTheDocument()
+    const bio = screen.getByText('A bio for the test.')
+    // The summary comes straight after the name: the old one-line headline is gone.
+    expect(h1.nextElementSibling).toBe(bio)
   })
 
   it('"Ride my journey" goes to the journey; "Open the latest case file" opens the latest Major project', () => {

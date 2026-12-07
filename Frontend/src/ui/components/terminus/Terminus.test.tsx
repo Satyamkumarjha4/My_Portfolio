@@ -19,7 +19,7 @@ describe('the terminus', () => {
     renderTerminus()
     const footer = screen.getByRole('contentinfo')
     expect(footer).toHaveAttribute('id', 'terminus')
-    const heading = within(footer).getByRole('heading', { level: 2, name: 'Next stop: your team? Let’s talk.' })
+    const heading = within(footer).getByRole('heading', { level: 2, name: site.terminus.headline })
     expect(footer).toHaveAttribute('aria-labelledby', heading.id)
     for (const text of [site.terminus.label, site.terminus.line, site.terminus.workOnTitle, ...site.terminus.workOn, site.location]) {
       expect(within(footer).getByText(text)).toBeInTheDocument()
