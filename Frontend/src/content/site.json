@@ -13,7 +13,7 @@
         }
       ]
     },
-    "roleLine": "I build agentic AI and automation systems that hold up in production.",
+    "roleLine": ".",
     "bio": "Software developer building agentic AI and automation systems with LangGraph. Pursuing a B.Tech in Computer Science at MAIT, Delhi, since 2023.",
     "photos": [
       {
@@ -49,8 +49,8 @@
     ],
     "journeyIntro": "Tap any stop to see its details. Highlights shows the main stops; Everything shows the whole journey.",
     "terminus": {
-      "label": "End of the line, for now",
-      "headline": "Next stop: your team? Let’s talk.",
+      "label": "New things to come either wait or join me in these endevours",
+      "headline": "Ready to turn Ideas to Reality",
       "line": "I’m looking for teams where I can contribute to real systems and learn from people who’ve built more than I have.",
       "workOnTitle": "What I work on",
       "workOn": [
@@ -72,8 +72,8 @@
       }
     },
     "footer": {
-      "credit": "Built by Satyam",
-      "stack": "React, Vite, content in JSON"
+      "credit": ".",
+      "stack": "."
     },
     "email": "satyamjha4@gmail.com",
     "location": "Delhi NCR, India",
@@ -85,6 +85,6 @@
       "handle": "satyamkumarjha4",
       "url": "https://www.linkedin.com/in/satyamkumarjha4"
     },
-    "resumeUrl": "https://drive.google.com/file/d/1tQ9_ap-tw5Et5qku7h7328wDLC3Bg8I8/view?usp=sharing"
+    "resumeUrl": "https://drive.google.com/file/d/1f62fPmnY1C9g7sR5OZfvahC5avXbCNxs/view?usp=sharing"
   }
 ]
