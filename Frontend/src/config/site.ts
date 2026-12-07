@@ -16,7 +16,10 @@ import type { SiteContent } from "../content/schema.ts"
 // - statusLine, asOf, now: "Now" on the line (also read by now.ts, for the build).
 // - footer: the line above the terminus card; the date is the month of the build.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { id, ...content } = siteContent[0]
+const { id, ...json } = siteContent[0]
+// Typed by the schema, not by the JSON: an optional field the JSON leaves out (footer.credit) is
+// still there to read, as possibly undefined.
+const content: Omit<SiteContent, "id"> = json
 
 export const site = {
   name: "Satyam Kumar Jha",
@@ -24,5 +27,5 @@ export const site = {
   shortTitle: "Software Developer",
   // Where the B.Tech is from (the structured data's alumniOf).
   alumniOf: { name: "Maharaja Agrasen Institute of Technology", alternateName: "MAIT" },
-  ...(content satisfies Omit<SiteContent, "id">),
+  ...content,
 }

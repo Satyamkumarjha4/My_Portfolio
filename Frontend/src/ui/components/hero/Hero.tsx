@@ -50,8 +50,7 @@ const Hero: React.FC = () => {
           {first} <br />
           {rest}
         </h1>
-        <p className="mt-6 max-w-[30ch] text-[clamp(20px,2.2vw,26px)] leading-[1.3] font-medium">{site.roleLine}</p>
-        <p className="mt-3.5 max-w-[56ch] text-base leading-[1.6] text-muted">{site.bio}</p>
+        <p className="mt-6 max-w-[58ch] text-[clamp(17px,1.5vw,19px)] leading-[1.6] text-muted">{site.bio}</p>
         <div className="mt-7 flex flex-wrap gap-2.5">
           <SectionLink id="journey" className={`${button} bg-ink text-bg`}>
             Ride my journey <span aria-hidden="true">↓</span>

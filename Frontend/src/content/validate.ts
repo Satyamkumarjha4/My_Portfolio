@@ -1,7 +1,7 @@
 // Whole-file content checks shared by the build (scripts/validate-content.mjs) and the
 // dev-only admin server (admin-server/publish.ts). Node runs this file directly via type
 // stripping, so keep it to erasable TypeScript and use ".ts" on relative imports.
-import { contentSchemas, type ContentName, type Project, type TimelineItem, type Work } from './schema.ts';
+import { contentSchemas, isPlaceholder, PLACEHOLDER_MESSAGE, type ContentName, type Project, type TimelineItem, type Work } from './schema.ts';
 
 export const CONTENT_NAMES = Object.keys(contentSchemas) as ContentName[];
 
@@ -78,6 +78,15 @@ const figureProblems = (w: Work): string[] => {
   });
 };
 
+// Every string in a record with no letter or digit in it (".", "-", "…"), wherever it is: the text
+// fields' schema refuses these already; this catches any other string field too.
+export const placeholdersIn = (value: unknown, at = ''): string[] => {
+  if (typeof value === 'string') return isPlaceholder(value) ? [at] : [];
+  if (Array.isArray(value)) return value.flatMap((v, i) => placeholdersIn(v, `${at}[${i}]`));
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => placeholdersIn(v, at ? `${at}.${k}` : k));
+  return [];
+};
+
 const formatPath = (segments: readonly PropertyKey[]) =>
   segments
     .map((s) => (typeof s === 'number' ? `[${s}]` : `.${String(s)}`))
@@ -116,6 +125,7 @@ export const checkContent = (name: ContentName, data: unknown, fileExists: (ref:
 
     const extra = name === 'projects' ? linkProblems(record as Project) : name === 'work' ? figureProblems(record as Work) : [];
     for (const problem of extra) errors.push(`${file}: [${i}].${problem}`);
+    for (const path of placeholdersIn(record)) errors.push(`${file}: [${i}].${path}: ${PLACEHOLDER_MESSAGE}`);
 
     for (const { path, ref } of imageRefsOf(name, record as Record<string, unknown>)) {
       if (ref.startsWith('/') && !fileExists(ref)) {

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { site } from '../src/config/site'
 
 // Zero serious or critical axe violations (WCAG 2.2 AA and best practices) on every kind of page,
 // in both themes, at desktop and phone sizes (the two projects in playwright.config.ts). The
@@ -58,7 +59,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     test('the terminus, all the way down', async ({ page }) => {
       await page.goto('/#terminus')
-      await expect(page.getByRole('heading', { name: /^Next stop/ })).toBeInViewport()
+      await expect(page.getByRole('heading', { name: site.terminus.headline })).toBeInViewport()
       expect(await serious(page)).toEqual([])
     })
   })

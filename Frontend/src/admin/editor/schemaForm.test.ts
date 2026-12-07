@@ -26,7 +26,7 @@ describe('the editor covers every field of every content file', () => {
     expect(SITE_GROUPS.flatMap((g) => g.keys).sort()).toEqual(keys.sort());
     const all = Object.fromEntries(kinds(recordSchema('site')));
     expect(all).toMatchObject({
-      statusLine: 'text', roleLine: 'text', bio: 'text', photos: 'objectList', 'photos[].alt': 'text', asOf: 'month',
+      statusLine: 'text', bio: 'text', photos: 'objectList', 'photos[].alt': 'text', asOf: 'month',
       'terminus.workOn': 'stringList', 'terminus.photo': 'object', 'terminus.photo.width': 'number', email: 'text', resumeUrl: 'text',
     });
     expect(Object.keys(all).some((k) => /phone/i.test(k))).toBe(false);

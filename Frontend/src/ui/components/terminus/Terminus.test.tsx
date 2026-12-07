@@ -19,7 +19,7 @@ describe('the terminus', () => {
     renderTerminus()
     const footer = screen.getByRole('contentinfo')
     expect(footer).toHaveAttribute('id', 'terminus')
-    const heading = within(footer).getByRole('heading', { level: 2, name: 'Next stop: your team? Let’s talk.' })
+    const heading = within(footer).getByRole('heading', { level: 2, name: site.terminus.headline })
     expect(footer).toHaveAttribute('aria-labelledby', heading.id)
     for (const text of [site.terminus.label, site.terminus.line, site.terminus.workOnTitle, ...site.terminus.workOn, site.location]) {
       expect(within(footer).getByText(text)).toBeInTheDocument()
@@ -41,6 +41,36 @@ describe('the terminus', () => {
       within(footer).getByText(site.location),
     ]
     for (let i = 1; i < order.length; i++) expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, String(i)).toBeTruthy()
+  })
+
+  describe('the colophon: credit · stack · last updated, each optional part left out with its separator when empty', () => {
+    const footer = site.footer as { credit?: string; stack?: string }
+    const saved = { ...footer }
+    afterEach(() => {
+      delete footer.credit
+      delete footer.stack
+      Object.assign(footer, saved)
+    })
+    const colophon = () => document.querySelector('.term-colophon')!.textContent
+
+    // vitest.config.ts sets the build date to 2026-01-02.
+    it.each([
+      ['both set', { credit: 'Built by Satyam', stack: 'React, Vite' }, 'Built by Satyam · React, Vite · last updated Jan 2026'],
+      ['only the credit', { credit: 'Built by Satyam' }, 'Built by Satyam · last updated Jan 2026'],
+      ['only the stack', { stack: 'React, Vite' }, 'React, Vite · last updated Jan 2026'],
+      ['neither', {}, 'last updated Jan 2026'],
+    ])('%s', (_, parts, line) => {
+      delete footer.credit
+      delete footer.stack
+      Object.assign(footer, parts)
+      renderTerminus()
+      // Exactly these parts: no empty one, no doubled or dangling " · ".
+      expect(colophon()).toBe(line)
+    })
+
+    it('site.json has neither (they were "." placeholders)', () => {
+      expect(saved).toEqual({})
+    })
   })
 
   it('offers email (mailto and Copy), the résumé, LinkedIn and GitHub, and no phone number', () => {
@@ -84,7 +114,8 @@ describe('the terminus', () => {
   it('says when the site was built, in one line with no links (the floating button goes to the top)', () => {
     renderTerminus()
     // vitest.config.ts sets the build date to 2026-01-02.
-    const colophon = screen.getByText(`${site.footer.credit} · ${site.footer.stack} · last updated Jan 2026`)
+    // site.json has no credit or stack (both optional), so the line is just the date.
+    const colophon = screen.getByText('last updated Jan 2026')
     expect(colophon).toHaveClass('term-colophon')
     expect(colophon.querySelector('a')).toBeNull()
     expect(screen.queryByRole('link', { name: /source/i })).toBeNull()

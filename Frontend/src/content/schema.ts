@@ -16,7 +16,15 @@ import {
 } from './enums.ts';
 import { SLUG_MAX, SLUG_PATTERN } from './slug.ts';
 
-const text = (max: number) => z.string().trim().min(1).max(max);
+// A value with no letter or digit in it (".", "-", "…", "—", " ") is a placeholder typed to make a
+// field go away, and the site would show it. An optional field is left empty instead; a required
+// one needs real words. The check runs before trimming and stops there, so "  " gets this message
+// and an empty value gets "Required".
+export const PLACEHOLDER_MESSAGE = 'Leave this empty instead of typing a placeholder.';
+export const isPlaceholder = (v: string) => v !== '' && !/[\p{L}\p{N}]/u.test(v);
+const words = () => z.string().refine((v) => !isPlaceholder(v), { message: PLACEHOLDER_MESSAGE, abort: true });
+
+const text = (max: number) => words().trim().min(1).max(max);
 
 const httpUrl = z
   .string()
@@ -44,7 +52,7 @@ const stringList = z.array(text(60)).max(50);
 const isoDate = z.union([z.iso.datetime(), z.iso.date()]);
 
 // Every content record carries a stable id (the React key, and the anchor for #id links).
-const id = z.string().trim().min(1).max(100);
+const id = words().trim().min(1).max(100);
 
 // Optional text: the admin drops blank values, so min(1) still holds when the key is present.
 const optText = (max: number) => text(max).optional();
@@ -181,7 +189,7 @@ const timelineSchema = z.strictObject({
   date: text(100), // free-text label shown in the UI, e.g. "2022 - 2026"
   description: text(5000),
   type: z.enum(TIMELINE_TYPES),
-  remarks: z.string().trim().max(2000).nullish(),
+  remarks: words().trim().max(2000).nullish(),
   startDate: isoDate.nullish(), // sortable form of `date`
   // --- v3 ---
   slug: z.string().regex(SLUG_PATTERN).max(SLUG_MAX).optional(), // a WORK entry's slug matches work.json
@@ -234,12 +242,11 @@ const workSchema = z.strictObject({
 const sitePhoto = z.strictObject({ src: imageRef, small: imageRef, alt: text(300) });
 const siteSchema = z.strictObject({
   id: z.literal('site'),
-  // The hero: the status line over the name, the headline under it, the paragraph under that.
+  // The hero: the status line over the name, the summary paragraph under it.
   statusLine: text(80),
   // The month the content is true as of: where "Now" sits on the line.
   asOf: month,
   now: z.strictObject({ tagline: text(200), overview: text(1000), facts }),
-  roleLine: text(200),
   bio: text(600),
   // The hero's photo stack, top first (public/photos/, 1200 and 600 wide, 15:16).
   photos: z.array(sitePhoto).min(1).max(12),
@@ -263,8 +270,9 @@ const siteSchema = z.strictObject({
       alt: text(300),
     }),
   }),
-  // The colophon, above the terminus card.
-  footer: z.strictObject({ credit: text(80), stack: text(120) }),
+  // The colophon, above the terminus card: credit · stack · last updated <month of the build>. Both
+  // are optional; one left out is left out of the line, with its separator.
+  footer: z.strictObject({ credit: optText(80), stack: optText(120) }),
   email: z.email().max(254),
   location: text(80),
   github: z.strictObject({ handle: text(60), url: httpUrl }),
